@@ -1,0 +1,245 @@
+import { afterEach, describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  createPlan,
+  detectProject,
+  renderAgentsFile,
+} from "../scripts/lib/init-plan.ts";
+
+const dirs: string[] = [];
+const options = {
+  portless: true,
+  lat: true,
+  envStyle: true,
+  writeConfig: true,
+};
+
+function temp(): string {
+  const dir = mkdtempSync(join(tmpdir(), "pzz-init-"));
+  dirs.push(dir);
+  return dir;
+}
+
+function writePackage(dir: string, pkg: Record<string, unknown>): void {
+  writeFileSync(join(dir, "package.json"), JSON.stringify(pkg, null, 2));
+}
+
+afterEach(() => {
+  for (const dir of dirs.splice(0)) {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+describe("detectProject", () => {
+  test("detects Next.js and its config", () => {
+    const dir = temp();
+    writePackage(dir, {
+      name: "app",
+      scripts: { dev: "next dev" },
+      dependencies: { next: "16.0.0" },
+    });
+    writeFileSync(join(dir, "next.config.ts"), "export default {};\n");
+
+    const info = detectProject(dir);
+    expect(info.framework).toBe("next");
+    expect(info.configFile).toBe("next.config.ts");
+    expect(info.hasDevScript).toBe(true);
+  });
+
+  test("detects Vite and Astro", () => {
+    const viteDir = temp();
+    writePackage(viteDir, { name: "vite-app", dependencies: { vite: "8" } });
+    writeFileSync(join(viteDir, "vite.config.ts"), "export default {};\n");
+    expect(detectProject(viteDir).framework).toBe("vite");
+
+    const astroDir = temp();
+    writePackage(astroDir, { name: "astro-app", dependencies: { astro: "7" } });
+    writeFileSync(join(astroDir, "astro.config.mjs"), "export default {};\n");
+    expect(detectProject(astroDir).framework).toBe("astro");
+  });
+
+  test("reports a missing package.json", () => {
+    expect(detectProject(temp()).hasPackageJson).toBe(false);
+  });
+
+  test("detects existing setup", () => {
+    const dir = temp();
+    writePackage(dir, {
+      name: "app",
+      scripts: {
+        dev: "vite",
+        "dev:portless": "portless",
+        "lat:check": "lat check",
+      },
+      devDependencies: { portless: "1", "lat.md": "1", "env.style": "1" },
+    });
+    mkdirSync(join(dir, "lat.md"));
+    mkdirSync(join(dir, "docs", "agents"), { recursive: true });
+    mkdirSync(join(dir, ".git"));
+    writeFileSync(join(dir, "AGENTS.md"), "# AGENTS\n");
+    writeFileSync(join(dir, "vite.config.ts"), "export default {};\n");
+
+    const info = detectProject(dir);
+    expect(info.hasPortless).toBe(true);
+    expect(info.hasPortlessScript).toBe(true);
+    expect(info.hasLat).toBe(true);
+    expect(info.hasLatDir).toBe(true);
+    expect(info.hasEnvStyle).toBe(true);
+    expect(info.hasAgentsFile).toBe(true);
+    expect(info.hasDocsAgents).toBe(true);
+    expect(info.hasGit).toBe(true);
+  });
+});
+
+describe("createPlan", () => {
+  test("plans Next.js setup", () => {
+    const dir = temp();
+    writePackage(dir, {
+      name: "app",
+      scripts: { dev: "next dev" },
+      dependencies: { next: "16.0.0" },
+    });
+    writeFileSync(join(dir, "next.config.ts"), "export default {};\n");
+
+    const plan = createPlan(detectProject(dir), options);
+    expect(plan.actions).toContainEqual({
+      type: "add-dependencies",
+      dependencies: ["portless", "lat.md", "env.style"],
+    });
+    expect(plan.actions).toContainEqual({
+      type: "add-script",
+      name: "dev:portless",
+      command: "portless",
+    });
+    expect(plan.actions).toContainEqual({
+      type: "patch-env-style",
+      framework: "next",
+      file: "next.config.ts",
+    });
+    expect(plan.actions).toContainEqual({ type: "write-agents" });
+    expect(plan.notes.join("\n")).toContain("setup-matt-pocock-skills");
+  });
+
+  test("warns when there is no dev script", () => {
+    const dir = temp();
+    writePackage(dir, { name: "app", dependencies: { next: "16" } });
+    writeFileSync(join(dir, "next.config.ts"), "export default {};\n");
+
+    const plan = createPlan(detectProject(dir), options);
+    expect(plan.actions).not.toContainEqual({
+      type: "add-script",
+      name: "dev:portless",
+      command: "portless",
+    });
+    expect(plan.warnings.join("\n")).toContain("No `dev` script");
+  });
+
+  test("does not patch when config writing is off", () => {
+    const dir = temp();
+    writePackage(dir, {
+      name: "app",
+      scripts: { dev: "next dev" },
+      dependencies: { next: "16" },
+    });
+    writeFileSync(join(dir, "next.config.ts"), "export default {};\n");
+
+    const plan = createPlan(detectProject(dir), {
+      ...options,
+      writeConfig: false,
+    });
+    expect(plan.actions).not.toContainEqual(
+      expect.objectContaining({ type: "patch-env-style" }),
+    );
+    expect(plan.notes.join("\n")).toContain("withEnvStyles");
+  });
+
+  test("does not guess between Next and Vite configs", () => {
+    const dir = temp();
+    writePackage(dir, {
+      name: "app",
+      scripts: { dev: "vite" },
+      dependencies: { next: "16", vite: "8" },
+    });
+    writeFileSync(join(dir, "next.config.ts"), "export default {};\n");
+    writeFileSync(join(dir, "vite.config.ts"), "export default {};\n");
+
+    const plan = createPlan(detectProject(dir), options);
+    expect(plan.actions).not.toContainEqual(
+      expect.objectContaining({ type: "patch-env-style" }),
+    );
+    expect(plan.notes.join("\n")).toContain("Configure it manually");
+  });
+
+  test("skips env.style for Astro", () => {
+    const dir = temp();
+    writePackage(dir, { name: "app", dependencies: { astro: "7" } });
+    writeFileSync(join(dir, "astro.config.mjs"), "export default {};\n");
+
+    const plan = createPlan(detectProject(dir), options);
+    expect(plan.warnings.join("\n")).toContain("Astro");
+  });
+
+  test("is idempotent when everything exists", () => {
+    const dir = temp();
+    writePackage(dir, {
+      name: "app",
+      scripts: {
+        dev: "next dev",
+        "dev:portless": "portless",
+        "lat:init": "lat init",
+        "lat:check": "lat check",
+      },
+      dependencies: { next: "16" },
+      devDependencies: {
+        portless: "1",
+        "lat.md": "1",
+        "env.style": "1",
+      },
+    });
+    writeFileSync(
+      join(dir, "next.config.ts"),
+      [
+        'import { withEnvStyles } from "env.style";',
+        "export default withEnvStyles({});",
+        "",
+      ].join("\n"),
+    );
+    mkdirSync(join(dir, "lat.md"));
+    mkdirSync(join(dir, "docs", "agents"), { recursive: true });
+    mkdirSync(join(dir, ".git"));
+    writeFileSync(join(dir, "AGENTS.md"), "# AGENTS\n");
+
+    const info = detectProject(dir);
+    expect(info.hasEnvStyleConfig).toBe(true);
+    const plan = createPlan(info, options);
+    expect(plan.actions).toEqual([]);
+    expect(plan.warnings).toEqual([]);
+  });
+
+  test("configures env.style when it is installed but not wrapped", () => {
+    const dir = temp();
+    writePackage(dir, {
+      name: "app",
+      scripts: { dev: "next dev" },
+      dependencies: { next: "16" },
+      devDependencies: { "env.style": "1" },
+    });
+    writeFileSync(join(dir, "next.config.ts"), "export default {};\n");
+
+    const plan = createPlan(detectProject(dir), options);
+    expect(plan.actions).toContainEqual({
+      type: "patch-env-style",
+      framework: "next",
+      file: "next.config.ts",
+    });
+  });
+});
+
+test("renderAgentsFile stays a pointer", () => {
+  const content = renderAgentsFile();
+  expect(content).toContain("adds to the global `AGENTS.md`");
+  expect(content).toContain("pzz init");
+  expect(content).not.toContain("## Toolbox");
+});

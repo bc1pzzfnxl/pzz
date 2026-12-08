@@ -1,0 +1,24 @@
+{
+  "name": "pzz",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.3",
+  "bin": {
+    "pzz": "./scripts/cli.ts"
+  },
+  "scripts": {
+    "init": "bun scripts/cli.ts init",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.15",
+    "@types/bun": "1.4.2",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "magicast": "0.5.5"
+  }
+}

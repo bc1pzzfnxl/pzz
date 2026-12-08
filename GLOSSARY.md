@@ -1,0 +1,8 @@
+# Glossary
+
+- **pzz init**: the per-repo setup that adds portless, `lat.md` and env.style to an existing project.
+- **Target repo**: the existing project `pzz init` runs in. It must have a `package.json`.
+- **Init plan**: the ordered actions `pzz init` prints before applying: git init, dependencies, scripts, config patch and `AGENTS.md`.
+- **Env.style patch**: the magicast edit of `next.config.*` or `vite.config.*` that adds env.style. When the config is ambiguous or unsupported, `pzz init` prints the snippet instead of writing.
+- **Agent skills config**: the `docs/agents/` files read by the Matt Pocock engineering skills: issue tracker, triage labels and domain docs.
+- **Harness**: an agent tool, such as OpenCode, Codex or Cursor, that loads skills.
