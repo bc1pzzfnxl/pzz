@@ -18,10 +18,10 @@ A target project uses `bun run pzz:init`, `bun run pzz:logo` and
 ## Layout
 
 - `scripts/cli.ts`: CLI entrypoint; routes `setup`, `init` and `logo`.
-- `scripts/setup.ts`: adds `tools/pzz` and the `pzz:*` scripts to a project.
+- `scripts/setup.ts`: clones `tools/pzz` and wires the `pzz:*` scripts in a project.
 - `scripts/init.ts`: per-repo init (portless, lat, env.style, logos).
 - `scripts/logo.ts`: the `pzz logo` command.
-- `scripts/lib/setup-plan.ts`: submodule, scripts and dependency plan.
+- `scripts/lib/setup-plan.ts`: clone, gitignore, scripts and dependency plan.
 - `scripts/lib/init-plan.ts`: framework detection and init plan.
 - `scripts/lib/env-style.ts`: magicast patches for Next/Vite configs.
 - `scripts/lib/logo/`: palette, font, label, layout and SVG rendering.
@@ -44,9 +44,10 @@ A target project uses `bun run pzz:init`, `bun run pzz:logo` and
 
 ## pzz setup
 
-`pzz setup <dir>` vendors pzz into a target project: it adds `tools/pzz` as a
-submodule, the `pzz:init`, `pzz:logo` and `pzz:update` scripts, and the
-`magicast` / `text-to-svg` devDependencies. It is idempotent. Tests live in
+`pzz setup <dir>` clones pzz into `tools/pzz`, adds `tools/pzz/` to
+`.gitignore`, wires the `pzz:init`, `pzz:logo` and `pzz:update` scripts, and
+adds the `magicast` / `text-to-svg` devDependencies. `tools/pzz` is a nested
+clone, not a submodule. It is idempotent. Tests live in
 `tests/setup-plan.test.ts`.
 
 ## pzz init

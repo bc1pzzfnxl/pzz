@@ -1,7 +1,7 @@
 # Glossary
 
-- **pzz setup**: the command that adds `tools/pzz` as a submodule and the `pzz:*` scripts to a project.
-- **pzz update**: `bun run pzz:update`, which updates the `tools/pzz` submodule and stages the new commit.
+- **pzz setup**: the command that clones pzz into `tools/pzz` and adds the `pzz:*` scripts to a project.
+- **pzz update**: `bun run pzz:update`, which runs `git pull` in `tools/pzz` and reinstalls dependencies.
 - **pzz init**: the per-repo setup that adds portless, `lat.md` and env.style to an existing project.
 - **Target repo**: the existing project `pzz init` runs in. It must have a `package.json`.
 - **Init plan**: the ordered actions `pzz init` prints before applying: git init, dependencies, scripts, config patch and `AGENTS.md`.

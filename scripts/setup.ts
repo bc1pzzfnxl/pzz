@@ -23,7 +23,7 @@ type Args = {
 
 const usage = `Usage: pzz setup [dir] [options]
 
-Add pzz to a project as a tools/pzz submodule and wire the local scripts.
+Clone pzz into tools/pzz and wire the local scripts.
 
 Options:
   --source <url|path>  pzz repository (default: GitHub)
@@ -82,8 +82,10 @@ function actionLabel(action: SetupAction, source: string): string {
   switch (action.type) {
     case "git-init":
       return "git init";
-    case "submodule":
-      return `git submodule add -b main ${source} tools/pzz`;
+    case "clone":
+      return `git clone ${source} tools/pzz`;
+    case "gitignore":
+      return "add tools/pzz/ to .gitignore";
     case "add-script":
       return `scripts.${action.name} = "${action.command}"`;
     case "add-dependencies":
@@ -123,9 +125,7 @@ function addScripts(dir: string, plan: SetupPlan): void {
   };
   pkg.scripts ??= {};
   for (const action of actions) {
-    if (pkg.scripts[action.name] === undefined) {
-      pkg.scripts[action.name] = action.command;
-    }
+    pkg.scripts[action.name] = action.command;
   }
   writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`, "utf8");
 }
@@ -142,22 +142,16 @@ async function applyPlan(
         if (code !== 0) throw new Error("git init failed");
         break;
       }
-      case "submodule": {
-        const code = await run(
-          [
-            "git",
-            "-c",
-            "protocol.file.allow=always",
-            "submodule",
-            "add",
-            "-b",
-            "main",
-            source,
-            "tools/pzz",
-          ],
-          dir,
-        );
-        if (code !== 0) throw new Error("git submodule add failed");
+      case "clone": {
+        const code = await run(["git", "clone", source, "tools/pzz"], dir);
+        if (code !== 0) throw new Error("git clone failed");
+        break;
+      }
+      case "gitignore": {
+        const file = join(dir, ".gitignore");
+        const current = existsSync(file) ? readFileSync(file, "utf8") : "";
+        const prefix = current === "" || current.endsWith("\n") ? "" : "\n";
+        writeFileSync(file, `${current}${prefix}tools/pzz/\n`, "utf8");
         break;
       }
       case "add-script":

@@ -3,8 +3,7 @@ import { join } from "node:path";
 
 export const INIT_SCRIPT = "bun tools/pzz/scripts/cli.ts init";
 export const LOGO_SCRIPT = "bun tools/pzz/scripts/cli.ts logo";
-export const UPDATE_SCRIPT =
-  "git -c protocol.file.allow=always submodule update --init --remote tools/pzz && git add .gitmodules tools/pzz && bun install";
+export const UPDATE_SCRIPT = "git -C tools/pzz pull --ff-only && bun install";
 
 type PackageJson = {
   name?: string;
@@ -19,6 +18,7 @@ export type TargetInfo = {
   hasPackageJson: boolean;
   hasGit: boolean;
   hasToolsPzz: boolean;
+  hasGitignoreEntry: boolean;
   hasInitScript: boolean;
   hasLogoScript: boolean;
   hasUpdateScript: boolean;
@@ -34,7 +34,8 @@ export type SetupVersions = {
 
 export type SetupAction =
   | { type: "git-init" }
-  | { type: "submodule" }
+  | { type: "clone" }
+  | { type: "gitignore" }
   | { type: "add-script"; name: string; command: string }
   | { type: "add-dependencies"; dependencies: string[] }
   | { type: "install-skill" };
@@ -58,6 +59,16 @@ function hasDependency(pkg: PackageJson | null, name: string): boolean {
   return Boolean(pkg?.dependencies?.[name] || pkg?.devDependencies?.[name]);
 }
 
+function hasGitignoreEntry(dir: string): boolean {
+  const file = join(dir, ".gitignore");
+  if (!existsSync(file)) return false;
+  return readFileSync(file, "utf8")
+    .split(/\r?\n/)
+    .some(
+      (line) => line.trim() === "tools/pzz" || line.trim() === "tools/pzz/",
+    );
+}
+
 export function detectTarget(dir: string): TargetInfo {
   const pkg = readPackage(dir);
   const scripts = pkg?.scripts ?? {};
@@ -67,9 +78,10 @@ export function detectTarget(dir: string): TargetInfo {
     hasPackageJson: pkg !== null,
     hasGit: existsSync(join(dir, ".git")),
     hasToolsPzz: existsSync(join(dir, "tools", "pzz")),
-    hasInitScript: scripts["pzz:init"] !== undefined,
-    hasLogoScript: scripts["pzz:logo"] !== undefined,
-    hasUpdateScript: scripts["pzz:update"] !== undefined,
+    hasGitignoreEntry: hasGitignoreEntry(dir),
+    hasInitScript: scripts["pzz:init"] === INIT_SCRIPT,
+    hasLogoScript: scripts["pzz:logo"] === LOGO_SCRIPT,
+    hasUpdateScript: scripts["pzz:update"] === UPDATE_SCRIPT,
     hasMagicast: hasDependency(pkg, "magicast"),
     hasTextToSvg: hasDependency(pkg, "text-to-svg"),
     hasPzzLogoSkill: existsSync(
@@ -90,7 +102,8 @@ export function createSetupPlan(
 
   const actions: SetupAction[] = [];
   if (!info.hasGit) actions.push({ type: "git-init" });
-  if (!info.hasToolsPzz) actions.push({ type: "submodule" });
+  if (!info.hasToolsPzz) actions.push({ type: "clone" });
+  if (!info.hasGitignoreEntry) actions.push({ type: "gitignore" });
 
   if (!info.hasInitScript) {
     actions.push({
@@ -128,7 +141,8 @@ export function createSetupPlan(
     actions,
     notes: [
       "Run `bun run pzz:init --logo` to initialize the project.",
-      "`bun run pzz:update` updates tools/pzz and stages the new submodule commit.",
+      "`bun run pzz:update` runs `git pull` in tools/pzz and reinstalls dependencies.",
+      "tools/pzz/ is ignored: a fresh clone needs `pzz setup` again.",
     ],
   };
 }

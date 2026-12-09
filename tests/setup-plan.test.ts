@@ -40,7 +40,8 @@ describe("setup plan", () => {
 
     const plan = createSetupPlan(detectTarget(dir), versions);
     expect(plan.actions).toContainEqual({ type: "git-init" });
-    expect(plan.actions).toContainEqual({ type: "submodule" });
+    expect(plan.actions).toContainEqual({ type: "clone" });
+    expect(plan.actions).toContainEqual({ type: "gitignore" });
     expect(plan.actions).toContainEqual({
       type: "add-script",
       name: "pzz:init",
@@ -82,6 +83,7 @@ describe("setup plan", () => {
     mkdirSync(join(dir, ".agents", "skills", "pzz-logo"), {
       recursive: true,
     });
+    writeFileSync(join(dir, ".gitignore"), "node_modules/\ntools/pzz/\n");
     writeFileSync(
       join(dir, ".agents", "skills", "pzz-logo", "SKILL.md"),
       "---\nname: pzz-logo\n---\n",
@@ -89,6 +91,20 @@ describe("setup plan", () => {
 
     const plan = createSetupPlan(detectTarget(dir), versions);
     expect(plan.actions).toEqual([]);
+  });
+
+  test("adds the gitignore entry only when missing", () => {
+    const dir = temp();
+    writePackage(dir, { name: "demo" });
+    mkdirSync(join(dir, ".git"));
+    mkdirSync(join(dir, "tools", "pzz"), { recursive: true });
+    writeFileSync(join(dir, ".gitignore"), "node_modules/\ntools/pzz/\n");
+    const plan = createSetupPlan(detectTarget(dir), versions);
+    expect(plan.actions).not.toContainEqual({ type: "gitignore" });
+
+    writeFileSync(join(dir, ".gitignore"), "node_modules/\n");
+    const next = createSetupPlan(detectTarget(dir), versions);
+    expect(next.actions).toContainEqual({ type: "gitignore" });
   });
 
   test("rejects a missing package.json", () => {

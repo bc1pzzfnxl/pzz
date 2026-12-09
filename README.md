@@ -8,8 +8,8 @@
 **portless** for stable local URLs, **lat.md** for a codebase knowledge graph,
 **env.style** for environment-tinted favicons, and square typographic **logos**.
 
-It lives inside each project as a `tools/pzz` git submodule. No global binary,
-no `bunx`, no PATH entry.
+It lives inside each project as a nested clone in `tools/pzz`, with its own
+`.git`. No global binary, no `bunx`, no PATH entry.
 
 ## Add pzz to a project
 
@@ -25,17 +25,22 @@ bun run setup ../my-project
 `pzz setup`:
 
 - runs `git init` if the target has no `.git`;
-- adds `tools/pzz` as a submodule;
+- clones pzz into `tools/pzz` (a nested git clone);
+- adds `tools/pzz/` to the target's `.gitignore`;
 - adds the `pzz:init`, `pzz:logo` and `pzz:update` scripts;
 - adds `magicast` and `text-to-svg` to the target's devDependencies;
 - installs `.agents/skills/pzz-logo/SKILL.md` so agents know how to use
   `pzz:logo`.
 
-Use `bun run setup ../my-project --dry-run` to preview. To use a local pzz
-checkout as the submodule source, pass `--source <path>`.
+Use `bun run setup ../my-project --dry-run` to preview. To clone from a local
+pzz checkout instead of GitHub, pass `--source <path>`.
 
-A fresh clone of the target needs its submodule. Clone with
-`--recurse-submodules`, or run `bun run pzz:update` once.
+`tools/pzz/` is ignored by the target repo. A fresh clone does not include pzz;
+run `pzz setup` again, or clone it manually:
+
+```bash
+git clone https://github.com/bc1pzzfnxl/pzz.git tools/pzz
+```
 
 ## Use it
 
@@ -81,9 +86,8 @@ the Vite plugin is verified there.
 bun run pzz:update
 ```
 
-This updates the `tools/pzz` submodule to `main`, stages `.gitmodules` and the
-new submodule commit, then runs `bun install`. Review and commit the staged
-submodule change.
+This runs `git -C tools/pzz pull --ff-only`, then `bun install`. `tools/pzz` is
+ignored, so the update is local to the project working copy.
 
 ## Logos
 
@@ -133,19 +137,20 @@ bun scripts/cli.ts init /path/to/project --dry-run
 bun scripts/cli.ts logo --out assets/logos
 ```
 
-`tools/pzz` is vendored code. Exclude it from the target project's lint and
-typecheck if your config includes it; the pzz repo runs its own checks.
+`tools/pzz` is a nested clone and is ignored by the target repo. Exclude it from
+the target project's lint and typecheck if your config includes it; the pzz repo
+runs its own checks.
 
 ## Layout
 
 | Path | Purpose |
 | --- | --- |
 | `scripts/cli.ts` | CLI entrypoint; routes `setup`, `init` and `logo`. |
-| `scripts/setup.ts` | Adds `tools/pzz` and the `pzz:*` scripts to a project. |
+| `scripts/setup.ts` | Clones `tools/pzz` and wires the `pzz:*` scripts in a project. |
 | `scripts/init.ts` | Init executor: git, dependencies, scripts, config patch. |
 | `scripts/logo.ts` | The `pzz logo` command. |
 | `scripts/lib/init-plan.ts` | Framework detection and init plan. |
-| `scripts/lib/setup-plan.ts` | Submodule, scripts and dependency plan. |
+| `scripts/lib/setup-plan.ts` | Clone, gitignore, scripts and dependency plan. |
 | `scripts/lib/env-style.ts` | magicast patches for Next/Vite configs. |
 | `scripts/lib/logo/` | Palette, font, label, layout and SVG rendering. |
 | `skills/pzz-logo/SKILL.md` | Project-local skill installed by `pzz setup`. |

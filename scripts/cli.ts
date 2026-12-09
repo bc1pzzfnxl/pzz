@@ -4,7 +4,7 @@ import { runInit } from "./init.ts";
 const usage = `Usage: pzz <command> [options]
 
 Commands:
-  setup [dir]  Add pzz to a project as a tools/pzz submodule
+  setup [dir]  Clone pzz into a project's tools/pzz directory
   init [dir]   Initialize the per-repo pzz tooling in an existing project
   logo [name]  Generate a square typographic logo
   help         Show this help
