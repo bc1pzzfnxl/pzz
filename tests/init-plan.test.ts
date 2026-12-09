@@ -14,6 +14,7 @@ const options = {
   lat: true,
   envStyle: true,
   writeConfig: true,
+  logo: false,
 };
 
 function temp(): string {
@@ -233,6 +234,45 @@ describe("createPlan", () => {
       type: "patch-env-style",
       framework: "next",
       file: "next.config.ts",
+    });
+  });
+
+  test("plans a logo when requested and public/ is empty", () => {
+    const dir = temp();
+    writePackage(dir, { name: "pzz-cms" });
+
+    const plan = createPlan(detectProject(dir), { ...options, logo: true });
+    expect(plan.actions).toContainEqual({
+      type: "logo",
+      name: "pzz-cms",
+    });
+  });
+
+  test("skips logo generation when every logo already exists", () => {
+    const dir = temp();
+    writePackage(dir, { name: "pzz-cms" });
+    mkdirSync(join(dir, "public"), { recursive: true });
+    for (const file of ["favicon.svg", "logo-pixel.svg", "logo-soft.svg"]) {
+      writeFileSync(join(dir, "public", file), "<svg/>\n");
+    }
+
+    const plan = createPlan(detectProject(dir), { ...options, logo: true });
+    expect(plan.actions).not.toContainEqual(
+      expect.objectContaining({ type: "logo" }),
+    );
+    expect(plan.notes.join("\n")).toContain("already exist");
+  });
+
+  test("generates the missing logos when only a favicon exists", () => {
+    const dir = temp();
+    writePackage(dir, { name: "pzz-cms" });
+    mkdirSync(join(dir, "public"), { recursive: true });
+    writeFileSync(join(dir, "public", "favicon.svg"), "<svg/>\n");
+
+    const plan = createPlan(detectProject(dir), { ...options, logo: true });
+    expect(plan.actions).toContainEqual({
+      type: "logo",
+      name: "pzz-cms",
     });
   });
 });

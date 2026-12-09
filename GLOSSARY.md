@@ -5,4 +5,8 @@
 - **Init plan**: the ordered actions `pzz init` prints before applying: git init, dependencies, scripts, config patch and `AGENTS.md`.
 - **Env.style patch**: the magicast edit of `next.config.*` or `vite.config.*` that adds env.style. When the config is ambiguous or unsupported, `pzz init` prints the snippet instead of writing.
 - **Agent skills config**: the `docs/agents/` files read by the Matt Pocock engineering skills: issue tracker, triage labels and domain docs.
+- **Logo badge**: the square SVG with `pzz` centered and the project name below.
+- **Logo mark**: the `pzz`-only SVG, without the project name.
+- **Logo style**: `soft` (Allo Bold) or `pixel` (Geist Pixel Square).
+- **Palette**: the background, mark and project-name colors used by a logo.
 - **Harness**: an agent tool, such as OpenCode, Codex or Cursor, that loads skills.

@@ -7,17 +7,22 @@ How to work on `pzz`. The agent guidance in `AGENTS.md` applies too.
 - Install: `bun install`
 - Link the CLI: `bun link` (once)
 - Init a project: `pzz init <dir> --dry-run`
+- Generate a logo: `pzz logo "pzz cms" --out /tmp/logos`
 - Lint: `bun run lint` (auto-fix: `bun run lint:fix`)
 - Typecheck: `bun run typecheck`
 - Tests: `bun test`
 
 ## Layout
 
-- `scripts/cli.ts`: the `pzz` binary; routes `pzz init`.
-- `scripts/init.ts`: per-repo init (portless, lat, env.style).
+- `scripts/cli.ts`: the `pzz` binary; routes `pzz init` and `pzz logo`.
+- `scripts/init.ts`: per-repo init (portless, lat, env.style, logos).
+- `scripts/logo.ts`: the `pzz logo` command.
 - `scripts/lib/init-plan.ts`: framework detection and init plan.
 - `scripts/lib/env-style.ts`: magicast patches for Next/Vite configs.
-- `tests/init-plan.test.ts`, `tests/env-style.test.ts`: unit tests.
+- `scripts/lib/logo/`: palette, font, label, layout and SVG rendering.
+- `assets/fonts/`: Allo and Geist Pixel static OTFs, with OFL licences.
+- `assets/logos/`: generated reference logos.
+- `tests/init-plan.test.ts`, `tests/env-style.test.ts`, `tests/logo.test.ts`: unit tests.
 - `docs/agents/`: per-repo config for the Matt Pocock engineering skills.
 - `AGENTS.md`: global guidance, identical to `~/.config/opencode/AGENTS.md`.
 
@@ -33,10 +38,19 @@ How to work on `pzz`. The agent guidance in `AGENTS.md` applies too.
 
 ## pzz init
 
-`pzz init` is the only public CLI command. Tests live in
-`tests/init-plan.test.ts` and `tests/env-style.test.ts`. The target repo must
-have a `package.json`; the command stops otherwise. It never installs global
-tools, never writes `docs/agents/`, and never commits.
+`pzz init` and `pzz logo` are the public CLI commands. Tests live in
+`tests/init-plan.test.ts`, `tests/env-style.test.ts` and `tests/logo.test.ts`.
+The target repo must have a `package.json`; `pzz init` stops otherwise. It never
+installs global tools, never writes `docs/agents/`, and never commits.
+
+## Logos
+
+`pzz logo` renders `512 × 512` SVGs with text converted to paths. The fonts are
+static OTFs from Allo and Geist Pixel (SIL OFL 1.1); keep their licence files in
+`assets/fonts/`. The generator checks WCAG contrast for every palette and never
+overwrites a file unless `--force` is passed. `pzz init --logo` uses the same
+generator and writes `favicon.svg`, `logo-pixel.svg` and `logo-soft.svg` into
+`public/` when they do not exist.
 
 ## Agent skills
 

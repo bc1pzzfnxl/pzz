@@ -5,14 +5,18 @@ const usage = `Usage: pzz <command> [options]
 
 Commands:
   init [dir]   Initialize the per-repo pzz tooling in an existing project
+  logo [name]  Generate a square typographic logo
   help         Show this help
 
-Run \`pzz init --help\` for init options.`;
+Run \`pzz init --help\` or \`pzz logo --help\` for command options.`;
 
 const [command, ...args] = Bun.argv.slice(2);
 
 if (command === "init") {
   await runInit(args);
+} else if (command === "logo") {
+  const { runLogo } = await import("./logo.ts");
+  await runLogo(args);
 } else if (command === "help" || command === "--help" || command === "-h") {
   console.log(usage);
 } else if (!command) {

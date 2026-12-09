@@ -30,6 +30,7 @@ export type ProjectInfo = {
   hasEnvStyleConfig: boolean;
   hasAgentsFile: boolean;
   hasDocsAgents: boolean;
+  hasLogo: boolean;
 };
 
 export type InitOptions = {
@@ -37,6 +38,7 @@ export type InitOptions = {
   lat: boolean;
   envStyle: boolean;
   writeConfig: boolean;
+  logo: boolean;
 };
 
 export type InitAction =
@@ -45,7 +47,8 @@ export type InitAction =
   | { type: "add-script"; name: string; command: string }
   | { type: "lat-init" }
   | { type: "patch-env-style"; framework: "next" | "vite"; file: string }
-  | { type: "write-agents" };
+  | { type: "write-agents" }
+  | { type: "logo"; name: string };
 
 export type InitPlan = {
   actions: InitAction[];
@@ -95,6 +98,7 @@ export function detectProject(dir: string): ProjectInfo {
       hasEnvStyleConfig: false,
       hasAgentsFile: false,
       hasDocsAgents: false,
+      hasLogo: false,
     };
   }
 
@@ -161,6 +165,12 @@ export function detectProject(dir: string): ProjectInfo {
     hasAgentsFile:
       existsSync(join(dir, "AGENTS.md")) || existsSync(join(dir, "CLAUDE.md")),
     hasDocsAgents: existsSync(join(dir, "docs", "agents")),
+    hasLogo:
+      ["favicon.svg", "favicon.ico", "favicon.png"].some((file) =>
+        existsSync(join(dir, "public", file)),
+      ) &&
+      existsSync(join(dir, "public", "logo-pixel.svg")) &&
+      existsSync(join(dir, "public", "logo-soft.svg")),
   };
 }
 
@@ -243,6 +253,19 @@ export function createPlan(info: ProjectInfo, options: InitOptions): InitPlan {
 
   if (!info.hasAgentsFile) {
     actions.push({ type: "write-agents" });
+  }
+
+  if (options.logo) {
+    if (!info.hasLogo) {
+      actions.push({
+        type: "logo",
+        name: info.packageName ?? "pzz",
+      });
+    } else {
+      notes.push(
+        "Logo files already exist in `public/`; skipped. Use `pzz logo --force` to overwrite.",
+      );
+    }
   }
 
   if (!info.hasDocsAgents) {

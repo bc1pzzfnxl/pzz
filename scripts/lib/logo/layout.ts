@@ -1,0 +1,228 @@
+import type TextToSVG from "text-to-svg";
+import type { LogoStyle } from "./fonts.ts";
+
+export const SIZE = 512;
+export const PADDING = 48;
+export const MAX_WIDTH = SIZE - PADDING * 2;
+export const MARK_SIZE = 224;
+const MARK_TRACKING = -0.02;
+const LABEL_SIZE = 38;
+const LABEL_MIN = 18;
+const LABEL_TRACKING = 0.12;
+const GAP = 44;
+const LINE_GAP = 4;
+
+type Fonts = { mark: TextToSVG; label: TextToSVG };
+
+type Ink = {
+  d: string;
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+  width: number;
+  height: number;
+};
+
+type LabelLine = {
+  text: string;
+  size: number;
+  ink: Ink;
+};
+
+export type LogoLayout = {
+  mark: { x: number; y: number; size: number; d: string };
+  lines: Array<{ x: number; y: number; size: number; d: string }>;
+  rectRadius: number;
+  totalHeight: number;
+};
+
+function pathBounds(d: string): Omit<Ink, "d"> {
+  const numbers = (d.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+  if (numbers.length < 2 || numbers.length % 2 !== 0) {
+    throw new Error("Unexpected SVG path data");
+  }
+  let minX = Number.POSITIVE_INFINITY;
+  let minY = Number.POSITIVE_INFINITY;
+  let maxX = Number.NEGATIVE_INFINITY;
+  let maxY = Number.NEGATIVE_INFINITY;
+  for (let index = 0; index < numbers.length; index += 2) {
+    const x = numbers[index] as number;
+    const y = numbers[index + 1] as number;
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y);
+    maxY = Math.max(maxY, y);
+  }
+  return {
+    minX,
+    minY,
+    maxX,
+    maxY,
+    width: maxX - minX,
+    height: maxY - minY,
+  };
+}
+
+function measureInk(
+  font: TextToSVG,
+  text: string,
+  size: number,
+  tracking: number,
+): Ink {
+  const d = font.getD(text, {
+    x: 0,
+    y: 0,
+    fontSize: size,
+    letterSpacing: tracking,
+    kerning: true,
+  });
+  return { d, ...pathBounds(d) };
+}
+
+function placeInk(
+  font: TextToSVG,
+  text: string,
+  size: number,
+  tracking: number,
+  ink: Ink,
+  top: number,
+): { x: number; y: number; d: string } {
+  const x = (SIZE - ink.width) / 2 - ink.minX;
+  const y = top - ink.minY;
+  const d = font.getD(text, {
+    x,
+    y,
+    fontSize: size,
+    letterSpacing: tracking,
+    kerning: true,
+  });
+  return { x, y, d };
+}
+
+function fitOneLine(font: TextToSVG, text: string): LabelLine | null {
+  for (let size = LABEL_SIZE; size >= LABEL_MIN; size -= 1) {
+    const ink = measureInk(font, text, size, LABEL_TRACKING);
+    if (ink.width <= MAX_WIDTH) return { text, size, ink };
+  }
+  return null;
+}
+
+function splitLines(text: string): string[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length < 2) return [text];
+  let best = [text];
+  let bestDiff = Number.POSITIVE_INFINITY;
+  for (let index = 1; index < words.length; index += 1) {
+    const first = words.slice(0, index).join(" ");
+    const second = words.slice(index).join(" ");
+    const diff = Math.abs(first.length - second.length);
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      best = [first, second];
+    }
+  }
+  return best;
+}
+
+function fitLabel(font: TextToSVG, label: string): LabelLine[] {
+  const one = fitOneLine(font, label);
+  if (one) return [one];
+
+  const parts = splitLines(label);
+  if (parts.length === 2) {
+    for (let size = LABEL_SIZE; size >= LABEL_MIN; size -= 1) {
+      const inks = parts.map((part) =>
+        measureInk(font, part, size, LABEL_TRACKING),
+      );
+      const [first, second] = inks;
+      if (
+        first &&
+        second &&
+        first.width <= MAX_WIDTH &&
+        second.width <= MAX_WIDTH
+      ) {
+        return parts.map((text, index) => ({
+          text,
+          size,
+          ink: inks[index] as Ink,
+        }));
+      }
+    }
+  }
+
+  const initials = label
+    .split(/\s+/)
+    .map((word) => word.charAt(0))
+    .join("")
+    .toUpperCase();
+  const initialLine = fitOneLine(font, initials);
+  if (initialLine) return [initialLine];
+
+  let truncated = label;
+  while (
+    truncated.length > 1 &&
+    measureInk(font, `${truncated}…`, LABEL_MIN, LABEL_TRACKING).width >
+      MAX_WIDTH
+  ) {
+    truncated = truncated.slice(0, -1);
+  }
+  return [
+    {
+      text: `${truncated}…`,
+      size: LABEL_MIN,
+      ink: measureInk(font, `${truncated}…`, LABEL_MIN, LABEL_TRACKING),
+    },
+  ];
+}
+
+export function layoutLogo(
+  fonts: Fonts,
+  label: string | null,
+  style: LogoStyle,
+): LogoLayout {
+  let markSize = MARK_SIZE;
+  let markInk = measureInk(fonts.mark, "pzz", markSize, MARK_TRACKING);
+  if (markInk.width > MAX_WIDTH) {
+    markSize = Math.floor((markSize * MAX_WIDTH) / markInk.width);
+    markInk = measureInk(fonts.mark, "pzz", markSize, MARK_TRACKING);
+  }
+
+  const lines = label ? fitLabel(fonts.label, label) : [];
+  const labelGap = lines.length > 0 ? GAP : 0;
+  const labelHeight =
+    lines.reduce((total, line) => total + line.ink.height, 0) +
+    Math.max(0, lines.length - 1) * LINE_GAP;
+  const totalHeight = markInk.height + labelGap + labelHeight;
+  const top = (SIZE - totalHeight) / 2;
+
+  const mark = placeInk(
+    fonts.mark,
+    "pzz",
+    markSize,
+    MARK_TRACKING,
+    markInk,
+    top,
+  );
+
+  let lineTop = top + markInk.height + labelGap;
+  const renderedLines = lines.map((line) => {
+    const placed = placeInk(
+      fonts.label,
+      line.text,
+      line.size,
+      LABEL_TRACKING,
+      line.ink,
+      lineTop,
+    );
+    lineTop += line.ink.height + LINE_GAP;
+    return { ...placed, size: line.size };
+  });
+
+  return {
+    mark: { ...mark, size: markSize },
+    lines: renderedLines,
+    rectRadius: style === "soft" ? 96 : 0,
+    totalHeight,
+  };
+}

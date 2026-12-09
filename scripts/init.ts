@@ -49,6 +49,7 @@ Options:
   --no-lat             Do not add lat.md
   --no-env-style       Do not add env.style
   --no-write-config    Add env.style but do not edit next/vite config
+  --logo               Generate pzz logos in public/ when none exist
   --help, -h           Show this help`;
 
 function parseArgs(argv: string[]): Args {
@@ -60,6 +61,7 @@ function parseArgs(argv: string[]): Args {
     lat: true,
     envStyle: true,
     writeConfig: true,
+    logo: false,
     help: false,
   };
   let target = "";
@@ -84,6 +86,9 @@ function parseArgs(argv: string[]): Args {
         break;
       case "--no-write-config":
         args.writeConfig = false;
+        break;
+      case "--logo":
+        args.logo = true;
         break;
       case "--help":
       case "-h":
@@ -116,6 +121,8 @@ function actionLabel(action: InitAction): string {
       return `patch ${action.file} (env.style)`;
     case "write-agents":
       return "write AGENTS.md";
+    case "logo":
+      return "generate logo files in public/";
   }
 }
 
@@ -273,6 +280,13 @@ async function applyPlan(
       case "write-agents":
         writeAgents(dir);
         break;
+      case "logo": {
+        const { generateInitLogos } = await import("./lib/logo/files.ts");
+        const result = generateInitLogos(action.name, join(dir, "public"));
+        for (const file of result.written) console.log(`  wrote ${file}`);
+        for (const file of result.skipped) console.log(`  skipped ${file}`);
+        break;
+      }
     }
   }
 }
