@@ -1,9 +1,9 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-export const INIT_SCRIPT = "bun tools/pzz/scripts/cli.ts init";
-export const LOGO_SCRIPT = "bun tools/pzz/scripts/cli.ts logo";
-export const UPDATE_SCRIPT = "git -C tools/pzz pull --ff-only && bun install";
+export const INIT_SCRIPT = "pzz init";
+export const LOGO_SCRIPT = "pzz logo";
+export const UPDATE_SCRIPT = "bun update pzz";
 
 type PackageJson = {
   name?: string;
@@ -16,28 +16,20 @@ export type TargetInfo = {
   dir: string;
   packageName: string | null;
   hasPackageJson: boolean;
-  hasGit: boolean;
-  hasToolsPzz: boolean;
-  hasGitignoreEntry: boolean;
+  hasPzzDependency: boolean;
   hasInitScript: boolean;
   hasLogoScript: boolean;
   hasUpdateScript: boolean;
-  hasMagicast: boolean;
-  hasTextToSvg: boolean;
   hasPzzLogoSkill: boolean;
 };
 
 export type SetupVersions = {
-  magicast: string;
-  textToSvg: string;
+  pzz: string;
 };
 
 export type SetupAction =
-  | { type: "git-init" }
-  | { type: "clone" }
-  | { type: "gitignore" }
+  | { type: "add-dependency"; dependency: string }
   | { type: "add-script"; name: string; command: string }
-  | { type: "add-dependencies"; dependencies: string[] }
   | { type: "install-skill" };
 
 export type SetupPlan = {
@@ -59,16 +51,6 @@ function hasDependency(pkg: PackageJson | null, name: string): boolean {
   return Boolean(pkg?.dependencies?.[name] || pkg?.devDependencies?.[name]);
 }
 
-function hasGitignoreEntry(dir: string): boolean {
-  const file = join(dir, ".gitignore");
-  if (!existsSync(file)) return false;
-  return readFileSync(file, "utf8")
-    .split(/\r?\n/)
-    .some(
-      (line) => line.trim() === "tools/pzz" || line.trim() === "tools/pzz/",
-    );
-}
-
 export function detectTarget(dir: string): TargetInfo {
   const pkg = readPackage(dir);
   const scripts = pkg?.scripts ?? {};
@@ -76,14 +58,10 @@ export function detectTarget(dir: string): TargetInfo {
     dir,
     packageName: pkg?.name ?? null,
     hasPackageJson: pkg !== null,
-    hasGit: existsSync(join(dir, ".git")),
-    hasToolsPzz: existsSync(join(dir, "tools", "pzz")),
-    hasGitignoreEntry: hasGitignoreEntry(dir),
+    hasPzzDependency: hasDependency(pkg, "pzz"),
     hasInitScript: scripts["pzz:init"] === INIT_SCRIPT,
     hasLogoScript: scripts["pzz:logo"] === LOGO_SCRIPT,
     hasUpdateScript: scripts["pzz:update"] === UPDATE_SCRIPT,
-    hasMagicast: hasDependency(pkg, "magicast"),
-    hasTextToSvg: hasDependency(pkg, "text-to-svg"),
     hasPzzLogoSkill: existsSync(
       join(dir, ".agents", "skills", "pzz-logo", "SKILL.md"),
     ),
@@ -101,10 +79,12 @@ export function createSetupPlan(
   }
 
   const actions: SetupAction[] = [];
-  if (!info.hasGit) actions.push({ type: "git-init" });
-  if (!info.hasToolsPzz) actions.push({ type: "clone" });
-  if (!info.hasGitignoreEntry) actions.push({ type: "gitignore" });
-
+  if (!info.hasPzzDependency) {
+    actions.push({
+      type: "add-dependency",
+      dependency: `pzz@^${versions.pzz}`,
+    });
+  }
   if (!info.hasInitScript) {
     actions.push({
       type: "add-script",
@@ -126,23 +106,13 @@ export function createSetupPlan(
       command: UPDATE_SCRIPT,
     });
   }
-
-  const dependencies: string[] = [];
-  if (!info.hasMagicast) dependencies.push(`magicast@${versions.magicast}`);
-  if (!info.hasTextToSvg) {
-    dependencies.push(`text-to-svg@${versions.textToSvg}`);
-  }
-  if (dependencies.length > 0) {
-    actions.push({ type: "add-dependencies", dependencies });
-  }
   if (!info.hasPzzLogoSkill) actions.push({ type: "install-skill" });
 
   return {
     actions,
     notes: [
       "Run `bun run pzz:init --logo` to initialize the project.",
-      "`bun run pzz:update` runs `git pull` in tools/pzz and reinstalls dependencies.",
-      "tools/pzz/ is ignored: a fresh clone needs `pzz setup` again.",
+      "`bun run pzz:update` updates the pzz dependency.",
     ],
   };
 }

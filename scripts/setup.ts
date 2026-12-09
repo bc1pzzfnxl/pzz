@@ -16,38 +16,24 @@ import {
 
 type Args = {
   dir: string;
-  source: string;
   dryRun: boolean;
   help: boolean;
 };
 
 const usage = `Usage: pzz setup [dir] [options]
 
-Clone pzz into tools/pzz and wire the local scripts.
+Add pzz to a project's devDependencies and wire the pzz:* scripts.
 
 Options:
-  --source <url|path>  pzz repository (default: GitHub)
   --dry-run            Show what would change, do not write
   --help, -h           Show this help`;
 
 function parseArgs(argv: string[]): Args {
-  const args: Args = {
-    dir: ".",
-    source: "https://github.com/bc1pzzfnxl/pzz.git",
-    dryRun: false,
-    help: false,
-  };
+  const args: Args = { dir: ".", dryRun: false, help: false };
   let target = "";
 
-  for (let index = 0; index < argv.length; index += 1) {
-    const arg = argv[index];
+  for (const arg of argv) {
     switch (arg) {
-      case "--source": {
-        const value = argv[++index];
-        if (!value) throw new Error("--source requires a URL or path");
-        args.source = value;
-        break;
-      }
       case "--dry-run":
         args.dryRun = true;
         break;
@@ -56,9 +42,9 @@ function parseArgs(argv: string[]): Args {
         args.help = true;
         break;
       default:
-        if (arg?.startsWith("-")) throw new Error(`unknown option ${arg}`);
+        if (arg.startsWith("-")) throw new Error(`unknown option ${arg}`);
         if (target) throw new Error("only one target directory is supported");
-        target = arg ?? ".";
+        target = arg;
     }
   }
 
@@ -69,35 +55,25 @@ function parseArgs(argv: string[]): Args {
 function readVersions(): SetupVersions {
   const pkg = JSON.parse(
     readFileSync(resolve(import.meta.dir, "../package.json"), "utf8"),
-  ) as { dependencies?: Record<string, string> };
-  const magicast = pkg.dependencies?.magicast;
-  const textToSvg = pkg.dependencies?.["text-to-svg"];
-  if (!magicast || !textToSvg) {
-    throw new Error("pzz package.json is missing magicast or text-to-svg");
-  }
-  return { magicast, textToSvg };
+  ) as { version?: string };
+  if (!pkg.version) throw new Error("pzz package.json is missing a version");
+  return { pzz: pkg.version };
 }
 
-function actionLabel(action: SetupAction, source: string): string {
+function actionLabel(action: SetupAction): string {
   switch (action.type) {
-    case "git-init":
-      return "git init";
-    case "clone":
-      return `git clone ${source} tools/pzz`;
-    case "gitignore":
-      return "add tools/pzz/ to .gitignore";
+    case "add-dependency":
+      return `bun add -d ${action.dependency}`;
     case "add-script":
       return `scripts.${action.name} = "${action.command}"`;
-    case "add-dependencies":
-      return `bun add -d -E ${action.dependencies.join(" ")}`;
     case "install-skill":
       return "install .agents/skills/pzz-logo/SKILL.md";
   }
 }
 
-function printPlan(plan: SetupPlan, source: string): void {
+function printPlan(plan: SetupPlan): void {
   for (const action of plan.actions) {
-    console.log(`  + ${actionLabel(action, source)}`);
+    console.log(`  + ${actionLabel(action)}`);
   }
   for (const note of plan.notes) console.log(`  note: ${note}`);
 }
@@ -130,66 +106,31 @@ function addScripts(dir: string, plan: SetupPlan): void {
   writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`, "utf8");
 }
 
-async function applyPlan(
-  dir: string,
-  plan: SetupPlan,
-  source: string,
-): Promise<void> {
+function installSkill(dir: string): void {
+  const source = resolve(import.meta.dir, "../skills/pzz-logo/SKILL.md");
+  if (!existsSync(source)) {
+    console.warn("  warning: pzz-logo/SKILL.md not found in the package.");
+    return;
+  }
+  const target = join(dir, ".agents", "skills", "pzz-logo", "SKILL.md");
+  if (existsSync(target)) return;
+  mkdirSync(join(dir, ".agents", "skills", "pzz-logo"), { recursive: true });
+  copyFileSync(source, target);
+}
+
+async function applyPlan(dir: string, plan: SetupPlan): Promise<void> {
   for (const action of plan.actions) {
     switch (action.type) {
-      case "git-init": {
-        const code = await run(["git", "init"], dir);
-        if (code !== 0) throw new Error("git init failed");
-        break;
-      }
-      case "clone": {
-        const code = await run(["git", "clone", source, "tools/pzz"], dir);
-        if (code !== 0) throw new Error("git clone failed");
-        break;
-      }
-      case "gitignore": {
-        const file = join(dir, ".gitignore");
-        const current = existsSync(file) ? readFileSync(file, "utf8") : "";
-        const prefix = current === "" || current.endsWith("\n") ? "" : "\n";
-        writeFileSync(file, `${current}${prefix}tools/pzz/\n`, "utf8");
+      case "add-dependency": {
+        const code = await run(["bun", "add", "-d", action.dependency], dir);
+        if (code !== 0) throw new Error("bun add failed");
         break;
       }
       case "add-script":
         break;
-      case "add-dependencies": {
-        const code = await run(
-          ["bun", "add", "-d", "-E", ...action.dependencies],
-          dir,
-        );
-        if (code !== 0) throw new Error("bun add failed");
+      case "install-skill":
+        installSkill(dir);
         break;
-      }
-      case "install-skill": {
-        const source = join(
-          dir,
-          "tools",
-          "pzz",
-          "skills",
-          "pzz-logo",
-          "SKILL.md",
-        );
-        const fallback = resolve(
-          import.meta.dir,
-          "../skills/pzz-logo/SKILL.md",
-        );
-        const skillSource = existsSync(source) ? source : fallback;
-        if (!existsSync(skillSource)) {
-          console.warn("  warning: pzz-logo/SKILL.md not found; skipped.");
-          break;
-        }
-        const target = join(dir, ".agents", "skills", "pzz-logo", "SKILL.md");
-        if (existsSync(target)) break;
-        mkdirSync(join(dir, ".agents", "skills", "pzz-logo"), {
-          recursive: true,
-        });
-        copyFileSync(skillSource, target);
-        break;
-      }
     }
   }
   addScripts(dir, plan);
@@ -227,18 +168,16 @@ export async function runSetup(argv: string[]): Promise<void> {
     const info = detectTarget(dir);
     const plan = createSetupPlan(info, readVersions());
     console.log(`pzz setup ${dir}`);
-    printPlan(plan, args.source);
+    printPlan(plan);
 
     if (args.dryRun) {
       console.log("dry run: no files changed.");
       return;
     }
 
-    await applyPlan(dir, plan, args.source);
+    await applyPlan(dir, plan);
     console.log("pzz setup done.");
-    console.log(
-      "Next: review `git status`, then run `bun run pzz:init --logo`.",
-    );
+    console.log("Next: run `bun run pzz:init --logo`.");
   } catch (error) {
     console.error(
       `pzz setup: ${error instanceof Error ? error.message : String(error)}`,

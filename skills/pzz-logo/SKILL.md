@@ -5,7 +5,7 @@ description: Use to generate or update a project's square pzz logo, when the tas
 
 # pzz logo
 
-The project vendors pzz under `tools/pzz` and exposes `bun run pzz:logo`.
+The project installs pzz as a devDependency and exposes `bun run pzz:logo`.
 
 ## Generate
 

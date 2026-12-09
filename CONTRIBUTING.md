@@ -11,17 +11,20 @@ How to work on `pzz`. The agent guidance in `AGENTS.md` applies too.
 - Lint: `bun run lint` (auto-fix: `bun run lint:fix`)
 - Typecheck: `bun run typecheck`
 - Tests: `bun test`
+- Publish: `bun publish` (runs `prepublishOnly`)
 
 A target project uses `bun run pzz:init`, `bun run pzz:logo` and
-`bun run pzz:update`; no global binary is installed.
+`bun run pzz:update`. `pzz` is a normal npm devDependency; no global binary is
+installed.
 
 ## Layout
 
+- `bin/pzz.cjs`: npm bin entrypoint; re-executes Bun with `scripts/cli.ts`.
 - `scripts/cli.ts`: CLI entrypoint; routes `setup`, `init` and `logo`.
-- `scripts/setup.ts`: clones `tools/pzz` and wires the `pzz:*` scripts in a project.
+- `scripts/setup.ts`: adds the pzz dependency, scripts and skill to a project.
 - `scripts/init.ts`: per-repo init (portless, lat, env.style, logos).
 - `scripts/logo.ts`: the `pzz logo` command.
-- `scripts/lib/setup-plan.ts`: clone, gitignore, scripts and dependency plan.
+- `scripts/lib/setup-plan.ts`: dependency, scripts and skill plan.
 - `scripts/lib/init-plan.ts`: framework detection and init plan.
 - `scripts/lib/env-style.ts`: magicast patches for Next/Vite configs.
 - `scripts/lib/logo/`: palette, font, label, layout and SVG rendering.
@@ -44,10 +47,10 @@ A target project uses `bun run pzz:init`, `bun run pzz:logo` and
 
 ## pzz setup
 
-`pzz setup <dir>` clones pzz into `tools/pzz`, adds `tools/pzz/` to
-`.gitignore`, wires the `pzz:init`, `pzz:logo` and `pzz:update` scripts, and
-adds the `magicast` / `text-to-svg` devDependencies. `tools/pzz` is a nested
-clone, not a submodule. It is idempotent. Tests live in
+`pzz setup <dir>` adds `pzz@^<version>` to the target's devDependencies, wires
+the `pzz:init`, `pzz:logo` and `pzz:update` scripts, and installs
+`.agents/skills/pzz-logo/SKILL.md`. It is idempotent, needs an existing
+`package.json`, and never touches Git. Tests live in
 `tests/setup-plan.test.ts`.
 
 ## pzz init
@@ -65,6 +68,19 @@ static OTFs from Allo and Geist Pixel (SIL OFL 1.1); keep their licence files in
 overwrites a file unless `--force` is passed. `pzz init --logo` uses the same
 generator and writes `favicon.svg`, `logo-pixel.svg` and `logo-soft.svg` into
 `public/` when they do not exist.
+
+## Publishing
+
+The package is published as `pzz` on npm. Bump `version` in `package.json`, run
+the checks, then:
+
+```bash
+bun publish
+```
+
+`files` controls what ships: `bin`, `scripts`, `assets`, `skills`, `README.md`
+and `LICENSE`. `magicast` and `text-to-svg` are runtime dependencies, so target
+projects do not declare them. Never commit an npm token.
 
 ## Agent skills
 

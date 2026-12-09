@@ -8,39 +8,26 @@
 **portless** for stable local URLs, **lat.md** for a codebase knowledge graph,
 **env.style** for environment-tinted favicons, and square typographic **logos**.
 
-It lives inside each project as a nested clone in `tools/pzz`, with its own
-`.git`. No global binary, no `bunx`, no PATH entry.
+It is a normal npm package. Install it as a project devDependency, or run it
+directly with `bunx pzz`. No global binary, no PATH entry, no second Git repo.
 
 ## Add pzz to a project
 
-Clone pzz once, then run its setup command against the target project:
+From the target project:
 
 ```bash
-git clone https://github.com/bc1pzzfnxl/pzz.git
-cd pzz
-bun install
-bun run setup ../my-project
+bunx pzz setup
 ```
 
 `pzz setup`:
 
-- runs `git init` if the target has no `.git`;
-- clones pzz into `tools/pzz` (a nested git clone);
-- adds `tools/pzz/` to the target's `.gitignore`;
+- adds `pzz` to the project's devDependencies;
 - adds the `pzz:init`, `pzz:logo` and `pzz:update` scripts;
-- adds `magicast` and `text-to-svg` to the target's devDependencies;
 - installs `.agents/skills/pzz-logo/SKILL.md` so agents know how to use
   `pzz:logo`.
 
-Use `bun run setup ../my-project --dry-run` to preview. To clone from a local
-pzz checkout instead of GitHub, pass `--source <path>`.
-
-`tools/pzz/` is ignored by the target repo. A fresh clone does not include pzz;
-run `pzz setup` again, or clone it manually:
-
-```bash
-git clone https://github.com/bc1pzzfnxl/pzz.git tools/pzz
-```
+Use `bunx pzz setup --dry-run` to preview. The command is idempotent and needs an
+existing `package.json`; it never touches Git.
 
 ## Use it
 
@@ -86,8 +73,7 @@ the Vite plugin is verified there.
 bun run pzz:update
 ```
 
-This runs `git -C tools/pzz pull --ff-only`, then `bun install`. `tools/pzz` is
-ignored, so the update is local to the project working copy.
+This runs `bun update pzz`; the new version is recorded in `bun.lock`.
 
 ## Logos
 
@@ -137,20 +123,27 @@ bun scripts/cli.ts init /path/to/project --dry-run
 bun scripts/cli.ts logo --out assets/logos
 ```
 
-`tools/pzz` is a nested clone and is ignored by the target repo. Exclude it from
-the target project's lint and typecheck if your config includes it; the pzz repo
-runs its own checks.
+## Publish
+
+```bash
+bun run lint && bun run typecheck && bun test
+bun publish
+```
+
+`prepublishOnly` runs the checks again. The package is published as `pzz`; the
+`pzz` bin is `bin/pzz.cjs`, which re-executes Bun so `bunx pzz` works.
 
 ## Layout
 
 | Path | Purpose |
 | --- | --- |
+| `bin/pzz.cjs` | npm bin entrypoint; re-executes Bun with `scripts/cli.ts`. |
 | `scripts/cli.ts` | CLI entrypoint; routes `setup`, `init` and `logo`. |
-| `scripts/setup.ts` | Clones `tools/pzz` and wires the `pzz:*` scripts in a project. |
+| `scripts/setup.ts` | Adds the pzz dependency, scripts and skill to a project. |
 | `scripts/init.ts` | Init executor: git, dependencies, scripts, config patch. |
 | `scripts/logo.ts` | The `pzz logo` command. |
 | `scripts/lib/init-plan.ts` | Framework detection and init plan. |
-| `scripts/lib/setup-plan.ts` | Clone, gitignore, scripts and dependency plan. |
+| `scripts/lib/setup-plan.ts` | Dependency, scripts and skill plan. |
 | `scripts/lib/env-style.ts` | magicast patches for Next/Vite configs. |
 | `scripts/lib/logo/` | Palette, font, label, layout and SVG rendering. |
 | `skills/pzz-logo/SKILL.md` | Project-local skill installed by `pzz setup`. |

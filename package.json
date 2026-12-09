@@ -1,11 +1,50 @@
 {
   "name": "pzz",
-  "private": true,
+  "version": "0.1.0",
+  "description": "Initialize portless, lat.md, env.style and pzz logos in a Bun project.",
   "type": "module",
-  "packageManager": "bun@1.4.3",
+  "license": "MIT",
+  "author": "bc1pzzfnxl <bc1pzzfnxl@proton.me>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bc1pzzfnxl/pzz.git"
+  },
+  "homepage": "https://github.com/bc1pzzfnxl/pzz#readme",
+  "bugs": {
+    "url": "https://github.com/bc1pzzfnxl/pzz/issues"
+  },
+  "keywords": [
+    "bun",
+    "cli",
+    "portless",
+    "lat.md",
+    "env.style",
+    "logo",
+    "svg",
+    "scaffold"
+  ],
+  "packageManager": "bun@1.4.4",
+  "bin": {
+    "pzz": "./bin/pzz.cjs"
+  },
+  "files": [
+    "bin",
+    "scripts",
+    "assets",
+    "skills",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "bun": ">=1.4.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "setup": "bun scripts/cli.ts setup",
     "init": "bun scripts/cli.ts init",
+    "prepublishOnly": "bun run lint && bun run typecheck && bun test",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "typecheck": "tsc --noEmit",
