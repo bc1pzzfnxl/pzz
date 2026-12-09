@@ -5,12 +5,14 @@ How to work on `pzz`. The agent guidance in `AGENTS.md` applies too.
 ## Commands
 
 - Install: `bun install`
-- Link the CLI: `bun link` (once)
-- Init a project: `pzz init <dir> --dry-run`
-- Generate a logo: `pzz logo "pzz cms" --out /tmp/logos`
+- Init a project locally: `bun scripts/cli.ts init <dir> --dry-run`
+- Generate a logo locally: `bun scripts/cli.ts logo "pzz cms" --out /tmp/logos`
 - Lint: `bun run lint` (auto-fix: `bun run lint:fix`)
 - Typecheck: `bun run typecheck`
 - Tests: `bun test`
+
+The public command is `bunx github:bc1pzzfnxl/pzz <command>`; no global link is
+needed.
 
 ## Layout
 

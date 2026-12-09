@@ -12,17 +12,24 @@ It does not scaffold an app. It adds the tooling to an existing project.
 
 ## Install
 
+No global install. Run the CLI from GitHub with `bunx`:
+
 ```bash
-bun install
-bun link
+bunx github:bc1pzzfnxl/pzz init
 ```
+
+`bunx` caches the package. Pin a commit with
+`github:bc1pzzfnxl/pzz#<sha>`.
 
 ## Usage
 
 ```bash
 cd my-project
-pzz init
+bunx github:bc1pzzfnxl/pzz init
 ```
+
+In the examples below, `pzz` is shorthand for
+`bunx github:bc1pzzfnxl/pzz`.
 
 `pzz init`:
 
@@ -61,13 +68,12 @@ the Vite plugin is verified there.
 name below.
 
 ```bash
-pzz logo                              # pzz-pixel.svg and pzz-soft.svg
-pzz logo "pzz cms"                    # pzz-cms-pixel.svg and pzz-cms-soft.svg
-pzz logo "pzz cms" --style pixel      # one style
-pzz logo "pzz cms" --palette ember    # one palette
-pzz logo "pzz cms" --all-palettes     # every palette
-pzz logo "pzz cms" --mark-only        # pzz only, without the project name
-pzz logo "pzz cms" --out public       # output directory
+bunx github:bc1pzzfnxl/pzz logo "pzz cms"   # two styles in public/
+pzz logo "pzz cms" --style pixel            # one style
+pzz logo "pzz cms" --palette ember          # one palette
+pzz logo "pzz cms" --all-palettes           # every palette
+pzz logo "pzz cms" --mark-only              # pzz only, without the project name
+pzz logo "pzz cms" --out public             # output directory
 ```
 
 Two styles:
@@ -93,11 +99,10 @@ create it; run the `setup-matt-pocock-skills` skill in the target repo.
 
 ```bash
 bun install
-bun link
 bun run lint        # Biome
 bun run typecheck   # tsc --noEmit
 bun test            # unit tests
-bun run init -- /path/to/project --dry-run
+bun scripts/cli.ts init /path/to/project --dry-run
 bun scripts/cli.ts logo --out assets/logos
 ```
 
