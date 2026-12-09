@@ -4,15 +4,19 @@ import { runInit } from "./init.ts";
 const usage = `Usage: pzz <command> [options]
 
 Commands:
+  setup [dir]  Add pzz to a project as a tools/pzz submodule
   init [dir]   Initialize the per-repo pzz tooling in an existing project
   logo [name]  Generate a square typographic logo
   help         Show this help
 
-Run \`pzz init --help\` or \`pzz logo --help\` for command options.`;
+Run \`pzz <command> --help\` for command options.`;
 
 const [command, ...args] = Bun.argv.slice(2);
 
-if (command === "init") {
+if (command === "setup") {
+  const { runSetup } = await import("./setup.ts");
+  await runSetup(args);
+} else if (command === "init") {
   await runInit(args);
 } else if (command === "logo") {
   const { runLogo } = await import("./logo.ts");

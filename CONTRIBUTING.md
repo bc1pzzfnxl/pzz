@@ -5,20 +5,23 @@ How to work on `pzz`. The agent guidance in `AGENTS.md` applies too.
 ## Commands
 
 - Install: `bun install`
+- Setup a project: `bun scripts/cli.ts setup <dir> --dry-run`
 - Init a project locally: `bun scripts/cli.ts init <dir> --dry-run`
 - Generate a logo locally: `bun scripts/cli.ts logo "pzz cms" --out /tmp/logos`
 - Lint: `bun run lint` (auto-fix: `bun run lint:fix`)
 - Typecheck: `bun run typecheck`
 - Tests: `bun test`
 
-The public command is `bunx github:bc1pzzfnxl/pzz <command>`; no global link is
-needed.
+A target project uses `bun run pzz:init`, `bun run pzz:logo` and
+`bun run pzz:update`; no global binary is installed.
 
 ## Layout
 
-- `scripts/cli.ts`: the `pzz` binary; routes `pzz init` and `pzz logo`.
+- `scripts/cli.ts`: CLI entrypoint; routes `setup`, `init` and `logo`.
+- `scripts/setup.ts`: adds `tools/pzz` and the `pzz:*` scripts to a project.
 - `scripts/init.ts`: per-repo init (portless, lat, env.style, logos).
 - `scripts/logo.ts`: the `pzz logo` command.
+- `scripts/lib/setup-plan.ts`: submodule, scripts and dependency plan.
 - `scripts/lib/init-plan.ts`: framework detection and init plan.
 - `scripts/lib/env-style.ts`: magicast patches for Next/Vite configs.
 - `scripts/lib/logo/`: palette, font, label, layout and SVG rendering.
@@ -38,11 +41,18 @@ needed.
 - Keep `AGENTS.md` identical to `~/.config/opencode/AGENTS.md`.
 - Scratch directories go under `~`, not `/tmp`, which is a small tmpfs.
 
+## pzz setup
+
+`pzz setup <dir>` vendors pzz into a target project: it adds `tools/pzz` as a
+submodule, the `pzz:init`, `pzz:logo` and `pzz:update` scripts, and the
+`magicast` / `text-to-svg` devDependencies. It is idempotent. Tests live in
+`tests/setup-plan.test.ts`.
+
 ## pzz init
 
-`pzz init` and `pzz logo` are the public CLI commands. Tests live in
+`pzz:init` and `pzz:logo` are the target-project commands. Tests live in
 `tests/init-plan.test.ts`, `tests/env-style.test.ts` and `tests/logo.test.ts`.
-The target repo must have a `package.json`; `pzz init` stops otherwise. It never
+The target repo must have a `package.json`; `pzz:init` stops otherwise. It never
 installs global tools, never writes `docs/agents/`, and never commits.
 
 ## Logos

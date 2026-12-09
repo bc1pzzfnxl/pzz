@@ -8,33 +8,44 @@
 **portless** for stable local URLs, **lat.md** for a codebase knowledge graph,
 **env.style** for environment-tinted favicons, and square typographic **logos**.
 
-It does not scaffold an app. It adds the tooling to an existing project.
+It lives inside each project as a `tools/pzz` git submodule. No global binary,
+no `bunx`, no PATH entry.
 
-## Install
+## Add pzz to a project
 
-No global install. Run the CLI from GitHub with `bunx`:
-
-```bash
-bunx github:bc1pzzfnxl/pzz init
-```
-
-`bunx` caches the package. Pin a commit with
-`github:bc1pzzfnxl/pzz#<sha>`.
-
-## Usage
+Clone pzz once, then run its setup command against the target project:
 
 ```bash
-cd my-project
-bunx github:bc1pzzfnxl/pzz init
+git clone https://github.com/bc1pzzfnxl/pzz.git
+cd pzz
+bun install
+bun run setup ../my-project
 ```
 
-In the examples below, `pzz` is shorthand for
-`bunx github:bc1pzzfnxl/pzz`.
+`pzz setup`:
 
-`pzz init`:
+- runs `git init` if the target has no `.git`;
+- adds `tools/pzz` as a submodule;
+- adds the `pzz:init`, `pzz:logo` and `pzz:update` scripts;
+- adds `magicast` and `text-to-svg` to the target's devDependencies.
+
+Use `bun run setup ../my-project --dry-run` to preview. To use a local pzz
+checkout as the submodule source, pass `--source <path>`.
+
+A fresh clone of the target needs its submodule. Clone with
+`--recurse-submodules`, or run `bun run pzz:update` once.
+
+## Use it
+
+From the target project:
+
+```bash
+bun run pzz:init --logo
+```
+
+`pzz:init`:
 
 - requires a `package.json`;
-- runs `git init` if the repo has no `.git`;
 - adds `portless` and `lat.md`, plus `env.style` on Next/Vite, as exact
   devDependencies;
 - adds `dev:portless`, `lat:init` and `lat:check` scripts;
@@ -49,31 +60,41 @@ In the examples below, `pzz` is shorthand for
 Options:
 
 ```bash
-pzz init --dry-run          # show the plan and config diff, write nothing
-pzz init --yes              # non-interactive; skip the interactive lat init
-pzz init --no-portless      # skip portless
-pzz init --no-lat           # skip lat.md
-pzz init --no-env-style     # skip env.style
-pzz init --no-write-config  # add env.style but do not edit the config
-pzz init --logo             # generate logos in public/ when none exist
+bun run pzz:init --dry-run          # show the plan and config diff, write nothing
+bun run pzz:init --yes              # non-interactive; skip the interactive lat init
+bun run pzz:init --no-portless      # skip portless
+bun run pzz:init --no-lat           # skip lat.md
+bun run pzz:init --no-env-style     # skip env.style
+bun run pzz:init --no-write-config  # add env.style but do not edit the config
+bun run pzz:init --logo             # generate logos in public/ when none exist
 ```
 
-If `package.json` is missing, `pzz init` stops and asks you to scaffold the app
+If `package.json` is missing, `pzz:init` stops and asks you to scaffold the app
 first. env.style is patched automatically on Next/Vite; Astro is skipped until
 the Vite plugin is verified there.
 
+## Update pzz
+
+```bash
+bun run pzz:update
+```
+
+This updates the `tools/pzz` submodule to `main`, stages `.gitmodules` and the
+new submodule commit, then runs `bun install`. Review and commit the staged
+submodule change.
+
 ## Logos
 
-`pzz logo` generates a square typographic logo: `pzz` centered, the project
+`pzz:logo` generates a square typographic logo: `pzz` centered, the project
 name below.
 
 ```bash
-bunx github:bc1pzzfnxl/pzz logo "pzz cms"   # two styles in public/
-pzz logo "pzz cms" --style pixel            # one style
-pzz logo "pzz cms" --palette ember          # one palette
-pzz logo "pzz cms" --all-palettes           # every palette
-pzz logo "pzz cms" --mark-only              # pzz only, without the project name
-pzz logo "pzz cms" --out public             # output directory
+bun run pzz:logo "pzz cms"                  # two styles in public/
+bun run pzz:logo "pzz cms" --style pixel    # one style
+bun run pzz:logo "pzz cms" --palette ember  # one palette
+bun run pzz:logo "pzz cms" --all-palettes   # every palette
+bun run pzz:logo "pzz cms" --mark-only      # pzz only, without the project name
+bun run pzz:logo "pzz cms" --out public     # output directory
 ```
 
 Two styles:
@@ -85,14 +106,14 @@ Palettes: `ink`, `paper`, `cobalt`, `forest`, `plum`, `ember`, `slate`, `mono`.
 The generator checks WCAG contrast: 3:1 for the mark and 4.5:1 for the project
 name.
 
-`pzz init --logo` writes the default `ink` set into `public/`:
+`pzz:init --logo` writes the default `ink` set into `public/`:
 `favicon.svg` (pixel, with the project name), `logo-pixel.svg` and
 `logo-soft.svg`. Existing files are never overwritten.
 
 ## Agent skills
 
 The per-repo config for the Matt Pocock engineering skills lives in
-`docs/agents/`: issue tracker, triage labels and domain docs. `pzz init` does not
+`docs/agents/`: issue tracker, triage labels and domain docs. `pzz:init` does not
 create it; run the `setup-matt-pocock-skills` skill in the target repo.
 
 ## Development
@@ -102,23 +123,29 @@ bun install
 bun run lint        # Biome
 bun run typecheck   # tsc --noEmit
 bun test            # unit tests
+bun scripts/cli.ts setup /path/to/project --dry-run
 bun scripts/cli.ts init /path/to/project --dry-run
 bun scripts/cli.ts logo --out assets/logos
 ```
+
+`tools/pzz` is vendored code. Exclude it from the target project's lint and
+typecheck if your config includes it; the pzz repo runs its own checks.
 
 ## Layout
 
 | Path | Purpose |
 | --- | --- |
-| `scripts/cli.ts` | The `pzz` binary; routes `pzz init`. |
+| `scripts/cli.ts` | CLI entrypoint; routes `setup`, `init` and `logo`. |
+| `scripts/setup.ts` | Adds `tools/pzz` and the `pzz:*` scripts to a project. |
 | `scripts/init.ts` | Init executor: git, dependencies, scripts, config patch. |
 | `scripts/logo.ts` | The `pzz logo` command. |
 | `scripts/lib/init-plan.ts` | Framework detection and init plan. |
+| `scripts/lib/setup-plan.ts` | Submodule, scripts and dependency plan. |
 | `scripts/lib/env-style.ts` | magicast patches for Next/Vite configs. |
 | `scripts/lib/logo/` | Palette, font, label, layout and SVG rendering. |
 | `assets/fonts/` | Allo and Geist Pixel static OTFs, with their OFL licences. |
 | `assets/logos/` | Generated reference logos (`pzz`, `pzz-cms`). |
-| `tests/` | Unit tests for init, env.style and logos. |
+| `tests/` | Unit tests for setup, init, env.style and logos. |
 | `docs/agents/` | Per-repo config for the Matt Pocock engineering skills. |
 | `AGENTS.md` | Global guidance. Identical to `~/.config/opencode/AGENTS.md`. |
 | `CONTRIBUTING.md` | Commands, layout and conventions for this repo. |
