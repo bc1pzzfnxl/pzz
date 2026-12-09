@@ -24,6 +24,7 @@ export type TargetInfo = {
   hasUpdateScript: boolean;
   hasMagicast: boolean;
   hasTextToSvg: boolean;
+  hasPzzLogoSkill: boolean;
 };
 
 export type SetupVersions = {
@@ -35,7 +36,8 @@ export type SetupAction =
   | { type: "git-init" }
   | { type: "submodule" }
   | { type: "add-script"; name: string; command: string }
-  | { type: "add-dependencies"; dependencies: string[] };
+  | { type: "add-dependencies"; dependencies: string[] }
+  | { type: "install-skill" };
 
 export type SetupPlan = {
   actions: SetupAction[];
@@ -70,6 +72,9 @@ export function detectTarget(dir: string): TargetInfo {
     hasUpdateScript: scripts["pzz:update"] !== undefined,
     hasMagicast: hasDependency(pkg, "magicast"),
     hasTextToSvg: hasDependency(pkg, "text-to-svg"),
+    hasPzzLogoSkill: existsSync(
+      join(dir, ".agents", "skills", "pzz-logo", "SKILL.md"),
+    ),
   };
 }
 
@@ -117,6 +122,7 @@ export function createSetupPlan(
   if (dependencies.length > 0) {
     actions.push({ type: "add-dependencies", dependencies });
   }
+  if (!info.hasPzzLogoSkill) actions.push({ type: "install-skill" });
 
   return {
     actions,

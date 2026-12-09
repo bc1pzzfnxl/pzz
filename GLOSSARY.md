@@ -10,5 +10,6 @@
 - **Logo badge**: the square SVG with `pzz` centered and the project name below.
 - **Logo mark**: the `pzz`-only SVG, without the project name.
 - **Logo style**: `soft` (Allo Bold) or `pixel` (Geist Pixel Square).
+- **pzz-logo skill**: the project-local skill installed by `pzz setup` in `.agents/skills/` to teach agents `pzz:logo`.
 - **Palette**: the background, mark and project-name colors used by a logo.
 - **Harness**: an agent tool, such as OpenCode, Codex or Cursor, that loads skills.

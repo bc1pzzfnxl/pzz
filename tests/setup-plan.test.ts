@@ -60,6 +60,7 @@ describe("setup plan", () => {
       type: "add-dependencies",
       dependencies: ["magicast@0.5.5", "text-to-svg@3.1.5"],
     });
+    expect(plan.actions).toContainEqual({ type: "install-skill" });
   });
 
   test("is idempotent when everything exists", () => {
@@ -78,6 +79,13 @@ describe("setup plan", () => {
     });
     mkdirSync(join(dir, ".git"));
     mkdirSync(join(dir, "tools", "pzz"), { recursive: true });
+    mkdirSync(join(dir, ".agents", "skills", "pzz-logo"), {
+      recursive: true,
+    });
+    writeFileSync(
+      join(dir, ".agents", "skills", "pzz-logo", "SKILL.md"),
+      "---\nname: pzz-logo\n---\n",
+    );
 
     const plan = createSetupPlan(detectTarget(dir), versions);
     expect(plan.actions).toEqual([]);

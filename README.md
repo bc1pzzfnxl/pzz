@@ -27,7 +27,9 @@ bun run setup ../my-project
 - runs `git init` if the target has no `.git`;
 - adds `tools/pzz` as a submodule;
 - adds the `pzz:init`, `pzz:logo` and `pzz:update` scripts;
-- adds `magicast` and `text-to-svg` to the target's devDependencies.
+- adds `magicast` and `text-to-svg` to the target's devDependencies;
+- installs `.agents/skills/pzz-logo/SKILL.md` so agents know how to use
+  `pzz:logo`.
 
 Use `bun run setup ../my-project --dry-run` to preview. To use a local pzz
 checkout as the submodule source, pass `--source <path>`.
@@ -116,6 +118,9 @@ The per-repo config for the Matt Pocock engineering skills lives in
 `docs/agents/`: issue tracker, triage labels and domain docs. `pzz:init` does not
 create it; run the `setup-matt-pocock-skills` skill in the target repo.
 
+`pzz setup` also installs the project-local `pzz-logo` skill in
+`.agents/skills/`, so agents can generate logos without external instructions.
+
 ## Development
 
 ```bash
@@ -143,6 +148,7 @@ typecheck if your config includes it; the pzz repo runs its own checks.
 | `scripts/lib/setup-plan.ts` | Submodule, scripts and dependency plan. |
 | `scripts/lib/env-style.ts` | magicast patches for Next/Vite configs. |
 | `scripts/lib/logo/` | Palette, font, label, layout and SVG rendering. |
+| `skills/pzz-logo/SKILL.md` | Project-local skill installed by `pzz setup`. |
 | `assets/fonts/` | Allo and Geist Pixel static OTFs, with their OFL licences. |
 | `assets/logos/` | Generated reference logos (`pzz`, `pzz-cms`). |
 | `tests/` | Unit tests for setup, init, env.style and logos. |

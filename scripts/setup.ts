@@ -1,4 +1,10 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { join, resolve } from "node:path";
 import {
   createSetupPlan,
@@ -82,6 +88,8 @@ function actionLabel(action: SetupAction, source: string): string {
       return `scripts.${action.name} = "${action.command}"`;
     case "add-dependencies":
       return `bun add -d -E ${action.dependencies.join(" ")}`;
+    case "install-skill":
+      return "install .agents/skills/pzz-logo/SKILL.md";
   }
 }
 
@@ -160,6 +168,32 @@ async function applyPlan(
           dir,
         );
         if (code !== 0) throw new Error("bun add failed");
+        break;
+      }
+      case "install-skill": {
+        const source = join(
+          dir,
+          "tools",
+          "pzz",
+          "skills",
+          "pzz-logo",
+          "SKILL.md",
+        );
+        const fallback = resolve(
+          import.meta.dir,
+          "../skills/pzz-logo/SKILL.md",
+        );
+        const skillSource = existsSync(source) ? source : fallback;
+        if (!existsSync(skillSource)) {
+          console.warn("  warning: pzz-logo/SKILL.md not found; skipped.");
+          break;
+        }
+        const target = join(dir, ".agents", "skills", "pzz-logo", "SKILL.md");
+        if (existsSync(target)) break;
+        mkdirSync(join(dir, ".agents", "skills", "pzz-logo"), {
+          recursive: true,
+        });
+        copyFileSync(skillSource, target);
         break;
       }
     }

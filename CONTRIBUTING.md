@@ -25,6 +25,7 @@ A target project uses `bun run pzz:init`, `bun run pzz:logo` and
 - `scripts/lib/init-plan.ts`: framework detection and init plan.
 - `scripts/lib/env-style.ts`: magicast patches for Next/Vite configs.
 - `scripts/lib/logo/`: palette, font, label, layout and SVG rendering.
+- `skills/pzz-logo/SKILL.md`: project-local skill installed by `pzz setup`.
 - `assets/fonts/`: Allo and Geist Pixel static OTFs, with OFL licences.
 - `assets/logos/`: generated reference logos.
 - `tests/init-plan.test.ts`, `tests/env-style.test.ts`, `tests/logo.test.ts`: unit tests.
