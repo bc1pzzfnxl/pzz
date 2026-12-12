@@ -49,6 +49,9 @@ bun run pzz:init --logo
   an AST patch (`magicast`) and prints the diff;
 - with `--yes`, runs `lat init` with defaults so `lat.md/` exists and
   `lat:check` passes;
+- writes `.opencode/plugins/lat.ts`, an OpenCode 2 plugin that exposes
+  `lat_search`, `lat_section`, `lat_locate`, `lat_check`, `lat_expand` and
+  `lat_refs`, replacing the OpenCode 1 file `lat init` generates;
 - with `--logo`, writes `public/favicon.svg`, `public/logo-pixel.svg` and
   `public/logo-soft.svg` when they do not exist;
 - writes a minimal `AGENTS.md` if none exists;
@@ -61,7 +64,8 @@ Options:
 bun run pzz:init --dry-run          # show the plan and config diff, write nothing
 bun run pzz:init --yes              # non-interactive; create lat.md with defaults
 bun run pzz:init --no-portless      # skip portless
-bun run pzz:init --no-lat           # skip lat.md
+bun run pzz:init --no-lat           # skip lat.md and its OpenCode plugin
+bun run pzz:init --no-opencode      # skip .opencode/plugins/lat.ts
 bun run pzz:init --no-env-style     # skip env.style
 bun run pzz:init --no-write-config  # add env.style but do not edit the config
 bun run pzz:init --no-agents        # do not write AGENTS.md
@@ -72,6 +76,12 @@ If `package.json` is missing, `pzz:init` stops and asks you to scaffold the app
 first. env.style is patched automatically on Next, Vite and Astro. `--yes` runs
 `lat init` with defaults; re-run `bun run lat:init` interactively to add agent
 hooks and skills.
+
+OpenCode 2 only loads V2 plugins (`@opencode/plugin` and `Plugin.define`), while
+`lat init` still writes the V1 shape (`@opencode-ai/plugin`), which fails with
+`Cannot find package '@opencode-ai/plugin'`. `pzz:init` writes its own portable
+plugin instead: it resolves `bun` and the lat.md CLI at load time, so the file
+holds no machine-specific path and can be committed.
 
 ## Update pzz
 
@@ -159,6 +169,7 @@ bun publish
 | `scripts/lib/init-plan.ts` | Framework detection and init plan. |
 | `scripts/lib/setup-plan.ts` | Dependency, scripts and skill plan. |
 | `scripts/lib/env-style.ts` | magicast patches for Next/Vite/Astro configs. |
+| `scripts/lib/lat-plugin.ts` | Source of the OpenCode 2 plugin that exposes lat.md tools. |
 | `scripts/lib/logo/` | Palette, font, label, layout and SVG rendering. |
 | `skills/pzz-init/SKILL.md` | Agent workflow for running `pzz init` end to end. |
 | `skills/pzz-logo/SKILL.md` | Agent workflow for generating logos. |

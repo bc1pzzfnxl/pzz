@@ -38,7 +38,7 @@ bun run pzz:init --yes --logo
 - `--yes` runs `lat init` with defaults; it never hangs and creates `lat.md/`.
 - `--logo` writes `public/favicon.svg`, `logo-pixel.svg` and `logo-soft.svg`
   only when they are missing.
-- Opt out with `--no-portless`, `--no-lat`, `--no-env-style`,
+- Opt out with `--no-portless`, `--no-lat`, `--no-opencode`, `--no-env-style`,
   `--no-write-config` or `--no-agents`.
 - If portless has no `dev` script, the plan warns; add one or leave portless
   unwired.
@@ -53,6 +53,18 @@ bun run lat:init
 ```
 
 Do not invent the knowledge graph yourself.
+
+`lat init` writes an OpenCode 1 plugin (`@opencode-ai/plugin`) when the user
+selects OpenCode. OpenCode 2 cannot load it and logs
+`Cannot find package '@opencode-ai/plugin'`. `pzz init` replaces that file with
+the OpenCode 2 version, so run it again after every interactive `lat init`:
+
+```bash
+bun run pzz:init --yes
+```
+
+Then confirm the plugin loaded: `opencode api get "/api/plugin?location[directory]=<absolute path>"`
+must list `lat.md` with `"status":"active"`.
 
 ## 5. Verify
 
@@ -84,3 +96,5 @@ cannot see workspace configs.
 - Never overwrite existing logos or config files without asking.
 - Do not add tools the user opted out of.
 - Keep existing scripts; `pzz init` only adds missing ones.
+- Never write a plugin that imports `@opencode-ai/plugin`: OpenCode 2 fails to
+  load it and every `lat_*` tool disappears.

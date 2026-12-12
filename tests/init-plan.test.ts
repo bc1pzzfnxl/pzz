@@ -7,11 +7,13 @@ import {
   detectProject,
   renderAgentsFile,
 } from "../scripts/lib/init-plan.ts";
+import { renderLatPlugin } from "../scripts/lib/lat-plugin.ts";
 
 const dirs: string[] = [];
 const options = {
   portless: true,
   lat: true,
+  opencode: true,
   envStyle: true,
   writeConfig: true,
   agents: true,
@@ -227,11 +229,18 @@ describe("createPlan", () => {
     );
     mkdirSync(join(dir, "lat.md"));
     mkdirSync(join(dir, "docs", "agents"), { recursive: true });
+    mkdirSync(join(dir, ".opencode", "plugins"), { recursive: true });
+    writeFileSync(
+      join(dir, ".opencode", "plugins", "lat.ts"),
+      renderLatPlugin(),
+    );
     mkdirSync(join(dir, ".git"));
     writeFileSync(join(dir, "AGENTS.md"), "# AGENTS\n");
 
     const info = detectProject(dir);
     expect(info.hasEnvStyleConfig).toBe(true);
+    expect(info.hasLatPlugin).toBe(true);
+    expect(info.latPluginV1).toBe(false);
     const plan = createPlan(info, options);
     expect(plan.actions).toEqual([]);
     expect(plan.warnings).toEqual([]);
@@ -290,6 +299,59 @@ describe("createPlan", () => {
       expect.objectContaining({ type: "logo" }),
     );
     expect(plan.notes.join("\n")).toContain("already exist");
+  });
+
+  test("plans the OpenCode 2 lat plugin", () => {
+    const dir = temp();
+    writePackage(dir, { name: "app" });
+
+    const plan = createPlan(detectProject(dir), options);
+    expect(plan.actions).toContainEqual({ type: "write-lat-plugin" });
+  });
+
+  test("skips the lat plugin when disabled", () => {
+    const dir = temp();
+    writePackage(dir, { name: "app" });
+
+    const plan = createPlan(detectProject(dir), {
+      ...options,
+      opencode: false,
+    });
+    expect(plan.actions).not.toContainEqual({ type: "write-lat-plugin" });
+  });
+
+  test("replaces an OpenCode 1 lat plugin", () => {
+    const dir = temp();
+    writePackage(dir, { name: "app" });
+    mkdirSync(join(dir, ".opencode", "plugins"), { recursive: true });
+    writeFileSync(
+      join(dir, ".opencode", "plugins", "lat.ts"),
+      [
+        'import { type Plugin, tool } from "@opencode-ai/plugin"',
+        "export const LatPlugin: Plugin = async () => ({})",
+        "",
+      ].join("\n"),
+    );
+
+    const info = detectProject(dir);
+    expect(info.latPluginV1).toBe(true);
+    const plan = createPlan(info, options);
+    expect(plan.actions).toContainEqual({ type: "write-lat-plugin" });
+    expect(plan.notes.join("\n")).toContain("OpenCode 1 plugin");
+  });
+
+  test("keeps the lat plugin when lat is off", () => {
+    const dir = temp();
+    writePackage(dir, { name: "app" });
+    mkdirSync(join(dir, ".opencode", "plugins"), { recursive: true });
+    writeFileSync(
+      join(dir, ".opencode", "plugins", "lat.ts"),
+      'import { type Plugin } from "@opencode-ai/plugin"\n',
+    );
+
+    const plan = createPlan(detectProject(dir), { ...options, lat: false });
+    expect(plan.actions).not.toContainEqual({ type: "write-lat-plugin" });
+    expect(plan.notes.join("\n")).toContain("does not load in OpenCode 2");
   });
 
   test("generates the missing logos when only a favicon exists", () => {

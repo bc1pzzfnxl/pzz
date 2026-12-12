@@ -27,12 +27,13 @@ binary is installed.
 - `scripts/lib/setup-plan.ts`: dependency, scripts and skill plan.
 - `scripts/lib/init-plan.ts`: framework detection and init plan.
 - `scripts/lib/env-style.ts`: magicast patches for Next/Vite/Astro configs.
+- `scripts/lib/lat-plugin.ts`: source of the OpenCode 2 plugin that exposes lat.md tools.
 - `scripts/lib/logo/`: palette, font, label, layout and SVG rendering.
 - `skills/pzz-init/SKILL.md`: agent workflow for running `pzz init` end to end.
 - `skills/pzz-logo/SKILL.md`: agent workflow for generating logos.
 - `assets/fonts/`: Allo and Geist Pixel static OTFs, with OFL licences.
 - `assets/logos/`: generated reference logos.
-- `tests/init-plan.test.ts`, `tests/env-style.test.ts`, `tests/logo.test.ts`: unit tests.
+- `tests/init-plan.test.ts`, `tests/env-style.test.ts`, `tests/lat-plugin.test.ts`, `tests/logo.test.ts`: unit tests.
 - `docs/agents/`: per-repo config for the Matt Pocock engineering skills.
 - `AGENTS.md`: global guidance, plus pzz-specific rules at the bottom.
 
@@ -43,6 +44,7 @@ binary is installed.
 - `pzz init` never scaffolds an app and never commits.
 - It delegates `docs/agents/` to `setup-matt-pocock-skills`.
 - env.style is patched through magicast for Next/Vite/Astro. Astro is Vite-based: inject `envStyle()` into `vite.plugins` in `astro.config.*`. When the config is ambiguous or unsupported, print the snippet instead of writing.
+- The OpenCode plugin targets the V2 API only: `@opencode/plugin` and `Plugin.define`. OpenCode 2 rejects the V1 `@opencode-ai/plugin` package at load time, so never write that import. Keep the plugin free of absolute paths: resolve `bun` and the lat.md CLI at load time.
 - Keep pzz-specific additions at the bottom of `AGENTS.md`; the guidance above stays aligned with `~/.config/opencode/AGENTS.md`.
 - Write every skill under `skills/` and every doc (`README.md`, `CONTRIBUTING.md`, `GLOSSARY.md`, `docs/`) in English, regardless of the conversation language.
 - Scratch directories go under `~`, not `/tmp`, which is a small tmpfs.

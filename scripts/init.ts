@@ -1,5 +1,6 @@
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -21,6 +22,7 @@ import {
   type InitPlan,
   renderAgentsFile,
 } from "./lib/init-plan.ts";
+import { LAT_PLUGIN_PATH, renderLatPlugin } from "./lib/lat-plugin.ts";
 
 type Args = InitOptions & {
   dir: string;
@@ -48,6 +50,7 @@ Options:
   --yes, -y            Non-interactive: create lat.md with defaults
   --no-portless        Do not add portless
   --no-lat             Do not add lat.md
+  --no-opencode        Do not write the OpenCode lat plugin
   --no-env-style       Do not add env.style
   --no-write-config    Add env.style but do not edit next/vite/astro config
   --no-agents          Do not write AGENTS.md
@@ -61,6 +64,7 @@ function parseArgs(argv: string[]): Args {
     yes: false,
     portless: true,
     lat: true,
+    opencode: true,
     envStyle: true,
     writeConfig: true,
     agents: true,
@@ -83,6 +87,9 @@ function parseArgs(argv: string[]): Args {
         break;
       case "--no-lat":
         args.lat = false;
+        break;
+      case "--no-opencode":
+        args.opencode = false;
         break;
       case "--no-env-style":
         args.envStyle = false;
@@ -123,6 +130,8 @@ function actionLabel(action: InitAction): string {
       return `scripts.${action.name} = "${action.command}"`;
     case "lat-init":
       return "bun run lat:init";
+    case "write-lat-plugin":
+      return `write ${LAT_PLUGIN_PATH} (OpenCode 2)`;
     case "patch-env-style":
       return `patch ${action.file} (env.style)`;
     case "write-agents":
@@ -280,6 +289,13 @@ async function applyPlan(
         if (code !== 0) {
           console.warn("  warning: `lat init` failed; run it manually.");
         }
+        break;
+      }
+      case "write-lat-plugin": {
+        const file = join(dir, LAT_PLUGIN_PATH);
+        mkdirSync(join(dir, ".opencode", "plugins"), { recursive: true });
+        writeFileSync(file, renderLatPlugin(), "utf8");
+        console.log(`  wrote ${file}`);
         break;
       }
       case "patch-env-style": {
