@@ -89,8 +89,9 @@ holds no machine-specific path and can be committed.
 bun run pzz:update
 ```
 
-This runs `bun update @bc1pzzfnxl/pzz`; the new version is recorded in
-`bun.lock`.
+This runs `bun add -d @bc1pzzfnxl/pzz@latest`, so a minor or major release
+reaches projects whose `devDependencies` still pins an older caret range. The
+new version is recorded in `bun.lock`.
 
 ## Logos
 
