@@ -14,8 +14,8 @@ How to work on `pzz`. The agent guidance in `AGENTS.md` applies too.
 - Publish: `bun publish` (runs `prepublishOnly`)
 
 A target project uses `bun run pzz:init`, `bun run pzz:logo` and
-`bun run pzz:update`. `pzz` is a normal npm devDependency; no global binary is
-installed.
+`bun run pzz:update`. `@bc1pzzfnxl/pzz` is a normal npm devDependency; no global
+binary is installed.
 
 ## Layout
 
@@ -47,7 +47,7 @@ installed.
 
 ## pzz setup
 
-`pzz setup <dir>` adds `pzz@^<version>` to the target's devDependencies, wires
+`pzz setup <dir>` adds `@bc1pzzfnxl/pzz@^<version>` to the target's devDependencies, wires
 the `pzz:init`, `pzz:logo` and `pzz:update` scripts, and installs
 `.agents/skills/pzz-logo/SKILL.md`. It is idempotent, needs an existing
 `package.json`, and never touches Git. Tests live in
@@ -71,7 +71,7 @@ generator and writes `favicon.svg`, `logo-pixel.svg` and `logo-soft.svg` into
 
 ## Publishing
 
-The package is published as `pzz` on npm. Bump `version` in `package.json`, run
+The package is published as `@bc1pzzfnxl/pzz` on npm. Bump `version` in `package.json`, run
 the checks, then:
 
 ```bash

@@ -7,6 +7,7 @@ import {
   detectTarget,
   INIT_SCRIPT,
   LOGO_SCRIPT,
+  PZZ_PACKAGE,
   UPDATE_SCRIPT,
 } from "../scripts/lib/setup-plan.ts";
 
@@ -41,7 +42,7 @@ describe("setup plan", () => {
     const plan = createSetupPlan(detectTarget(dir), versions);
     expect(plan.actions).toContainEqual({
       type: "add-dependency",
-      dependency: "pzz@^0.1.0",
+      dependency: `${PZZ_PACKAGE}@^0.1.0`,
     });
     expect(plan.actions).toContainEqual({
       type: "add-script",
@@ -70,7 +71,7 @@ describe("setup plan", () => {
         "pzz:logo": LOGO_SCRIPT,
         "pzz:update": UPDATE_SCRIPT,
       },
-      devDependencies: { pzz: "^0.1.0" },
+      devDependencies: { [PZZ_PACKAGE]: "^0.1.0" },
     });
     mkdirSync(join(dir, ".agents", "skills", "pzz-logo"), {
       recursive: true,

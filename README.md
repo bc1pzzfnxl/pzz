@@ -8,15 +8,16 @@
 **portless** for stable local URLs, **lat.md** for a codebase knowledge graph,
 **env.style** for environment-tinted favicons, and square typographic **logos**.
 
-It is a normal npm package. Install it as a project devDependency, or run it
-directly with `bunx pzz`. No global binary, no PATH entry, no second Git repo.
+`@bc1pzzfnxl/pzz` is a normal npm package. Install it as a project
+devDependency, or run it directly with `bunx @bc1pzzfnxl/pzz`. No global binary,
+no PATH entry, no second Git repo.
 
 ## Add pzz to a project
 
 From the target project:
 
 ```bash
-bunx pzz setup
+bunx @bc1pzzfnxl/pzz setup
 ```
 
 `pzz setup`:
@@ -26,7 +27,7 @@ bunx pzz setup
 - installs `.agents/skills/pzz-logo/SKILL.md` so agents know how to use
   `pzz:logo`.
 
-Use `bunx pzz setup --dry-run` to preview. The command is idempotent and needs an
+Use `bunx @bc1pzzfnxl/pzz setup --dry-run` to preview. The command is idempotent and needs an
 existing `package.json`; it never touches Git.
 
 ## Use it
@@ -73,7 +74,8 @@ the Vite plugin is verified there.
 bun run pzz:update
 ```
 
-This runs `bun update pzz`; the new version is recorded in `bun.lock`.
+This runs `bun update @bc1pzzfnxl/pzz`; the new version is recorded in
+`bun.lock`.
 
 ## Logos
 
@@ -130,8 +132,9 @@ bun run lint && bun run typecheck && bun test
 bun publish
 ```
 
-`prepublishOnly` runs the checks again. The package is published as `pzz`; the
-`pzz` bin is `bin/pzz.cjs`, which re-executes Bun so `bunx pzz` works.
+`prepublishOnly` runs the checks again. The package is published as
+`@bc1pzzfnxl/pzz`; the `pzz` bin is `bin/pzz.cjs`, which re-executes Bun so
+`bunx @bc1pzzfnxl/pzz` works.
 
 ## Layout
 

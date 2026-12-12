@@ -1,8 +1,8 @@
 # Glossary
 
-- **pzz package**: the `pzz` npm package, installed as a project devDependency or run with `bunx pzz`.
+- **pzz package**: the `@bc1pzzfnxl/pzz` npm package, installed as a project devDependency or run with `bunx @bc1pzzfnxl/pzz`.
 - **pzz setup**: the command that adds `pzz` to a project's devDependencies, wires the `pzz:*` scripts and installs the `pzz-logo` skill.
-- **pzz update**: `bun run pzz:update`, which runs `bun update pzz` in the target project.
+- **pzz update**: `bun run pzz:update`, which runs `bun update @bc1pzzfnxl/pzz` in the target project.
 - **pzz init**: the per-repo setup that adds portless, `lat.md` and env.style to an existing project.
 - **Target repo**: the existing project `pzz init` runs in. It must have a `package.json`.
 - **Init plan**: the ordered actions `pzz init` prints before applying: git init, dependencies, scripts, config patch and `AGENTS.md`.

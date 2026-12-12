@@ -1,9 +1,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+export const PZZ_PACKAGE = "@bc1pzzfnxl/pzz";
 export const INIT_SCRIPT = "pzz init";
 export const LOGO_SCRIPT = "pzz logo";
-export const UPDATE_SCRIPT = "bun update pzz";
+export const UPDATE_SCRIPT = `bun update ${PZZ_PACKAGE}`;
 
 type PackageJson = {
   name?: string;
@@ -58,7 +59,7 @@ export function detectTarget(dir: string): TargetInfo {
     dir,
     packageName: pkg?.name ?? null,
     hasPackageJson: pkg !== null,
-    hasPzzDependency: hasDependency(pkg, "pzz"),
+    hasPzzDependency: hasDependency(pkg, PZZ_PACKAGE),
     hasInitScript: scripts["pzz:init"] === INIT_SCRIPT,
     hasLogoScript: scripts["pzz:logo"] === LOGO_SCRIPT,
     hasUpdateScript: scripts["pzz:update"] === UPDATE_SCRIPT,
@@ -82,7 +83,7 @@ export function createSetupPlan(
   if (!info.hasPzzDependency) {
     actions.push({
       type: "add-dependency",
-      dependency: `pzz@^${versions.pzz}`,
+      dependency: `${PZZ_PACKAGE}@^${versions.pzz}`,
     });
   }
   if (!info.hasInitScript) {
