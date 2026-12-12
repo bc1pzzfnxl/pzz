@@ -12,6 +12,7 @@ import {
   type SetupAction,
   type SetupPlan,
   type SetupVersions,
+  SKILLS,
 } from "./lib/setup-plan.ts";
 
 type Args = {
@@ -66,8 +67,8 @@ function actionLabel(action: SetupAction): string {
       return `bun add -d ${action.dependency}`;
     case "add-script":
       return `scripts.${action.name} = "${action.command}"`;
-    case "install-skill":
-      return "install .agents/skills/pzz-logo/SKILL.md";
+    case "install-skills":
+      return `install .agents/skills/{${SKILLS.join(",")}}/SKILL.md`;
   }
 }
 
@@ -106,16 +107,18 @@ function addScripts(dir: string, plan: SetupPlan): void {
   writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`, "utf8");
 }
 
-function installSkill(dir: string): void {
-  const source = resolve(import.meta.dir, "../skills/pzz-logo/SKILL.md");
-  if (!existsSync(source)) {
-    console.warn("  warning: pzz-logo/SKILL.md not found in the package.");
-    return;
+function installSkills(dir: string): void {
+  for (const skill of SKILLS) {
+    const source = resolve(import.meta.dir, `../skills/${skill}/SKILL.md`);
+    if (!existsSync(source)) {
+      console.warn(`  warning: ${skill}/SKILL.md not found in the package.`);
+      continue;
+    }
+    const target = join(dir, ".agents", "skills", skill, "SKILL.md");
+    if (existsSync(target)) continue;
+    mkdirSync(join(dir, ".agents", "skills", skill), { recursive: true });
+    copyFileSync(source, target);
   }
-  const target = join(dir, ".agents", "skills", "pzz-logo", "SKILL.md");
-  if (existsSync(target)) return;
-  mkdirSync(join(dir, ".agents", "skills", "pzz-logo"), { recursive: true });
-  copyFileSync(source, target);
 }
 
 async function applyPlan(dir: string, plan: SetupPlan): Promise<void> {
@@ -128,8 +131,8 @@ async function applyPlan(dir: string, plan: SetupPlan): Promise<void> {
       }
       case "add-script":
         break;
-      case "install-skill":
-        installSkill(dir);
+      case "install-skills":
+        installSkills(dir);
         break;
     }
   }

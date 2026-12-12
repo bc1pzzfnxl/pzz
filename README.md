@@ -24,8 +24,9 @@ bunx @bc1pzzfnxl/pzz setup
 
 - adds `pzz` to the project's devDependencies;
 - adds the `pzz:init`, `pzz:logo` and `pzz:update` scripts;
-- installs `.agents/skills/pzz-logo/SKILL.md` so agents know how to use
-  `pzz:logo`.
+- installs `.agents/skills/pzz-init/SKILL.md` and
+  `.agents/skills/pzz-logo/SKILL.md` so agents can run the init and generate
+  logos without external instructions.
 
 Use `bunx @bc1pzzfnxl/pzz setup --dry-run` to preview. The command is idempotent and needs an
 existing `package.json`; it never touches Git.
@@ -110,8 +111,14 @@ The per-repo config for the Matt Pocock engineering skills lives in
 `docs/agents/`: issue tracker, triage labels and domain docs. `pzz:init` does not
 create it; run the `setup-matt-pocock-skills` skill in the target repo.
 
-`pzz setup` also installs the project-local `pzz-logo` skill in
-`.agents/skills/`, so agents can generate logos without external instructions.
+`pzz setup` also installs two project-local skills in `.agents/skills/`:
+
+- `pzz-init` teaches an agent to run `pzz:init` end to end (preview, apply,
+  verify) without asking you to type the commands;
+- `pzz-logo` teaches it to generate logos with `pzz:logo`.
+
+Load `pzz-init` and say "initialize pzz" or "add pzz to this project"; the agent
+handles the dry run, the `--yes --logo` apply, and the final report.
 
 ## Development
 
@@ -149,7 +156,8 @@ bun publish
 | `scripts/lib/setup-plan.ts` | Dependency, scripts and skill plan. |
 | `scripts/lib/env-style.ts` | magicast patches for Next/Vite configs. |
 | `scripts/lib/logo/` | Palette, font, label, layout and SVG rendering. |
-| `skills/pzz-logo/SKILL.md` | Project-local skill installed by `pzz setup`. |
+| `skills/pzz-init/SKILL.md` | Agent workflow for running `pzz init` end to end. |
+| `skills/pzz-logo/SKILL.md` | Agent workflow for generating logos. |
 | `assets/fonts/` | Allo and Geist Pixel static OTFs, with their OFL licences. |
 | `assets/logos/` | Generated reference logos (`pzz`, `pzz-cms`). |
 | `tests/` | Unit tests for setup, init, env.style and logos. |

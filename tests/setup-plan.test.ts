@@ -8,6 +8,7 @@ import {
   INIT_SCRIPT,
   LOGO_SCRIPT,
   PZZ_PACKAGE,
+  SKILLS,
   UPDATE_SCRIPT,
 } from "../scripts/lib/setup-plan.ts";
 
@@ -59,10 +60,33 @@ describe("setup plan", () => {
       name: "pzz:update",
       command: UPDATE_SCRIPT,
     });
-    expect(plan.actions).toContainEqual({ type: "install-skill" });
+    expect(plan.actions).toContainEqual({ type: "install-skills" });
   });
 
   test("is idempotent when everything exists", () => {
+    const dir = temp();
+    writePackage(dir, {
+      name: "demo",
+      scripts: {
+        "pzz:init": INIT_SCRIPT,
+        "pzz:logo": LOGO_SCRIPT,
+        "pzz:update": UPDATE_SCRIPT,
+      },
+      devDependencies: { [PZZ_PACKAGE]: "^0.1.0" },
+    });
+    for (const skill of SKILLS) {
+      mkdirSync(join(dir, ".agents", "skills", skill), { recursive: true });
+      writeFileSync(
+        join(dir, ".agents", "skills", skill, "SKILL.md"),
+        `---\nname: ${skill}\n---\n`,
+      );
+    }
+
+    const plan = createSetupPlan(detectTarget(dir), versions);
+    expect(plan.actions).toEqual([]);
+  });
+
+  test("plans skills when one is missing", () => {
     const dir = temp();
     writePackage(dir, {
       name: "demo",
@@ -82,7 +106,7 @@ describe("setup plan", () => {
     );
 
     const plan = createSetupPlan(detectTarget(dir), versions);
-    expect(plan.actions).toEqual([]);
+    expect(plan.actions).toContainEqual({ type: "install-skills" });
   });
 
   test("rejects a missing package.json", () => {

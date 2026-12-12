@@ -5,6 +5,7 @@ export const PZZ_PACKAGE = "@bc1pzzfnxl/pzz";
 export const INIT_SCRIPT = "pzz init";
 export const LOGO_SCRIPT = "pzz logo";
 export const UPDATE_SCRIPT = `bun update ${PZZ_PACKAGE}`;
+export const SKILLS = ["pzz-init", "pzz-logo"] as const;
 
 type PackageJson = {
   name?: string;
@@ -21,7 +22,7 @@ export type TargetInfo = {
   hasInitScript: boolean;
   hasLogoScript: boolean;
   hasUpdateScript: boolean;
-  hasPzzLogoSkill: boolean;
+  hasSkills: boolean;
 };
 
 export type SetupVersions = {
@@ -31,7 +32,7 @@ export type SetupVersions = {
 export type SetupAction =
   | { type: "add-dependency"; dependency: string }
   | { type: "add-script"; name: string; command: string }
-  | { type: "install-skill" };
+  | { type: "install-skills" };
 
 export type SetupPlan = {
   actions: SetupAction[];
@@ -63,8 +64,8 @@ export function detectTarget(dir: string): TargetInfo {
     hasInitScript: scripts["pzz:init"] === INIT_SCRIPT,
     hasLogoScript: scripts["pzz:logo"] === LOGO_SCRIPT,
     hasUpdateScript: scripts["pzz:update"] === UPDATE_SCRIPT,
-    hasPzzLogoSkill: existsSync(
-      join(dir, ".agents", "skills", "pzz-logo", "SKILL.md"),
+    hasSkills: SKILLS.every((skill) =>
+      existsSync(join(dir, ".agents", "skills", skill, "SKILL.md")),
     ),
   };
 }
@@ -107,7 +108,7 @@ export function createSetupPlan(
       command: UPDATE_SCRIPT,
     });
   }
-  if (!info.hasPzzLogoSkill) actions.push({ type: "install-skill" });
+  if (!info.hasSkills) actions.push({ type: "install-skills" });
 
   return {
     actions,

@@ -28,7 +28,8 @@ binary is installed.
 - `scripts/lib/init-plan.ts`: framework detection and init plan.
 - `scripts/lib/env-style.ts`: magicast patches for Next/Vite configs.
 - `scripts/lib/logo/`: palette, font, label, layout and SVG rendering.
-- `skills/pzz-logo/SKILL.md`: project-local skill installed by `pzz setup`.
+- `skills/pzz-init/SKILL.md`: agent workflow for running `pzz init` end to end.
+- `skills/pzz-logo/SKILL.md`: agent workflow for generating logos.
 - `assets/fonts/`: Allo and Geist Pixel static OTFs, with OFL licences.
 - `assets/logos/`: generated reference logos.
 - `tests/init-plan.test.ts`, `tests/env-style.test.ts`, `tests/logo.test.ts`: unit tests.
@@ -49,9 +50,9 @@ binary is installed.
 
 `pzz setup <dir>` adds `@bc1pzzfnxl/pzz@^<version>` to the target's devDependencies, wires
 the `pzz:init`, `pzz:logo` and `pzz:update` scripts, and installs
-`.agents/skills/pzz-logo/SKILL.md`. It is idempotent, needs an existing
-`package.json`, and never touches Git. Tests live in
-`tests/setup-plan.test.ts`.
+`.agents/skills/pzz-init/SKILL.md` and `.agents/skills/pzz-logo/SKILL.md`. It is
+idempotent, needs an existing `package.json`, and never touches Git. Tests live
+in `tests/setup-plan.test.ts`.
 
 ## pzz init
 
