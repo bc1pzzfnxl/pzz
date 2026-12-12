@@ -318,6 +318,7 @@ export function renderAgentsFile(): string {
     "Repository-level guidance for agents. It adds to the global `AGENTS.md`.",
     "",
     "- This repo uses the tools set up by `pzz init`: portless, lat.md and env.style.",
+    "- env.style supports Next.js, Vite and Astro. Astro is Vite-based: keep `envStyle()` in `vite.plugins` in `astro.config.*`; never skip it as unsupported.",
     "- When `docs/agents/` exists, it configures the issue tracker, triage labels and domain docs.",
     "- Run the project's checks before finishing.",
     "",

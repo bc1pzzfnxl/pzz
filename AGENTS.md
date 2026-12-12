@@ -97,4 +97,5 @@ Single-context by default: `GLOSSARY.md` and `docs/adr/` at the repo root; `GLOS
 ## pzz-specific rules
 
 - Everything under `skills/` and every doc (`README.md`, `CONTRIBUTING.md`, `GLOSSARY.md`, `docs/`) is written in English, even when the conversation is in another language.
+- Astro runs on Vite: apply env.style through `vite.plugins` in `astro.config.*`. Never treat Astro as unsupported or skip the patch.
 - Keep pzz-specific rules in this section; the guidance above stays aligned with `~/.config/opencode/AGENTS.md`.

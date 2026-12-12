@@ -310,5 +310,7 @@ test("renderAgentsFile stays a pointer", () => {
   const content = renderAgentsFile();
   expect(content).toContain("adds to the global `AGENTS.md`");
   expect(content).toContain("pzz init");
+  expect(content).toContain("Astro");
+  expect(content).toContain("vite.plugins");
   expect(content).not.toContain("## Toolbox");
 });

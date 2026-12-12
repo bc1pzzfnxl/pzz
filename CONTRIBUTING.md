@@ -42,7 +42,7 @@ binary is installed.
 - TypeScript `strict` with `noUncheckedIndexedAccess`.
 - `pzz init` never scaffolds an app and never commits.
 - It delegates `docs/agents/` to `setup-matt-pocock-skills`.
-- env.style is patched through magicast for Next/Vite/Astro. When the config is ambiguous or unsupported, print the snippet instead of writing.
+- env.style is patched through magicast for Next/Vite/Astro. Astro is Vite-based: inject `envStyle()` into `vite.plugins` in `astro.config.*`. When the config is ambiguous or unsupported, print the snippet instead of writing.
 - Keep pzz-specific additions at the bottom of `AGENTS.md`; the guidance above stays aligned with `~/.config/opencode/AGENTS.md`.
 - Write every skill under `skills/` and every doc (`README.md`, `CONTRIBUTING.md`, `GLOSSARY.md`, `docs/`) in English, regardless of the conversation language.
 - Scratch directories go under `~`, not `/tmp`, which is a small tmpfs.
