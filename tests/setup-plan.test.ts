@@ -63,6 +63,11 @@ describe("setup plan", () => {
     expect(plan.actions).toContainEqual({ type: "install-skills" });
   });
 
+  test("update ignores the pinned caret range", () => {
+    expect(UPDATE_SCRIPT).toContain("@latest");
+    expect(UPDATE_SCRIPT).toContain("bun add -d");
+  });
+
   test("is idempotent when everything exists", () => {
     const dir = temp();
     writePackage(dir, {

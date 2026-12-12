@@ -4,7 +4,7 @@ import { join } from "node:path";
 export const PZZ_PACKAGE = "@bc1pzzfnxl/pzz";
 export const INIT_SCRIPT = "pzz init";
 export const LOGO_SCRIPT = "pzz logo";
-export const UPDATE_SCRIPT = `bun update ${PZZ_PACKAGE}`;
+export const UPDATE_SCRIPT = `bun add -d ${PZZ_PACKAGE}@latest`;
 export const SKILLS = ["pzz-init", "pzz-logo"] as const;
 
 type PackageJson = {
