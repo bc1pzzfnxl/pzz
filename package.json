@@ -1,6 +1,6 @@
 {
   "name": "@bc1pzzfnxl/pzz",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Initialize portless, lat.md, env.style and pzz logos in a Bun project.",
   "type": "module",
   "license": "MIT",

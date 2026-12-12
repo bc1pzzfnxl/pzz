@@ -14,6 +14,7 @@ const options = {
   lat: true,
   envStyle: true,
   writeConfig: true,
+  agents: true,
   logo: false,
 };
 
@@ -173,13 +174,30 @@ describe("createPlan", () => {
     expect(plan.notes.join("\n")).toContain("Configure it manually");
   });
 
-  test("skips env.style for Astro", () => {
+  test("does not initialize a nested git repo in a workspace", () => {
+    const parent = temp();
+    mkdirSync(join(parent, ".git"));
+    const dir = join(parent, "apps", "site");
+    mkdirSync(dir, { recursive: true });
+    writePackage(dir, { name: "site", dependencies: { astro: "7" } });
+    writeFileSync(join(dir, "astro.config.mjs"), "export default {};\n");
+
+    const plan = createPlan(detectProject(dir), options);
+    expect(plan.actions).not.toContainEqual({ type: "git-init" });
+  });
+
+  test("patches env.style for Astro", () => {
     const dir = temp();
     writePackage(dir, { name: "app", dependencies: { astro: "7" } });
     writeFileSync(join(dir, "astro.config.mjs"), "export default {};\n");
 
     const plan = createPlan(detectProject(dir), options);
-    expect(plan.warnings.join("\n")).toContain("Astro");
+    expect(plan.actions).toContainEqual({
+      type: "patch-env-style",
+      framework: "astro",
+      file: "astro.config.mjs",
+    });
+    expect(plan.warnings.join("\n")).not.toContain("Astro");
   });
 
   test("is idempotent when everything exists", () => {
@@ -235,6 +253,17 @@ describe("createPlan", () => {
       framework: "next",
       file: "next.config.ts",
     });
+  });
+
+  test("skips AGENTS.md when disabled", () => {
+    const dir = temp();
+    writePackage(dir, { name: "app" });
+
+    const plan = createPlan(detectProject(dir), {
+      ...options,
+      agents: false,
+    });
+    expect(plan.actions).not.toContainEqual({ type: "write-agents" });
   });
 
   test("plans a logo when requested and public/ is empty", () => {

@@ -42,11 +42,13 @@ bun run pzz:init --logo
 `pzz:init`:
 
 - requires a `package.json`;
-- adds `portless` and `lat.md`, plus `env.style` on Next/Vite, as exact
+- adds `portless` and `lat.md`, plus `env.style` on Next/Vite/Astro, as exact
   devDependencies;
 - adds `dev:portless`, `lat:init` and `lat:check` scripts;
-- wraps `next.config.*` or `vite.config.*` for env.style with an AST patch
-  (`magicast`) and prints the diff;
+- wraps `next.config.*`, `vite.config.*` or `astro.config.*` for env.style with
+  an AST patch (`magicast`) and prints the diff;
+- with `--yes`, runs `lat init` with defaults so `lat.md/` exists and
+  `lat:check` passes;
 - with `--logo`, writes `public/favicon.svg`, `public/logo-pixel.svg` and
   `public/logo-soft.svg` when they do not exist;
 - writes a minimal `AGENTS.md` if none exists;
@@ -57,17 +59,19 @@ Options:
 
 ```bash
 bun run pzz:init --dry-run          # show the plan and config diff, write nothing
-bun run pzz:init --yes              # non-interactive; skip the interactive lat init
+bun run pzz:init --yes              # non-interactive; create lat.md with defaults
 bun run pzz:init --no-portless      # skip portless
 bun run pzz:init --no-lat           # skip lat.md
 bun run pzz:init --no-env-style     # skip env.style
 bun run pzz:init --no-write-config  # add env.style but do not edit the config
+bun run pzz:init --no-agents        # do not write AGENTS.md
 bun run pzz:init --logo             # generate logos in public/ when none exist
 ```
 
 If `package.json` is missing, `pzz:init` stops and asks you to scaffold the app
-first. env.style is patched automatically on Next/Vite; Astro is skipped until
-the Vite plugin is verified there.
+first. env.style is patched automatically on Next, Vite and Astro. `--yes` runs
+`lat init` with defaults; re-run `bun run lat:init` interactively to add agent
+hooks and skills.
 
 ## Update pzz
 
@@ -154,7 +158,7 @@ bun publish
 | `scripts/logo.ts` | The `pzz logo` command. |
 | `scripts/lib/init-plan.ts` | Framework detection and init plan. |
 | `scripts/lib/setup-plan.ts` | Dependency, scripts and skill plan. |
-| `scripts/lib/env-style.ts` | magicast patches for Next/Vite configs. |
+| `scripts/lib/env-style.ts` | magicast patches for Next/Vite/Astro configs. |
 | `scripts/lib/logo/` | Palette, font, label, layout and SVG rendering. |
 | `skills/pzz-init/SKILL.md` | Agent workflow for running `pzz init` end to end. |
 | `skills/pzz-logo/SKILL.md` | Agent workflow for generating logos. |

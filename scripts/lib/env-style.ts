@@ -1,5 +1,9 @@
 import { builders, generateCode, parseModule } from "magicast";
-import { addVitePlugin, findVitePluginCall } from "magicast/helpers";
+import {
+  addVitePlugin,
+  findVitePluginCall,
+  getDefaultExportOptions,
+} from "magicast/helpers";
 
 export type PatchResult =
   | { ok: true; changed: boolean; code: string }
@@ -102,12 +106,88 @@ export function patchViteConfig(code: string): PatchResult {
   }
 }
 
-export function envStyleSnippet(framework: "next" | "vite"): string {
+export function patchAstroConfig(code: string): PatchResult {
+  try {
+    const mod = parseModule(code);
+    if (!mod.exports.default) {
+      return { ok: false, reason: "no default export found" };
+    }
+    const config = getDefaultExportOptions(mod);
+    const type = (config as { $type?: string }).$type;
+    if (type === "identifier") {
+      return {
+        ok: false,
+        reason:
+          "identifier configs are not supported; add envStyle to vite.plugins manually",
+      };
+    }
+    if (
+      type === "function-expression" ||
+      type === "arrow-function-expression"
+    ) {
+      return {
+        ok: false,
+        reason: "function configs are not supported; add envStyle manually",
+      };
+    }
+
+    const existingImport = mod.imports.$items.find(
+      (item) => item.from === "env.style/vite" && item.imported === "envStyle",
+    );
+    const local = existingImport?.local ?? "envStyle";
+    const vite = config.vite;
+    const plugins = vite?.plugins;
+    const configured = Boolean(
+      plugins?.find(
+        (plugin: { $type?: string; $callee?: string }) =>
+          plugin?.$type === "function-call" && plugin.$callee === local,
+      ),
+    );
+    if (configured) {
+      return { ok: true, changed: false, code };
+    }
+
+    if (!vite) {
+      config.vite = { plugins: [builders.functionCall(local)] };
+    } else if (plugins) {
+      plugins.push(builders.functionCall(local));
+    } else {
+      vite.plugins = [builders.functionCall(local)];
+    }
+
+    if (!existingImport) {
+      mod.imports.$prepend({
+        from: "env.style/vite",
+        imported: "envStyle",
+        local,
+      });
+    }
+    return {
+      ok: true,
+      changed: true,
+      code: finish(generateCode(mod).code, code),
+    };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export function envStyleSnippet(framework: "next" | "vite" | "astro"): string {
   if (framework === "next") {
     return [
       'import { withEnvStyles } from "env.style";',
       "",
       "export default withEnvStyles(nextConfig);",
+    ].join("\n");
+  }
+  if (framework === "astro") {
+    return [
+      'import { defineConfig } from "astro/config";',
+      'import { envStyle } from "env.style/vite";',
+      "",
+      "export default defineConfig({",
+      "  vite: { plugins: [envStyle()] },",
+      "});",
     ].join("\n");
   }
   return [

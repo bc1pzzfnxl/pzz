@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { envStyleSnippet } from "./env-style.ts";
 
 export type Framework = "next" | "vite" | "astro" | "unknown";
@@ -38,6 +38,7 @@ export type InitOptions = {
   lat: boolean;
   envStyle: boolean;
   writeConfig: boolean;
+  agents: boolean;
   logo: boolean;
 };
 
@@ -46,7 +47,11 @@ export type InitAction =
   | { type: "add-dependencies"; dependencies: string[] }
   | { type: "add-script"; name: string; command: string }
   | { type: "lat-init" }
-  | { type: "patch-env-style"; framework: "next" | "vite"; file: string }
+  | {
+      type: "patch-env-style";
+      framework: "next" | "vite" | "astro";
+      file: string;
+    }
   | { type: "write-agents" }
   | { type: "logo"; name: string };
 
@@ -76,6 +81,16 @@ function hasDependency(pkg: PackageJson | null, name: string): boolean {
   return Boolean(pkg?.dependencies?.[name] || pkg?.devDependencies?.[name]);
 }
 
+function hasGitRepo(dir: string): boolean {
+  let current = resolve(dir);
+  while (true) {
+    if (existsSync(join(current, ".git"))) return true;
+    const parent = dirname(current);
+    if (parent === current) return false;
+    current = parent;
+  }
+}
+
 export function detectProject(dir: string): ProjectInfo {
   const pkg = readPackage(dir);
   if (!pkg) {
@@ -83,7 +98,7 @@ export function detectProject(dir: string): ProjectInfo {
       dir,
       packageName: null,
       hasPackageJson: false,
-      hasGit: false,
+      hasGit: hasGitRepo(dir),
       hasDevScript: false,
       framework: "unknown",
       configFile: null,
@@ -145,7 +160,7 @@ export function detectProject(dir: string): ProjectInfo {
     dir,
     packageName: pkg.name ?? null,
     hasPackageJson: true,
-    hasGit: existsSync(join(dir, ".git")),
+    hasGit: hasGitRepo(dir),
     hasDevScript:
       typeof scripts.dev === "string" && scripts.dev.trim().length > 0,
     framework,
@@ -222,7 +237,11 @@ export function createPlan(info: ProjectInfo, options: InitOptions): InitPlan {
 
   if (options.envStyle) {
     if (!info.hasEnvStyle) dependencies.push("env.style");
-    if (info.framework === "next" || info.framework === "vite") {
+    if (
+      info.framework === "next" ||
+      info.framework === "vite" ||
+      info.framework === "astro"
+    ) {
       if (info.hasEnvStyleConfig) {
         // Already configured: nothing to do.
       } else if (
@@ -240,18 +259,14 @@ export function createPlan(info: ProjectInfo, options: InitOptions): InitPlan {
           `env.style added. Configure it manually:\n${envStyleSnippet(info.framework)}`,
         );
       }
-    } else if (info.framework === "astro") {
-      warnings.push(
-        "env.style does not officially support Astro yet; skipped. Add it manually after testing the Vite plugin.",
-      );
     } else {
       warnings.push(
-        "env.style supports Next.js and Vite only; no env.style config was written.",
+        "env.style supports Next.js, Vite and Astro only; no env.style config was written.",
       );
     }
   }
 
-  if (!info.hasAgentsFile) {
+  if (options.agents && !info.hasAgentsFile) {
     actions.push({ type: "write-agents" });
   }
 
@@ -282,7 +297,7 @@ export function createPlan(info: ProjectInfo, options: InitOptions): InitPlan {
 
   if (options.lat && !info.hasLatDir) {
     notes.push(
-      "Run `bun run lat:init` if you skipped the interactive Lat setup.",
+      "`lat init` runs with defaults when non-interactive. Re-run `bun run lat:init` interactively to add agent hooks and skills.",
     );
   }
 

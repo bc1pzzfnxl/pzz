@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
   envStyleSnippet,
+  patchAstroConfig,
   patchNextConfig,
   patchViteConfig,
 } from "./lib/env-style.ts";
@@ -44,11 +45,12 @@ Initialize the per-repo pzz tooling in an existing Bun project.
 
 Options:
   --dry-run            Show what would change, do not write
-  --yes, -y            Non-interactive: skip the interactive lat init
+  --yes, -y            Non-interactive: create lat.md with defaults
   --no-portless        Do not add portless
   --no-lat             Do not add lat.md
   --no-env-style       Do not add env.style
-  --no-write-config    Add env.style but do not edit next/vite config
+  --no-write-config    Add env.style but do not edit next/vite/astro config
+  --no-agents          Do not write AGENTS.md
   --logo               Generate pzz logos in public/ when none exist
   --help, -h           Show this help`;
 
@@ -61,6 +63,7 @@ function parseArgs(argv: string[]): Args {
     lat: true,
     envStyle: true,
     writeConfig: true,
+    agents: true,
     logo: false,
     help: false,
   };
@@ -86,6 +89,9 @@ function parseArgs(argv: string[]): Args {
         break;
       case "--no-write-config":
         args.writeConfig = false;
+        break;
+      case "--no-agents":
+        args.agents = false;
         break;
       case "--logo":
         args.logo = true;
@@ -152,6 +158,19 @@ async function run(
   return await proc.exited;
 }
 
+async function runNonInteractive(
+  command: string[],
+  cwd: string,
+): Promise<number> {
+  const proc = Bun.spawn(command, {
+    cwd,
+    stdin: "ignore",
+    stdout: "inherit",
+    stderr: "inherit",
+  });
+  return await proc.exited;
+}
+
 async function unifiedDiff(
   before: string,
   after: string,
@@ -187,7 +206,9 @@ async function previewPatch(
   const result =
     action.framework === "next"
       ? patchNextConfig(before)
-      : patchViteConfig(before);
+      : action.framework === "astro"
+        ? patchAstroConfig(before)
+        : patchViteConfig(before);
   if (!result.ok) return { ok: false, reason: result.reason };
   if (!result.changed) return { ok: true, changed: false };
   return {
@@ -245,9 +266,14 @@ async function applyPlan(
         break;
       case "lat-init": {
         if (args.yes || !process.stdin.isTTY) {
-          console.log(
-            "  note: skipped interactive `lat init`; run `bun run lat:init`.",
-          );
+          const code = await runNonInteractive(["bun", "run", "lat:init"], dir);
+          if (code !== 0) {
+            console.warn("  warning: `lat init` failed; run it manually.");
+          } else {
+            console.log(
+              "  note: lat.md created with defaults; re-run `bun run lat:init` interactively to add agent hooks.",
+            );
+          }
           break;
         }
         const code = await run(["bun", "run", "lat:init"], dir);

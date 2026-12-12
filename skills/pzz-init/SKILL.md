@@ -26,8 +26,8 @@ bun run pzz:init --dry-run
 ```
 
 Read the printed plan and the env.style diff. Ask before editing an existing
-`next.config.*` or `vite.config.*`; pass `--no-write-config` to add env.style
-without touching the config.
+`next.config.*`, `vite.config.*` or `astro.config.*`; pass `--no-write-config`
+to add env.style without touching the config.
 
 ## 3. Apply
 
@@ -35,18 +35,18 @@ without touching the config.
 bun run pzz:init --yes --logo
 ```
 
-- `--yes` skips the interactive `lat init`; it never hangs.
+- `--yes` runs `lat init` with defaults; it never hangs and creates `lat.md/`.
 - `--logo` writes `public/favicon.svg`, `logo-pixel.svg` and `logo-soft.svg`
   only when they are missing.
-- Opt out with `--no-portless`, `--no-lat`, `--no-env-style` or
-  `--no-write-config`.
+- Opt out with `--no-portless`, `--no-lat`, `--no-env-style`,
+  `--no-write-config` or `--no-agents`.
 - If portless has no `dev` script, the plan warns; add one or leave portless
   unwired.
 
 ## 4. Finish lat.md
 
-`--yes` does not run the interactive `lat init`. If `lat.md/` is missing, tell
-the user to run:
+`--yes` creates `lat.md/` with defaults. It does not install agent hooks or the
+`lat-md` skill. If the user wants those, they run interactively:
 
 ```bash
 bun run lat:init
@@ -66,15 +66,17 @@ exactly what changed and what was skipped.
 
 ## Monorepos
 
-`--logo` writes to the root `public/`. For a site in `apps/site`, generate the
-assets explicitly:
+`--logo` writes to the root `public/`. For a site in `apps/site`, target that
+workspace and skip the root-only tools:
 
 ```bash
-bun run pzz:logo "project name" --out apps/site/public
+bun run pzz:init apps/site --dry-run --no-portless --no-lat --no-agents --logo
+bun run pzz:init apps/site --yes --no-portless --no-lat --no-agents --logo
 ```
 
-Do not run `pzz init` blindly in a monorepo: preview it and skip env.style when
-the config lives in a workspace.
+That patches `apps/site/astro.config.mjs` and writes the logos to
+`apps/site/public/`. Do not run `pzz init` blindly at the monorepo root: it
+cannot see workspace configs.
 
 ## Rules
 

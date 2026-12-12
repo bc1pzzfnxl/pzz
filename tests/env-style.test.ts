@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { patchNextConfig, patchViteConfig } from "../scripts/lib/env-style.ts";
+import {
+  envStyleSnippet,
+  patchAstroConfig,
+  patchNextConfig,
+  patchViteConfig,
+} from "../scripts/lib/env-style.ts";
 
 describe("patchNextConfig", () => {
   test("wraps an object default export", () => {
@@ -49,6 +54,73 @@ describe("patchNextConfig", () => {
   test("fails on invalid code", () => {
     const result = patchNextConfig("export default {\n");
     expect(result.ok).toBe(false);
+  });
+});
+
+describe("patchAstroConfig", () => {
+  test("adds envStyle to an existing vite.plugins array", () => {
+    const input = [
+      'import { defineConfig } from "astro/config";',
+      'import tailwindcss from "@tailwindcss/vite";',
+      'export default defineConfig({ output: "server", vite: { plugins: [tailwindcss()] } });',
+      "",
+    ].join("\n");
+    const result = patchAstroConfig(input);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.changed).toBe(true);
+    expect(result.code).toContain('import { envStyle } from "env.style/vite";');
+    expect(result.code).toContain("plugins: [tailwindcss(), envStyle()]");
+  });
+
+  test("creates vite.plugins when missing", () => {
+    const result = patchAstroConfig(
+      'import { defineConfig } from "astro/config";\nexport default defineConfig({ site: "x" });\n',
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.changed).toBe(true);
+    expect(result.code).toContain("envStyle()");
+    expect(result.code).toContain("vite:");
+  });
+
+  test("leaves an already configured file alone", () => {
+    const input = [
+      'import { envStyle } from "env.style/vite";',
+      "export default { vite: { plugins: [envStyle()] } };",
+      "",
+    ].join("\n");
+    const result = patchAstroConfig(input);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.changed).toBe(false);
+    expect(result.code).toBe(input);
+  });
+
+  test("refuses an identifier config", () => {
+    const result = patchAstroConfig(
+      "const config = { vite: {} };\nexport default config;\n",
+    );
+    expect(result.ok).toBe(false);
+  });
+
+  test("refuses a function config", () => {
+    const result = patchAstroConfig(
+      "export default async () => ({ vite: {} });\n",
+    );
+    expect(result.ok).toBe(false);
+  });
+
+  test("fails on invalid code", () => {
+    expect(patchAstroConfig("export default {\n").ok).toBe(false);
+  });
+});
+
+describe("envStyleSnippet", () => {
+  test("shows the Astro vite.plugins form", () => {
+    const snippet = envStyleSnippet("astro");
+    expect(snippet).toContain('import { defineConfig } from "astro/config";');
+    expect(snippet).toContain("vite: { plugins: [envStyle()] }");
   });
 });
 
