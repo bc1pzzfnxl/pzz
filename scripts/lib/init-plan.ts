@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { envStyleSnippet } from "./env-style.ts";
+import { LAT_PLUGIN_PATH, V1_PLUGIN_MARKER } from "./lat-plugin.ts";
 
 export type Framework = "next" | "vite" | "astro" | "unknown";
 
@@ -26,6 +27,8 @@ export type ProjectInfo = {
   hasLatDir: boolean;
   hasLatInitScript: boolean;
   hasLatCheckScript: boolean;
+  hasLatPlugin: boolean;
+  latPluginV1: boolean;
   hasEnvStyle: boolean;
   hasEnvStyleConfig: boolean;
   hasAgentsFile: boolean;
@@ -36,6 +39,7 @@ export type ProjectInfo = {
 export type InitOptions = {
   portless: boolean;
   lat: boolean;
+  opencode: boolean;
   envStyle: boolean;
   writeConfig: boolean;
   agents: boolean;
@@ -47,6 +51,7 @@ export type InitAction =
   | { type: "add-dependencies"; dependencies: string[] }
   | { type: "add-script"; name: string; command: string }
   | { type: "lat-init" }
+  | { type: "write-lat-plugin" }
   | {
       type: "patch-env-style";
       framework: "next" | "vite" | "astro";
@@ -109,6 +114,8 @@ export function detectProject(dir: string): ProjectInfo {
       hasLatDir: false,
       hasLatInitScript: false,
       hasLatCheckScript: false,
+      hasLatPlugin: false,
+      latPluginV1: false,
       hasEnvStyle: false,
       hasEnvStyleConfig: false,
       hasAgentsFile: false,
@@ -140,6 +147,18 @@ export function detectProject(dir: string): ProjectInfo {
   const scripts = pkg.scripts ?? {};
   const hasPortlessScript = scripts["dev:portless"] !== undefined;
   const hasLatDir = existsSync(join(dir, "lat.md"));
+  const latPluginFile = join(dir, LAT_PLUGIN_PATH);
+  const hasLatPlugin = existsSync(latPluginFile);
+  let latPluginV1 = false;
+  if (hasLatPlugin) {
+    try {
+      latPluginV1 = readFileSync(latPluginFile, "utf8").includes(
+        V1_PLUGIN_MARKER,
+      );
+    } catch {
+      latPluginV1 = false;
+    }
+  }
   const configFile =
     configFiles.length === 1 && configFamilies.length === 1
       ? (configFiles[0] ?? null)
@@ -175,6 +194,8 @@ export function detectProject(dir: string): ProjectInfo {
     hasLatDir,
     hasLatInitScript: scripts["lat:init"] !== undefined,
     hasLatCheckScript: scripts["lat:check"] !== undefined,
+    hasLatPlugin,
+    latPluginV1,
     hasEnvStyle: hasDependency(pkg, "env.style"),
     hasEnvStyleConfig,
     hasAgentsFile:
@@ -233,6 +254,18 @@ export function createPlan(info: ProjectInfo, options: InitOptions): InitPlan {
       });
     }
     if (!info.hasLatDir) actions.push({ type: "lat-init" });
+    if (options.opencode && (!info.hasLatPlugin || info.latPluginV1)) {
+      actions.push({ type: "write-lat-plugin" });
+      if (info.latPluginV1) {
+        notes.push(
+          "Replaced the OpenCode 1 plugin in `.opencode/plugins/lat.ts`: OpenCode 2 only loads `@opencode/plugin` plugins.",
+        );
+      }
+    }
+  } else if (options.opencode && info.latPluginV1) {
+    notes.push(
+      "`.opencode/plugins/lat.ts` targets OpenCode 1 and does not load in OpenCode 2. Run `pzz init` without `--no-lat`, or delete the file.",
+    );
   }
 
   if (options.envStyle) {

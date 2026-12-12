@@ -7,6 +7,7 @@
 - **Target repo**: the existing project `pzz init` runs in. It must have a `package.json`.
 - **Init plan**: the ordered actions `pzz init` prints before applying: git init, dependencies, scripts, config patch and `AGENTS.md`.
 - **Env.style patch**: the magicast edit of `next.config.*`, `vite.config.*` or `astro.config.*` that adds env.style. When the config is ambiguous or unsupported, `pzz init` prints the snippet instead of writing.
+- **Lat plugin**: the `.opencode/plugins/lat.ts` file `pzz init` writes. It is an OpenCode 2 plugin (`@opencode/plugin`, `Plugin.define`) that exposes the lat.md CLI as six tools, replacing the V1 file `lat init` generates.
 - **Agent skills config**: the `docs/agents/` files read by the Matt Pocock engineering skills: issue tracker, triage labels and domain docs.
 - **Logo badge**: the square SVG with `pzz` centered and the project name below.
 - **Logo mark**: the `pzz`-only SVG, without the project name.

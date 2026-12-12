@@ -98,4 +98,5 @@ Single-context by default: `GLOSSARY.md` and `docs/adr/` at the repo root; `GLOS
 
 - Everything under `skills/` and every doc (`README.md`, `CONTRIBUTING.md`, `GLOSSARY.md`, `docs/`) is written in English, even when the conversation is in another language.
 - Astro runs on Vite: apply env.style through `vite.plugins` in `astro.config.*`. Never treat Astro as unsupported or skip the patch.
+- The OpenCode lat plugin targets the V2 plugin API (`@opencode/plugin`, `Plugin.define`). OpenCode 2 refuses to load `@opencode-ai/plugin`, so pzz writes its own file instead of the one `lat init` generates.
 - Keep pzz-specific rules in this section; the guidance above stays aligned with `~/.config/opencode/AGENTS.md`.
