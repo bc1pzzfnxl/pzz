@@ -162,5 +162,5 @@ bun publish
 | `assets/logos/` | Generated reference logos (`pzz`, `pzz-cms`). |
 | `tests/` | Unit tests for setup, init, env.style and logos. |
 | `docs/agents/` | Per-repo config for the Matt Pocock engineering skills. |
-| `AGENTS.md` | Global guidance. Identical to `~/.config/opencode/AGENTS.md`. |
+| `AGENTS.md` | Global guidance, plus pzz-specific rules at the bottom. |
 | `CONTRIBUTING.md` | Commands, layout and conventions for this repo. |

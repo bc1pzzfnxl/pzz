@@ -34,7 +34,7 @@ binary is installed.
 - `assets/logos/`: generated reference logos.
 - `tests/init-plan.test.ts`, `tests/env-style.test.ts`, `tests/logo.test.ts`: unit tests.
 - `docs/agents/`: per-repo config for the Matt Pocock engineering skills.
-- `AGENTS.md`: global guidance, identical to `~/.config/opencode/AGENTS.md`.
+- `AGENTS.md`: global guidance, plus pzz-specific rules at the bottom.
 
 ## Conventions
 
@@ -43,7 +43,8 @@ binary is installed.
 - `pzz init` never scaffolds an app and never commits.
 - It delegates `docs/agents/` to `setup-matt-pocock-skills`.
 - env.style is patched through magicast for Next/Vite. When the config is ambiguous or unsupported, print the snippet instead of writing.
-- Keep `AGENTS.md` identical to `~/.config/opencode/AGENTS.md`.
+- Keep pzz-specific additions at the bottom of `AGENTS.md`; the guidance above stays aligned with `~/.config/opencode/AGENTS.md`.
+- Write every skill under `skills/` and every doc (`README.md`, `CONTRIBUTING.md`, `GLOSSARY.md`, `docs/`) in English, regardless of the conversation language.
 - Scratch directories go under `~`, not `/tmp`, which is a small tmpfs.
 
 ## pzz setup

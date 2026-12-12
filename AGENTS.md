@@ -6,7 +6,7 @@ to this file; OpenCode combines both rather than overriding.
 ## Responses
 
 - Reply in the user's language; keep code, identifiers, and file paths in English.
-- Write docs and comments in English.
+- Write docs, comments and agent skills in English.
 - Lead with the answer; cut preamble and restatement.
 - After a change, state plainly **what you added, changed, and removed**.
 - When a command must be run, give it verbatim in a fenced code block.
@@ -93,3 +93,8 @@ The five canonical labels: `needs-triage`, `needs-info`, `ready-for-agent`, `rea
 ### Domain docs
 
 Single-context by default: `GLOSSARY.md` and `docs/adr/` at the repo root; `GLOSSARY-MAP.md` marks a multi-context repo. See `docs/agents/domain.md`.
+
+## pzz-specific rules
+
+- Everything under `skills/` and every doc (`README.md`, `CONTRIBUTING.md`, `GLOSSARY.md`, `docs/`) is written in English, even when the conversation is in another language.
+- Keep pzz-specific rules in this section; the guidance above stays aligned with `~/.config/opencode/AGENTS.md`.
