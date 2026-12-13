@@ -101,24 +101,28 @@ name below.
 ```bash
 bun run pzz:logo "pzz cms"                  # two styles in public/
 bun run pzz:logo "pzz cms" --style pixel    # one style
+bun run pzz:logo "pzz cms" --style gpt      # double-Z mark, full name
 bun run pzz:logo "pzz cms" --palette ember  # one palette
 bun run pzz:logo "pzz cms" --all-palettes   # every palette
 bun run pzz:logo "pzz cms" --mark-only      # pzz only, without the project name
 bun run pzz:logo "pzz cms" --out public     # output directory
 ```
 
-Two styles:
+Three styles:
 
 - `soft` uses **Allo Bold** for `pzz` and Allo Medium for the project name;
-- `pixel` uses **Geist Pixel Square**.
+- `pixel` uses **Geist Pixel Square**;
+- `gpt` uses the double-Z mark on the cobalt tile, with the full name
+  (`PZZ` or `PZZ-<project>`) in Allo Bold underneath. Its colors are fixed.
 
-Palettes: `ink`, `paper`, `cobalt`, `forest`, `plum`, `ember`, `slate`, `mono`.
+Palettes: `ink`, `paper`, `cobalt`, `forest`, `plum`, `ember`, `slate`, `mono`,
+`gpt`.
 The generator checks WCAG contrast: 3:1 for the mark and 4.5:1 for the project
 name.
 
 `pzz:init --logo` writes the default `ink` set into `public/`:
-`favicon.svg` (pixel, with the project name), `logo-pixel.svg` and
-`logo-soft.svg`. Existing files are never overwritten.
+`favicon.svg` (gpt badge, with the project name), `logo-pixel.svg`,
+`logo-soft.svg` and `logo-gpt.svg`. Existing files are never overwritten.
 
 ## Agent skills
 

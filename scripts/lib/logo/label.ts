@@ -21,3 +21,8 @@ export function logoTitle(name: string): string {
   const label = projectLabel(name);
   return label ? `pzz ${label.toLowerCase()}` : "pzz";
 }
+
+/** Full name shown under the gpt mark: `PZZ`, or `PZZ-<project>`. */
+export function gptLabel(name: string): string {
+  return logoSlug(name).toUpperCase();
+}

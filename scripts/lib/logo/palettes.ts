@@ -16,6 +16,7 @@ export const palettes: Record<string, Palette> = {
   ember: { name: "ember", bg: "#7C2D12", mark: "#FFEDD5", text: "#FED7AA" },
   slate: { name: "slate", bg: "#0F172A", mark: "#E2E8F0", text: "#CBD5E1" },
   mono: { name: "mono", bg: "#FFFFFF", mark: "#09090B", text: "#3F3F46" },
+  gpt: { name: "gpt", bg: "#3157D5", mark: "#FFF4D6", text: "#FFF4D6" },
 };
 
 export function getPalette(name: string): Palette {
