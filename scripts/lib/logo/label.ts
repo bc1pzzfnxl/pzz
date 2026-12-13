@@ -22,7 +22,7 @@ export function logoTitle(name: string): string {
   return label ? `pzz ${label.toLowerCase()}` : "pzz";
 }
 
-/** Full name shown under the gpt mark: `PZZ`, or `PZZ-<project>`. */
-export function gptLabel(name: string): string {
+/** Full name shown under the default badge mark: `PZZ`, or `PZZ-<project>`. */
+export function badgeLabel(name: string): string {
   return logoSlug(name).toUpperCase();
 }

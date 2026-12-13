@@ -37,7 +37,7 @@ function writeIfMissing(
 export function generateLogos(
   options: LogoGenerateOptions,
 ): LogoGenerateResult {
-  const styles = options.styles ?? ["soft", "pixel"];
+  const styles = options.styles ?? ["badge"];
   const palettes = options.palettes ?? [getPalette(DEFAULT_PALETTE)];
   const variant = options.variant ?? "badge";
   const force = options.force ?? false;
@@ -46,15 +46,21 @@ export function generateLogos(
   mkdirSync(options.outDir, { recursive: true });
 
   for (const style of styles) {
-    for (const palette of palettes) {
+    // The badge style has fixed tile colors, so palettes do not apply.
+    const stylePalettes = style === "badge" ? [getPalette("tile")] : palettes;
+    for (const palette of stylePalettes) {
       const paletteSuffix =
-        palettes.length > 1 || palette.name !== DEFAULT_PALETTE
+        stylePalettes.length > 1 || palette.name !== DEFAULT_PALETTE
           ? `-${palette.name}`
           : "";
       const suffix =
-        variant === "mark"
-          ? `-mark-${style}${paletteSuffix}`
-          : `-${style}${paletteSuffix}`;
+        style === "badge"
+          ? variant === "mark"
+            ? "-mark"
+            : ""
+          : variant === "mark"
+            ? `-mark-${style}${paletteSuffix}`
+            : `-${style}${paletteSuffix}`;
       const file = join(
         options.outDir,
         `${logoSlug(options.name)}${suffix}.svg`,
@@ -85,7 +91,7 @@ export function generateLogos(
         faviconSvg,
         renderLogo({
           name: options.name,
-          style: "gpt",
+          style: "badge",
           palette: getPalette(DEFAULT_PALETTE),
           variant: "badge",
         }),
@@ -116,8 +122,8 @@ export function generateInitLogos(
   }
 
   writeIfMissing(
-    join(outDir, "logo-gpt.svg"),
-    renderLogo({ name, style: "gpt", palette: ink, variant: "badge" }),
+    join(outDir, "logo.svg"),
+    renderLogo({ name, style: "badge", palette: ink, variant: "badge" }),
     false,
     result,
   );
@@ -131,7 +137,7 @@ export function generateInitLogos(
   } else {
     writeIfMissing(
       favicon,
-      renderLogo({ name, style: "gpt", palette: ink, variant: "badge" }),
+      renderLogo({ name, style: "badge", palette: ink, variant: "badge" }),
       false,
       result,
     );

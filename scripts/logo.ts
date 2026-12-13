@@ -25,7 +25,7 @@ const usage = `Usage: pzz logo [name] [options]
 Generate a square typographic logo for a project.
 
 Options:
-  --style <soft|pixel|gpt|both> Logo style (default: both)
+  --style <soft|pixel|both>  Logo style (default: badge)
   --palette <name>           Palette (default: ink)
   --all-palettes             Generate every palette
   --mark-only                Mark only, without the project name
@@ -38,7 +38,7 @@ Palettes: ${Object.keys(palettes).join(", ")}`;
 function parseArgs(argv: string[]): Args {
   const args: Args = {
     name: "pzz",
-    styles: ["soft", "pixel"],
+    styles: ["badge"],
     palettes: [getPalette(DEFAULT_PALETTE)],
     variant: "badge",
     outDir: "public",
@@ -55,7 +55,6 @@ function parseArgs(argv: string[]): Args {
         const value = argv[++index];
         if (value === "soft") args.styles = ["soft"];
         else if (value === "pixel") args.styles = ["pixel"];
-        else if (value === "gpt") args.styles = ["gpt"];
         else if (value === "both") args.styles = ["soft", "pixel"];
         else throw new Error(`unknown style "${value}"`);
         break;

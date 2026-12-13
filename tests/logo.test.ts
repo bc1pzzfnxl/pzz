@@ -11,12 +11,12 @@ import { join } from "node:path";
 import { generateInitLogos, generateLogos } from "../scripts/lib/logo/files.ts";
 import { loadFont } from "../scripts/lib/logo/fonts.ts";
 import {
-  gptLabel,
+  badgeLabel,
   logoSlug,
   logoTitle,
   projectLabel,
 } from "../scripts/lib/logo/label.ts";
-import { GPT_MARK_PATH, layoutLogo } from "../scripts/lib/logo/layout.ts";
+import { BADGE_MARK_PATH, layoutLogo } from "../scripts/lib/logo/layout.ts";
 import {
   contrastRatio,
   getPalette,
@@ -53,7 +53,7 @@ describe("palettes", () => {
       "ember",
       "slate",
       "mono",
-      "gpt",
+      "tile",
     ]) {
       const contrast = paletteContrast(getPalette(name));
       expect(contrast.mark).toBeGreaterThanOrEqual(3);
@@ -74,10 +74,10 @@ describe("labels", () => {
     expect(logoSlug("@scope/foo")).toBe("pzz-foo");
     expect(logoSlug("pzz")).toBe("pzz");
     expect(logoTitle("pzz-cms")).toBe("pzz cms");
-    expect(gptLabel("pzz")).toBe("PZZ");
-    expect(gptLabel("pzz-cms")).toBe("PZZ-CMS");
-    expect(gptLabel("cms")).toBe("PZZ-CMS");
-    expect(gptLabel("@scope/foo")).toBe("PZZ-FOO");
+    expect(badgeLabel("pzz")).toBe("PZZ");
+    expect(badgeLabel("pzz-cms")).toBe("PZZ-CMS");
+    expect(badgeLabel("cms")).toBe("PZZ-CMS");
+    expect(badgeLabel("@scope/foo")).toBe("PZZ-FOO");
   });
 });
 
@@ -119,29 +119,29 @@ describe("renderLogo", () => {
     expect(pixel).not.toBe(soft);
   });
 
-  test("gpt badge uses the double-Z mark and the full name", () => {
+  test("badge uses the double-Z mark and the full name", () => {
     const svg = renderLogo({
       name: "pzz-cms",
-      style: "gpt",
+      style: "badge",
       palette: getPalette("ink"),
       variant: "badge",
     });
-    expect(svg).toContain('data-style="gpt"');
+    expect(svg).toContain('data-style="badge"');
     expect(svg).toContain('fill="#3157D5"');
     expect(svg).toContain('fill="#FFF4D6"');
-    expect(svg).toContain(GPT_MARK_PATH);
+    expect(svg).toContain(BADGE_MARK_PATH);
     expect(svg).toContain("scale(0.72)");
     expect(svg).not.toContain("<text");
   });
 
-  test("gpt mark-only has no name underneath", () => {
+  test("badge mark-only has no name underneath", () => {
     const svg = renderLogo({
       name: "pzz-cms",
-      style: "gpt",
+      style: "badge",
       palette: getPalette("ink"),
       variant: "mark",
     });
-    expect(svg).toContain(GPT_MARK_PATH);
+    expect(svg).toContain(BADGE_MARK_PATH);
     expect(svg).not.toContain("scale(");
     expect(svg.match(/<path/g)).toHaveLength(2);
   });
@@ -183,16 +183,16 @@ describe("generateLogos", () => {
     expect(second.skipped).toHaveLength(1);
   });
 
-  test("writes a gpt badge", () => {
+  test("writes a badge", () => {
     const dir = temp();
     const first = generateLogos({
       name: "pzz-cms",
       outDir: dir,
-      styles: ["gpt"],
+      styles: ["badge"],
       palettes: [getPalette("ink")],
     });
     expect(first.written).toHaveLength(1);
-    expect(existsSync(join(dir, "pzz-cms-gpt.svg"))).toBe(true);
+    expect(existsSync(join(dir, "pzz-cms.svg"))).toBe(true);
   });
 
   test("init logos create favicon and both styles", () => {
@@ -202,7 +202,7 @@ describe("generateLogos", () => {
       "favicon.svg",
       "logo-pixel.svg",
       "logo-soft.svg",
-      "logo-gpt.svg",
+      "logo.svg",
     ]) {
       expect(existsSync(join(dir, file))).toBe(true);
     }
