@@ -227,44 +227,44 @@ export function layoutLogo(
   };
 }
 
-export const GPT_PLATE_PATH =
+export const BADGE_PLATE_PATH =
   "M144 48h224a96 96 0 0 1 96 96v224a96 96 0 0 1-96 96H144a96 96 0 0 1-96-96V144a96 96 0 0 1 96-96Z";
 
-export const GPT_MARK_PATH =
+export const BADGE_MARK_PATH =
   "M128 112h256v40l-192 48h192v40H128v-40l192-48H128Zm0 160h256v40l-192 48h192v40H128v-40l192-48H128Z";
 
-/** Authored bounds of the gpt mark inside its 512 canvas. */
-export const GPT_MARK_ORIGIN = { x: 128, y: 112 } as const;
-export const GPT_MARK_WIDTH = 256;
-export const GPT_MARK_HEIGHT = 288;
+/** Authored bounds of the badge mark inside its 512 canvas. */
+export const BADGE_MARK_ORIGIN = { x: 128, y: 112 } as const;
+export const BADGE_MARK_WIDTH = 256;
+export const BADGE_MARK_HEIGHT = 288;
 
 /** Badge scale for the mark, from the reference placement. */
-export const GPT_MARK_SCALE = 0.72;
+export const BADGE_MARK_SCALE = 0.72;
 
-const GPT_TEXT_START_SIZE = 89;
-const GPT_TEXT_MAX_WIDTH = 312;
-const GPT_TEXT_MIN_SIZE = 10;
+const BADGE_TEXT_START_SIZE = 89;
+const BADGE_TEXT_MAX_WIDTH = 312;
+const BADGE_TEXT_MIN_SIZE = 10;
 
-export type GptLayout = {
+export type BadgeLayout = {
   mark: { scale: number; x: number; y: number };
   line: { d: string; size: number };
 };
 
 /**
- * Badge layout for the `gpt` style (mark scale 0.72, full name under it).
+ * Badge layout for the default style (mark scale 0.72, full name under it).
  * The whole block is centred in the tile, like `layoutLogo` centres mark
  * and label on the plain canvas.
  */
-export function layoutGptBadge(font: TextToSVG, text: string): GptLayout {
-  let size = GPT_TEXT_START_SIZE;
+export function layoutBadge(font: TextToSVG, text: string): BadgeLayout {
+  let size = BADGE_TEXT_START_SIZE;
   let ink = measureInk(font, text, size, LABEL_TRACKING);
-  while (ink.width > GPT_TEXT_MAX_WIDTH && size > GPT_TEXT_MIN_SIZE) {
+  while (ink.width > BADGE_TEXT_MAX_WIDTH && size > BADGE_TEXT_MIN_SIZE) {
     size -= 1;
     ink = measureInk(font, text, size, LABEL_TRACKING);
   }
 
-  const markWidth = GPT_MARK_WIDTH * GPT_MARK_SCALE;
-  const markHeight = GPT_MARK_HEIGHT * GPT_MARK_SCALE;
+  const markWidth = BADGE_MARK_WIDTH * BADGE_MARK_SCALE;
+  const markHeight = BADGE_MARK_HEIGHT * BADGE_MARK_SCALE;
   const totalHeight = markHeight + GAP + ink.height;
   const markTop = SIZE / 2 - totalHeight / 2;
   const placed = placeInk(
@@ -278,7 +278,7 @@ export function layoutGptBadge(font: TextToSVG, text: string): GptLayout {
 
   return {
     mark: {
-      scale: GPT_MARK_SCALE,
+      scale: BADGE_MARK_SCALE,
       x: SIZE / 2 - markWidth / 2,
       y: markTop,
     },

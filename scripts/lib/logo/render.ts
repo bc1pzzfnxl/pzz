@@ -1,10 +1,10 @@
 import { type LogoStyle, loadFont } from "./fonts.ts";
-import { gptLabel, logoTitle, projectLabel } from "./label.ts";
+import { badgeLabel, logoTitle, projectLabel } from "./label.ts";
 import {
-  GPT_MARK_ORIGIN,
-  GPT_MARK_PATH,
-  GPT_PLATE_PATH,
-  layoutGptBadge,
+  BADGE_MARK_ORIGIN,
+  BADGE_MARK_PATH,
+  BADGE_PLATE_PATH,
+  layoutBadge,
   layoutLogo,
   SIZE,
 } from "./layout.ts";
@@ -31,27 +31,27 @@ function formatNumber(value: number): string {
   return String(Number(value.toFixed(2)));
 }
 
-function renderGptLogo(options: LogoOptions): string {
+function renderBadgeLogo(options: LogoOptions): string {
   const { name, variant } = options;
-  const palette = getPalette("gpt");
+  const palette = getPalette("tile");
   const title = logoTitle(name);
-  const description = `${title} logo, gpt style, gpt palette`;
-  const attrs = `width="${SIZE}" height="${SIZE}" viewBox="0 0 ${SIZE} ${SIZE}" role="img" aria-labelledby="title desc" data-name="${escapeXml(name)}" data-style="gpt" data-palette="gpt" data-variant="${variant}" shape-rendering="geometricPrecision"`;
+  const description = `${title} logo, badge style, tile palette`;
+  const attrs = `width="${SIZE}" height="${SIZE}" viewBox="0 0 ${SIZE} ${SIZE}" role="img" aria-labelledby="title desc" data-name="${escapeXml(name)}" data-style="badge" data-palette="tile" data-variant="${variant}" shape-rendering="geometricPrecision"`;
 
   const lines = [
     `<svg xmlns="http://www.w3.org/2000/svg" ${attrs}>`,
     `  <title id="title">${escapeXml(title)}</title>`,
     `  <desc id="desc">${escapeXml(description)}</desc>`,
-    `  <path fill="${palette.bg}" d="${GPT_PLATE_PATH}"/>`,
+    `  <path fill="${palette.bg}" d="${BADGE_PLATE_PATH}"/>`,
   ];
 
   if (variant === "mark") {
-    lines.push(`  <path fill="${palette.mark}" d="${GPT_MARK_PATH}"/>`);
+    lines.push(`  <path fill="${palette.mark}" d="${BADGE_MARK_PATH}"/>`);
   } else {
-    const layout = layoutGptBadge(loadFont("gpt", "mark"), gptLabel(name));
-    const transform = `translate(${formatNumber(layout.mark.x)} ${formatNumber(layout.mark.y)}) scale(${layout.mark.scale}) translate(-${GPT_MARK_ORIGIN.x} -${GPT_MARK_ORIGIN.y})`;
+    const layout = layoutBadge(loadFont("badge", "mark"), badgeLabel(name));
+    const transform = `translate(${formatNumber(layout.mark.x)} ${formatNumber(layout.mark.y)}) scale(${layout.mark.scale}) translate(-${BADGE_MARK_ORIGIN.x} -${BADGE_MARK_ORIGIN.y})`;
     lines.push(
-      `  <path fill="${palette.mark}" transform="${transform}" d="${GPT_MARK_PATH}"/>`,
+      `  <path fill="${palette.mark}" transform="${transform}" d="${BADGE_MARK_PATH}"/>`,
       `  <path d="${layout.line.d}" fill="${palette.text}"/>`,
     );
   }
@@ -61,7 +61,7 @@ function renderGptLogo(options: LogoOptions): string {
 }
 
 export function renderLogo(options: LogoOptions): string {
-  if (options.style === "gpt") return renderGptLogo(options);
+  if (options.style === "badge") return renderBadgeLogo(options);
   const { name, style, palette, variant } = options;
   const label = variant === "badge" ? projectLabel(name) : null;
   const fonts = {
