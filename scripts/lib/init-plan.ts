@@ -204,9 +204,7 @@ export function detectProject(dir: string): ProjectInfo {
     hasLogo:
       ["favicon.svg", "favicon.ico", "favicon.png"].some((file) =>
         existsSync(join(dir, "public", file)),
-      ) &&
-      existsSync(join(dir, "public", "logo-pixel.svg")) &&
-      existsSync(join(dir, "public", "logo-soft.svg")),
+      ) && existsSync(join(dir, "public", "logo.svg")),
   };
 }
 

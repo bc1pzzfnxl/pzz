@@ -286,11 +286,11 @@ describe("createPlan", () => {
     });
   });
 
-  test("skips logo generation when every logo already exists", () => {
+  test("skips logo generation when the badge and favicon exist", () => {
     const dir = temp();
     writePackage(dir, { name: "pzz-cms" });
     mkdirSync(join(dir, "public"), { recursive: true });
-    for (const file of ["favicon.svg", "logo-pixel.svg", "logo-soft.svg"]) {
+    for (const file of ["favicon.svg", "logo.svg"]) {
       writeFileSync(join(dir, "public", file), "<svg/>\n");
     }
 
@@ -299,6 +299,21 @@ describe("createPlan", () => {
       expect.objectContaining({ type: "logo" }),
     );
     expect(plan.notes.join("\n")).toContain("already exist");
+  });
+
+  test("ignores typographic exports when the badge is missing", () => {
+    const dir = temp();
+    writePackage(dir, { name: "pzz-cms" });
+    mkdirSync(join(dir, "public"), { recursive: true });
+    for (const file of ["favicon.svg", "logo-pixel.svg", "logo-soft.svg"]) {
+      writeFileSync(join(dir, "public", file), "<svg/>\n");
+    }
+
+    const plan = createPlan(detectProject(dir), { ...options, logo: true });
+    expect(plan.actions).toContainEqual({
+      type: "logo",
+      name: "pzz-cms",
+    });
   });
 
   test("plans the OpenCode 2 lat plugin", () => {

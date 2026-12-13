@@ -2,9 +2,9 @@ import type TextToSVG from "text-to-svg";
 import type { LogoStyle } from "./fonts.ts";
 
 export const SIZE = 512;
-export const PADDING = 48;
-export const MAX_WIDTH = SIZE - PADDING * 2;
-export const MARK_SIZE = 224;
+const PADDING = 48;
+const MAX_WIDTH = SIZE - PADDING * 2;
+const MARK_SIZE = 224;
 const MARK_TRACKING = -0.02;
 const LABEL_SIZE = 38;
 const LABEL_MIN = 18;
@@ -31,10 +31,9 @@ type LabelLine = {
 };
 
 export type LogoLayout = {
-  mark: { x: number; y: number; size: number; d: string };
-  lines: Array<{ x: number; y: number; size: number; d: string }>;
+  mark: { d: string };
+  lines: Array<{ d: string }>;
   rectRadius: number;
-  totalHeight: number;
 };
 
 function pathBounds(d: string): Omit<Ink, "d"> {
@@ -216,14 +215,13 @@ export function layoutLogo(
       lineTop,
     );
     lineTop += line.ink.height + LINE_GAP;
-    return { ...placed, size: line.size };
+    return { d: placed.d };
   });
 
   return {
-    mark: { ...mark, size: markSize },
+    mark: { d: mark.d },
     lines: renderedLines,
     rectRadius: style === "soft" ? 96 : 0,
-    totalHeight,
   };
 }
 
@@ -235,46 +233,162 @@ export const BADGE_MARK_PATH =
 
 /** Authored bounds of the badge mark inside its 512 canvas. */
 export const BADGE_MARK_ORIGIN = { x: 128, y: 112 } as const;
-export const BADGE_MARK_WIDTH = 256;
-export const BADGE_MARK_HEIGHT = 288;
+const BADGE_MARK_WIDTH = 256;
+const BADGE_MARK_HEIGHT = 288;
 
 /** Badge scale for the mark, from the reference placement. */
-export const BADGE_MARK_SCALE = 0.72;
+const BADGE_MARK_SCALE = 0.72;
 
 const BADGE_TEXT_START_SIZE = 89;
 const BADGE_TEXT_MAX_WIDTH = 312;
 const BADGE_TEXT_MIN_SIZE = 10;
+const BADGE_TEXT_TWO_LINE_MIN_SIZE = 1;
 
 export type BadgeLayout = {
   mark: { scale: number; x: number; y: number };
-  line: { d: string; size: number };
+  lines: Array<{ d: string }>;
 };
+
+type BadgeLine = {
+  text: string;
+  size: number;
+  ink: Ink;
+};
+
+type BadgeSplit = {
+  left: string;
+  right: string;
+  hyphen: boolean;
+};
+
+function fitBadgeLine(font: TextToSVG, text: string): BadgeLine | null {
+  for (
+    let size = BADGE_TEXT_START_SIZE;
+    size >= BADGE_TEXT_MIN_SIZE;
+    size -= 1
+  ) {
+    const ink = measureInk(font, text, size, LABEL_TRACKING);
+    if (ink.width <= BADGE_TEXT_MAX_WIDTH) return { text, size, ink };
+  }
+  return null;
+}
+
+/**
+ * Candidate breaks for a badge name. Hyphens are preferred so the name breaks
+ * between words; an arbitrary break near the middle covers unbroken slugs.
+ */
+function badgeSplits(text: string): BadgeSplit[] {
+  const splits: BadgeSplit[] = [];
+  const seen = new Set<string>();
+  const add = (left: string, right: string, hyphen: boolean) => {
+    if (!left || !right) return;
+    const key = `${left}\u0000${right}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    splits.push({ left, right, hyphen });
+  };
+
+  for (let index = 1; index < text.length; index += 1) {
+    if (text[index - 1] === "-") {
+      add(text.slice(0, index - 1), text.slice(index), true);
+    }
+  }
+  for (let index = 1; index < text.length; index += 1) {
+    if (text[index - 1] === "-" || text[index] === "-") continue;
+    add(text.slice(0, index), text.slice(index), false);
+  }
+  return splits;
+}
+
+function bestBadgeSplit(text: string): BadgeSplit {
+  const splits = badgeSplits(text);
+  let best = splits[0];
+  if (!best) throw new Error(`Cannot split badge name "${text}"`);
+  let bestScore = Number.POSITIVE_INFINITY;
+  for (const split of splits) {
+    // OpenMono is monospaced, so character count approximates line width.
+    // Prefer a hyphen break when two splits are equally balanced.
+    const score =
+      Math.max(split.left.length, split.right.length) +
+      (split.hyphen ? 0 : 0.5);
+    if (score < bestScore) {
+      best = split;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
+function fitBadgeLines(font: TextToSVG, text: string): BadgeLine[] {
+  const single = fitBadgeLine(font, text);
+  if (single) return [single];
+
+  const split = bestBadgeSplit(text);
+  for (
+    let size = BADGE_TEXT_START_SIZE;
+    size >= BADGE_TEXT_TWO_LINE_MIN_SIZE;
+    size -= 1
+  ) {
+    const left = measureInk(font, split.left, size, LABEL_TRACKING);
+    const right = measureInk(font, split.right, size, LABEL_TRACKING);
+    if (
+      left.width <= BADGE_TEXT_MAX_WIDTH &&
+      right.width <= BADGE_TEXT_MAX_WIDTH
+    ) {
+      return [
+        { text: split.left, size, ink: left },
+        { text: split.right, size, ink: right },
+      ];
+    }
+  }
+
+  // A two-line name that still overflows at 1px is not a realistic slug; keep
+  // the smallest size rather than throwing on a corner case.
+  const size = BADGE_TEXT_TWO_LINE_MIN_SIZE;
+  return [
+    {
+      text: split.left,
+      size,
+      ink: measureInk(font, split.left, size, LABEL_TRACKING),
+    },
+    {
+      text: split.right,
+      size,
+      ink: measureInk(font, split.right, size, LABEL_TRACKING),
+    },
+  ];
+}
 
 /**
  * Badge layout for the default style (mark scale 0.72, full name under it).
- * The whole block is centred in the tile, like `layoutLogo` centres mark
- * and label on the plain canvas.
+ * Names that do not fit on one line wrap onto two lines instead of overflowing
+ * the tile. The whole block is centred in the tile, like `layoutLogo` centres
+ * mark and label on the plain canvas.
  */
 export function layoutBadge(font: TextToSVG, text: string): BadgeLayout {
-  let size = BADGE_TEXT_START_SIZE;
-  let ink = measureInk(font, text, size, LABEL_TRACKING);
-  while (ink.width > BADGE_TEXT_MAX_WIDTH && size > BADGE_TEXT_MIN_SIZE) {
-    size -= 1;
-    ink = measureInk(font, text, size, LABEL_TRACKING);
-  }
-
+  const badgeLines = fitBadgeLines(font, text);
+  const lineGap = badgeLines.length > 1 ? LINE_GAP : 0;
+  const textHeight =
+    badgeLines.reduce((total, line) => total + line.ink.height, 0) +
+    Math.max(0, badgeLines.length - 1) * lineGap;
   const markWidth = BADGE_MARK_WIDTH * BADGE_MARK_SCALE;
   const markHeight = BADGE_MARK_HEIGHT * BADGE_MARK_SCALE;
-  const totalHeight = markHeight + GAP + ink.height;
+  const totalHeight = markHeight + GAP + textHeight;
   const markTop = SIZE / 2 - totalHeight / 2;
-  const placed = placeInk(
-    font,
-    text,
-    size,
-    LABEL_TRACKING,
-    ink,
-    markTop + markHeight + GAP,
-  );
+
+  let lineTop = markTop + markHeight + GAP;
+  const placedLines = badgeLines.map((line) => {
+    const placed = placeInk(
+      font,
+      line.text,
+      line.size,
+      LABEL_TRACKING,
+      line.ink,
+      lineTop,
+    );
+    lineTop += line.ink.height + lineGap;
+    return { d: placed.d };
+  });
 
   return {
     mark: {
@@ -282,6 +396,6 @@ export function layoutBadge(font: TextToSVG, text: string): BadgeLayout {
       x: SIZE / 2 - markWidth / 2,
       y: markTop,
     },
-    line: { d: placed.d, size },
+    lines: placedLines,
   };
 }

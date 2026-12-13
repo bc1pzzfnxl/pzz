@@ -51,8 +51,10 @@ function renderBadgeLogo(options: LogoOptions): string {
     const transform = `translate(${formatNumber(layout.mark.x)} ${formatNumber(layout.mark.y)}) scale(${layout.mark.scale}) translate(-${BADGE_MARK_ORIGIN.x} -${BADGE_MARK_ORIGIN.y})`;
     lines.push(
       `  <path fill="${palette.mark}" transform="${transform}" d="${BADGE_MARK_PATH}"/>`,
-      `  <path d="${layout.line.d}" fill="${palette.text}"/>`,
     );
+    for (const line of layout.lines) {
+      lines.push(`  <path d="${line.d}" fill="${palette.text}"/>`);
+    }
   }
 
   lines.push("</svg>", "");

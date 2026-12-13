@@ -46,4 +46,9 @@ describe("renderLatPlugin", () => {
     expect(source).toContain('types: ["session.idle"]');
     expect(source).toContain("controller.abort()");
   });
+
+  test("keeps listening after a clean session.idle", () => {
+    expect(source).toContain("if (!checkFailed && !needsSync) continue");
+    expect(source).not.toContain("if (!checkFailed && !needsSync) return");
+  });
 });

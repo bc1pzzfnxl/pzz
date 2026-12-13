@@ -6,7 +6,7 @@ const usage = `Usage: pzz <command> [options]
 Commands:
   setup [dir]  Add pzz to a project's devDependencies and scripts
   init [dir]   Initialize the per-repo pzz tooling in an existing project
-  logo [name]  Generate a square typographic logo
+  logo [name]  Generate a square project logo (badge by default)
   help         Show this help
 
 Run \`pzz <command> --help\` for command options.`;

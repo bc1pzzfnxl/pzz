@@ -36,8 +36,9 @@ bun run pzz:init --yes --logo
 ```
 
 - `--yes` runs `lat init` with defaults; it never hangs and creates `lat.md/`.
-- `--logo` writes `public/favicon.svg`, `logo-pixel.svg` and `logo-soft.svg`
-  only when they are missing.
+- `--logo` writes `public/favicon.svg` and `public/logo.svg` only when they
+  are missing. Generate typographic exports on demand with
+  `bun run pzz:logo --style soft|pixel`.
 - Opt out with `--no-portless`, `--no-lat`, `--no-opencode`, `--no-env-style`,
   `--no-write-config` or `--no-agents`.
 - If portless has no `dev` script, the plan warns; add one or leave portless
