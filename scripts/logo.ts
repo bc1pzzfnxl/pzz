@@ -2,6 +2,10 @@ import { resolve } from "node:path";
 import { generateLogos } from "./lib/logo/files.ts";
 import type { LogoStyle } from "./lib/logo/fonts.ts";
 import {
+  assertBadgePalette,
+  BADGE_DEFAULT_PALETTE,
+  BADGE_PALETTES,
+  badgePalettes,
   DEFAULT_PALETTE,
   getPalette,
   type Palette,
@@ -26,14 +30,15 @@ Generate a square typographic logo for a project.
 
 Options:
   --style <soft|pixel|both>  Logo style (default: badge)
-  --palette <name>           Palette (default: ink)
+  --palette <name>           Palette (default: ink; badge: tile)
   --all-palettes             Generate every palette
   --mark-only                Mark only, without the project name
   --out <dir>                Output directory (default: public)
   --force                    Overwrite existing files
   --help, -h                 Show this help
 
-Palettes: ${Object.keys(palettes).join(", ")}`;
+Palettes: ${Object.keys(palettes).join(", ")}
+Badge palettes: ${BADGE_PALETTES.join(", ")}`;
 
 function parseArgs(argv: string[]): Args {
   const args: Args = {
@@ -47,6 +52,7 @@ function parseArgs(argv: string[]): Args {
   };
   const positional: string[] = [];
   let allPalettes = false;
+  let paletteExplicit = false;
 
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
@@ -63,6 +69,7 @@ function parseArgs(argv: string[]): Args {
         const value = argv[++index];
         if (!value) throw new Error("--palette requires a name");
         args.palettes = [getPalette(value)];
+        paletteExplicit = true;
         break;
       }
       case "--all-palettes":
@@ -91,7 +98,15 @@ function parseArgs(argv: string[]): Args {
   }
 
   if (positional.length > 0) args.name = positional.join(" ");
-  if (allPalettes) args.palettes = Object.values(palettes);
+  const onlyBadge = args.styles.length === 1 && args.styles[0] === "badge";
+  if (allPalettes) {
+    args.palettes = onlyBadge ? badgePalettes() : Object.values(palettes);
+  } else if (!paletteExplicit && onlyBadge) {
+    args.palettes = [getPalette(BADGE_DEFAULT_PALETTE)];
+  }
+  if (onlyBadge) {
+    for (const palette of args.palettes) assertBadgePalette(palette);
+  }
   args.outDir = resolve(args.outDir);
   return args;
 }

@@ -18,6 +18,7 @@ import {
 } from "../scripts/lib/logo/label.ts";
 import { BADGE_MARK_PATH, layoutLogo } from "../scripts/lib/logo/layout.ts";
 import {
+  BADGE_PALETTES,
   contrastRatio,
   getPalette,
   paletteContrast,
@@ -55,6 +56,16 @@ describe("palettes", () => {
       "mono",
       "tile",
     ]) {
+      const contrast = paletteContrast(getPalette(name));
+      expect(contrast.mark).toBeGreaterThanOrEqual(3);
+      expect(contrast.text).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  test("badge palettes are the dark tiles and pass the thresholds", () => {
+    expect(BADGE_PALETTES).not.toContain("paper");
+    expect(BADGE_PALETTES).not.toContain("mono");
+    for (const name of BADGE_PALETTES) {
       const contrast = paletteContrast(getPalette(name));
       expect(contrast.mark).toBeGreaterThanOrEqual(3);
       expect(contrast.text).toBeGreaterThanOrEqual(4.5);
@@ -123,7 +134,7 @@ describe("renderLogo", () => {
     const svg = renderLogo({
       name: "pzz-cms",
       style: "badge",
-      palette: getPalette("ink"),
+      palette: getPalette("tile"),
       variant: "badge",
     });
     expect(svg).toContain('data-style="badge"');
@@ -134,11 +145,25 @@ describe("renderLogo", () => {
     expect(svg).not.toContain("<text");
   });
 
+  test("badge honors the chosen palette tints", () => {
+    const svg = renderLogo({
+      name: "pzz-cms",
+      style: "badge",
+      palette: getPalette("plum"),
+      variant: "badge",
+    });
+    expect(svg).toContain('data-palette="plum"');
+    expect(svg).toContain('fill="#4C1D95"');
+    expect(svg).toContain('fill="#F3E8FF"');
+    expect(svg).toContain('fill="#E9D5FF"');
+    expect(svg).not.toContain('fill="#3157D5"');
+  });
+
   test("badge mark-only has no name underneath", () => {
     const svg = renderLogo({
       name: "pzz-cms",
       style: "badge",
-      palette: getPalette("ink"),
+      palette: getPalette("tile"),
       variant: "mark",
     });
     expect(svg).toContain(BADGE_MARK_PATH);
@@ -189,10 +214,68 @@ describe("generateLogos", () => {
       name: "pzz-cms",
       outDir: dir,
       styles: ["badge"],
-      palettes: [getPalette("ink")],
     });
     expect(first.written).toHaveLength(1);
     expect(existsSync(join(dir, "pzz-cms.svg"))).toBe(true);
+    const svg = readFileSync(join(dir, "pzz-cms.svg"), "utf8");
+    expect(svg).toContain('data-palette="tile"');
+    expect(svg).toContain("#3157D5");
+  });
+
+  test("writes a colored badge with a palette suffix", () => {
+    const dir = temp();
+    const first = generateLogos({
+      name: "pzz-cms",
+      outDir: dir,
+      styles: ["badge"],
+      palettes: [getPalette("plum")],
+    });
+    expect(first.written).toHaveLength(1);
+    expect(existsSync(join(dir, "pzz-cms-plum.svg"))).toBe(true);
+    expect(readFileSync(join(dir, "pzz-cms-plum.svg"), "utf8")).toContain(
+      "#4C1D95",
+    );
+  });
+
+  test("writes a colored badge mark with a palette suffix", () => {
+    const dir = temp();
+    generateLogos({
+      name: "pzz-cms",
+      outDir: dir,
+      styles: ["badge"],
+      palettes: [getPalette("forest")],
+      variant: "mark",
+    });
+    expect(existsSync(join(dir, "pzz-cms-mark-forest.svg"))).toBe(true);
+    expect(
+      readFileSync(join(dir, "pzz-cms-mark-forest.svg"), "utf8"),
+    ).toContain("#14532D");
+  });
+
+  test("writes every badge palette, default tile unsuffixed", () => {
+    const dir = temp();
+    const first = generateLogos({
+      name: "pzz-cms",
+      outDir: dir,
+      styles: ["badge"],
+      palettes: BADGE_PALETTES.map((name) => getPalette(name)),
+    });
+    expect(first.written).toHaveLength(BADGE_PALETTES.length);
+    expect(existsSync(join(dir, "pzz-cms.svg"))).toBe(true);
+    expect(existsSync(join(dir, "pzz-cms-plum.svg"))).toBe(true);
+    expect(existsSync(join(dir, "pzz-cms-tile.svg"))).toBe(false);
+  });
+
+  test("rejects light palettes for the badge tile", () => {
+    const dir = temp();
+    expect(() =>
+      generateLogos({
+        name: "pzz-cms",
+        outDir: dir,
+        styles: ["badge"],
+        palettes: [getPalette("paper")],
+      }),
+    ).toThrow("cannot color the badge tile");
   });
 
   test("init logos create favicon and both styles", () => {

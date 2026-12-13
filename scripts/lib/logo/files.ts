@@ -2,7 +2,13 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { LogoStyle } from "./fonts.ts";
 import { logoSlug } from "./label.ts";
-import { DEFAULT_PALETTE, getPalette, type Palette } from "./palettes.ts";
+import {
+  assertBadgePalette,
+  BADGE_DEFAULT_PALETTE,
+  DEFAULT_PALETTE,
+  getPalette,
+  type Palette,
+} from "./palettes.ts";
 import { type LogoVariant, renderLogo } from "./render.ts";
 
 export type LogoGenerateOptions = {
@@ -46,18 +52,21 @@ export function generateLogos(
   mkdirSync(options.outDir, { recursive: true });
 
   for (const style of styles) {
-    // The badge style has fixed tile colors, so palettes do not apply.
-    const stylePalettes = style === "badge" ? [getPalette("tile")] : palettes;
+    // The badge tile takes the project palette; its own default is the cobalt
+    // tile unless the caller chose a palette.
+    const stylePalettes =
+      style === "badge"
+        ? (options.palettes ?? [getPalette(BADGE_DEFAULT_PALETTE)])
+        : palettes;
     for (const palette of stylePalettes) {
+      if (style === "badge") assertBadgePalette(palette);
       const paletteSuffix =
         stylePalettes.length > 1 || palette.name !== DEFAULT_PALETTE
           ? `-${palette.name}`
           : "";
       const suffix =
         style === "badge"
-          ? variant === "mark"
-            ? "-mark"
-            : ""
+          ? `${variant === "mark" ? "-mark" : ""}${palette.name === BADGE_DEFAULT_PALETTE ? "" : `-${palette.name}`}`
           : variant === "mark"
             ? `-mark-${style}${paletteSuffix}`
             : `-${style}${paletteSuffix}`;
@@ -80,6 +89,11 @@ export function generateLogos(
   }
 
   if (options.favicon) {
+    const faviconPalette =
+      options.palettes?.find((p) => p.name === BADGE_DEFAULT_PALETTE) ??
+      options.palettes?.[0] ??
+      getPalette(BADGE_DEFAULT_PALETTE);
+    assertBadgePalette(faviconPalette);
     const faviconSvg = join(options.outDir, "favicon.svg");
     const hasFavicon = ["favicon.svg", "favicon.ico", "favicon.png"].some(
       (file) => existsSync(join(options.outDir, file)),
@@ -92,7 +106,7 @@ export function generateLogos(
         renderLogo({
           name: options.name,
           style: "badge",
-          palette: getPalette(DEFAULT_PALETTE),
+          palette: faviconPalette,
           variant: "mark",
         }),
         force,
@@ -121,9 +135,11 @@ export function generateInitLogos(
     );
   }
 
+  const tile = getPalette(BADGE_DEFAULT_PALETTE);
+
   writeIfMissing(
     join(outDir, "logo.svg"),
-    renderLogo({ name, style: "badge", palette: ink, variant: "badge" }),
+    renderLogo({ name, style: "badge", palette: tile, variant: "badge" }),
     false,
     result,
   );
@@ -137,7 +153,7 @@ export function generateInitLogos(
   } else {
     writeIfMissing(
       favicon,
-      renderLogo({ name, style: "badge", palette: ink, variant: "mark" }),
+      renderLogo({ name, style: "badge", palette: tile, variant: "mark" }),
       false,
       result,
     );
