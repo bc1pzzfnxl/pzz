@@ -120,7 +120,7 @@ The generator checks WCAG contrast: 3:1 for the mark and 4.5:1 for the project
 name.
 
 `pzz:init --logo` writes the default `ink` set into `public/`:
-`favicon.svg` (badge with the project name), `logo.svg`, `logo-pixel.svg` and
+`favicon.svg` (badge mark only), `logo.svg`, `logo-pixel.svg` and
 `logo-soft.svg`. Existing files are never overwritten.
 
 ## Agent skills

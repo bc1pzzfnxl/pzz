@@ -93,7 +93,7 @@ export function generateLogos(
           name: options.name,
           style: "badge",
           palette: getPalette(DEFAULT_PALETTE),
-          variant: "badge",
+          variant: "mark",
         }),
         force,
         result,
@@ -137,7 +137,7 @@ export function generateInitLogos(
   } else {
     writeIfMissing(
       favicon,
-      renderLogo({ name, style: "badge", palette: ink, variant: "badge" }),
+      renderLogo({ name, style: "badge", palette: ink, variant: "mark" }),
       false,
       result,
     );

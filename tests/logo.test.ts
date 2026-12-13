@@ -208,6 +208,9 @@ describe("generateLogos", () => {
     }
     expect(readFileSync(join(dir, "favicon.svg"), "utf8")).toContain("pzz cms");
     expect(readFileSync(join(dir, "favicon.svg"), "utf8")).toContain("#3157D5");
+    expect(readFileSync(join(dir, "favicon.svg"), "utf8")).not.toContain(
+      "scale(",
+    );
   });
 
   test("force overwrites an existing file", () => {

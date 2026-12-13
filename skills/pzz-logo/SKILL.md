@@ -25,8 +25,24 @@ bun run pzz:logo "pzz cms" --out public --force
 - Palettes: `ink`, `paper`, `cobalt`, `forest`, `plum`, `ember`, `slate`, `mono`, `tile`.
 - Default output: `public/`.
 - Without `--force`, existing files are skipped.
-- `bun run pzz:init --logo` writes `favicon.svg` (badge), `logo.svg`,
-  `logo-pixel.svg` and `logo-soft.svg` when they do not exist.
+- `bun run pzz:init --logo` writes `favicon.svg` (badge mark only),
+  `logo.svg`, `logo-pixel.svg` and `logo-soft.svg` when they do not exist.
+
+## Site assets
+
+Generated names: `<slug>.svg` (badge), `<slug>-mark.svg` (badge mark only),
+`<slug>-soft.svg` / `<slug>-pixel.svg` (typographic badges).
+
+- Favicon (`favicon.svg`): the badge mark only.
+  `bun run pzz:logo "<name>" --mark-only --out public --force`, then rename
+  the output to `favicon.svg`.
+- Header logo (`logo-mark.svg`): a typographic mark, not the badge tile.
+  `bun run pzz:logo "<name>" --style soft --mark-only --palette mono --force`
+  (or `--style pixel`), then rename the output to `logo-mark.svg`. Pick the
+  palette whose letters read on the header background in both themes.
+- Before renaming onto an existing asset (`logo-mark.svg`,
+  `logo-mark-dark.svg`, ...), grep the codebase for its references and keep
+  theme variants intact.
 
 ## Rules
 
