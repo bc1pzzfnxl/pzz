@@ -1,7 +1,7 @@
 # pzz
 
 <p>
-  <img src="./assets/logos/pzz-pixel.svg" width="96" height="96" alt="pzz logo">
+  <img src="./assets/logos/pzz.svg" width="96" height="96" alt="pzz logo">
 </p>
 
 `pzz` is a small Bun CLI that initializes the per-repo tooling I use:
@@ -177,8 +177,8 @@ bun publish
 | `scripts/lib/logo/` | Palette, font, label, layout and SVG rendering. |
 | `skills/pzz-init/SKILL.md` | Agent workflow for running `pzz init` end to end. |
 | `skills/pzz-logo/SKILL.md` | Agent workflow for generating logos. |
-| `assets/fonts/` | Allo and Geist Pixel static OTFs, with their OFL licences. |
-| `assets/logos/` | Generated reference logos (`pzz`, `pzz-cms`). |
+| `assets/fonts/` | Allo, Geist Pixel and OpenMono (subset) fonts, with their OFL licences. |
+| `assets/logos/` | Generated reference logos (`pzz`, `pzz-soft`, `pzz-pixel`). |
 | `tests/` | Unit tests for setup, init, env.style and logos. |
 | `docs/agents/` | Per-repo config for the Matt Pocock engineering skills. |
 | `AGENTS.md` | Global guidance, plus pzz-specific rules at the bottom. |
