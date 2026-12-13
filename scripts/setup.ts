@@ -115,7 +115,6 @@ function installSkills(dir: string): void {
       continue;
     }
     const target = join(dir, ".agents", "skills", skill, "SKILL.md");
-    if (existsSync(target)) continue;
     mkdirSync(join(dir, ".agents", "skills", skill), { recursive: true });
     copyFileSync(source, target);
   }

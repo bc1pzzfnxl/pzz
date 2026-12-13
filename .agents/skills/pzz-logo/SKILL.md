@@ -27,8 +27,9 @@ bun run pzz:logo "pzz cms" --out public --force
   `ember`, `slate`. `paper`/`mono` are rejected for the badge.
 - Default output: `public/`.
 - Without `--force`, existing files are skipped.
-- `bun run pzz:init --logo` writes `favicon.svg` (badge mark only),
-  `logo.svg`, `logo-pixel.svg` and `logo-soft.svg` when they do not exist.
+- `bun run pzz:init --logo` writes `favicon.svg` (badge mark only) and
+  `logo.svg` when they do not exist. Generate the typographic exports with
+  `--style soft` / `--style pixel` when a project needs them.
 
 ## Site assets
 
@@ -42,7 +43,7 @@ typographic export variants.
 
 Every project site uses the badge identity: the mark only in small slots,
 the full badge when it is displayed large. Never a typographic mark as the
-site identity.
+site identity. Long names wrap onto two lines under the mark.
 
 - Tile color is per project: pick `--palette` when the project is branded
   (default: `tile` cobalt) so tabs and icons distinguish projects. The mark

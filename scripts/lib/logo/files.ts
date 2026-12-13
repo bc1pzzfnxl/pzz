@@ -18,7 +18,6 @@ export type LogoGenerateOptions = {
   palettes?: Palette[];
   variant?: LogoVariant;
   force?: boolean;
-  favicon?: boolean;
 };
 
 export type LogoGenerateResult = {
@@ -49,6 +48,16 @@ export function generateLogos(
   const force = options.force ?? false;
   const result: LogoGenerateResult = { written: [], skipped: [] };
 
+  // Validate every badge palette before writing anything: an invalid palette
+  // in the middle of the list must not leave a partial set of files behind.
+  if (styles.includes("badge")) {
+    for (const palette of options.palettes ?? [
+      getPalette(BADGE_DEFAULT_PALETTE),
+    ]) {
+      assertBadgePalette(palette);
+    }
+  }
+
   mkdirSync(options.outDir, { recursive: true });
 
   for (const style of styles) {
@@ -59,17 +68,22 @@ export function generateLogos(
         ? (options.palettes ?? [getPalette(BADGE_DEFAULT_PALETTE)])
         : palettes;
     for (const palette of stylePalettes) {
-      if (style === "badge") assertBadgePalette(palette);
-      const paletteSuffix =
-        stylePalettes.length > 1 || palette.name !== DEFAULT_PALETTE
-          ? `-${palette.name}`
-          : "";
-      const suffix =
-        style === "badge"
-          ? `${variant === "mark" ? "-mark" : ""}${palette.name === BADGE_DEFAULT_PALETTE ? "" : `-${palette.name}`}`
-          : variant === "mark"
+      let suffix: string;
+      if (style === "badge") {
+        const mark = variant === "mark" ? "-mark" : "";
+        const paletteSuffix =
+          palette.name === BADGE_DEFAULT_PALETTE ? "" : `-${palette.name}`;
+        suffix = `${mark}${paletteSuffix}`;
+      } else {
+        const paletteSuffix =
+          stylePalettes.length > 1 || palette.name !== DEFAULT_PALETTE
+            ? `-${palette.name}`
+            : "";
+        suffix =
+          variant === "mark"
             ? `-mark-${style}${paletteSuffix}`
             : `-${style}${paletteSuffix}`;
+      }
       const file = join(
         options.outDir,
         `${logoSlug(options.name)}${suffix}.svg`,
@@ -88,33 +102,6 @@ export function generateLogos(
     }
   }
 
-  if (options.favicon) {
-    const faviconPalette =
-      options.palettes?.find((p) => p.name === BADGE_DEFAULT_PALETTE) ??
-      options.palettes?.[0] ??
-      getPalette(BADGE_DEFAULT_PALETTE);
-    assertBadgePalette(faviconPalette);
-    const faviconSvg = join(options.outDir, "favicon.svg");
-    const hasFavicon = ["favicon.svg", "favicon.ico", "favicon.png"].some(
-      (file) => existsSync(join(options.outDir, file)),
-    );
-    if (hasFavicon && !force) {
-      result.skipped.push(faviconSvg);
-    } else {
-      writeIfMissing(
-        faviconSvg,
-        renderLogo({
-          name: options.name,
-          style: "badge",
-          palette: faviconPalette,
-          variant: "mark",
-        }),
-        force,
-        result,
-      );
-    }
-  }
-
   return result;
 }
 
@@ -122,20 +109,9 @@ export function generateInitLogos(
   name: string,
   outDir: string,
 ): LogoGenerateResult {
-  const ink = getPalette(DEFAULT_PALETTE);
+  const tile = getPalette(BADGE_DEFAULT_PALETTE);
   const result: LogoGenerateResult = { written: [], skipped: [] };
   mkdirSync(outDir, { recursive: true });
-
-  for (const style of ["pixel", "soft"] as const) {
-    writeIfMissing(
-      join(outDir, `logo-${style}.svg`),
-      renderLogo({ name, style, palette: ink, variant: "badge" }),
-      false,
-      result,
-    );
-  }
-
-  const tile = getPalette(BADGE_DEFAULT_PALETTE);
 
   writeIfMissing(
     join(outDir, "logo.svg"),

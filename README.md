@@ -6,7 +6,8 @@
 
 `pzz` is a small Bun CLI that initializes the per-repo tooling I use:
 **portless** for stable local URLs, **lat.md** for a codebase knowledge graph,
-**env.style** for environment-tinted favicons, and square typographic **logos**.
+**env.style** for environment-tinted favicons, and square project **logos**
+(the badge by default).
 
 `@bc1pzzfnxl/pzz` is a normal npm package. Install it as a project
 devDependency, or run it directly with `bunx @bc1pzzfnxl/pzz`. No global binary,
@@ -26,7 +27,8 @@ bunx @bc1pzzfnxl/pzz setup
 - adds the `pzz:init`, `pzz:logo` and `pzz:update` scripts;
 - installs `.agents/skills/pzz-init/SKILL.md` and
   `.agents/skills/pzz-logo/SKILL.md` so agents can run the init and generate
-  logos without external instructions.
+  logos without external instructions, and refreshes them when their content
+  differs from the package.
 
 Use `bunx @bc1pzzfnxl/pzz setup --dry-run` to preview. The command is idempotent and needs an
 existing `package.json`; it never touches Git.
@@ -52,8 +54,8 @@ bun run pzz:init --logo
 - writes `.opencode/plugins/lat.ts`, an OpenCode 2 plugin that exposes
   `lat_search`, `lat_section`, `lat_locate`, `lat_check`, `lat_expand` and
   `lat_refs`, replacing the OpenCode 1 file `lat init` generates;
-- with `--logo`, writes `public/favicon.svg`, `public/logo-pixel.svg` and
-  `public/logo-soft.svg` when they do not exist;
+- with `--logo`, writes `public/favicon.svg` and `public/logo.svg` when they
+  do not exist;
 - writes a minimal `AGENTS.md` if none exists;
 - leaves `docs/agents/` to the `setup-matt-pocock-skills` skill;
 - never commits.
@@ -89,26 +91,29 @@ holds no machine-specific path and can be committed.
 bun run pzz:update
 ```
 
-This runs `bun add -d @bc1pzzfnxl/pzz@latest`, so a minor or major release
-reaches projects whose `devDependencies` still pins an older caret range. The
-new version is recorded in `bun.lock`.
+This runs `bun add -d @bc1pzzfnxl/pzz@latest` and then `pzz setup`, so a minor
+or major release reaches projects whose `devDependencies` still pins an older
+caret range. The new version is recorded in `bun.lock`, and the package-owned
+skills are refreshed in the same step.
 
 ## Logos
 
-`pzz:logo` generates a square typographic logo: `pzz` centered, the project
-name below.
+`pzz:logo` generates a square project logo: the double-Z badge by default
+(the `pzz` mark plus the project name), or a typographic variant with
+`--style`.
 
 ```bash
 bun run pzz:logo "pzz cms"                  # badge in public/
 bun run pzz:logo "pzz cms" --style pixel    # one style
 bun run pzz:logo "pzz cms" --palette ember  # one palette
 bun run pzz:logo "pzz cms" --all-palettes   # every palette
-bun run pzz:logo "pzz cms" --mark-only      # pzz only, without the project name
+bun run pzz:logo "pzz cms" --mark-only      # mark only, without the project name
 bun run pzz:logo "pzz cms" --out public     # output directory
 ```
 
 By default the logo is the double-Z badge: cobalt tile, mark at scale 0.72,
-and the full name (`PZZ` or `PZZ-<project>`) in OpenMono Bold underneath.
+and the full name (`PZZ` or `PZZ-<project>`) in OpenMono Bold underneath. Long
+names wrap onto two lines under the mark; short names stay on one line.
 Two typographic styles remain available with `--style`:
 
 - `soft` uses **Allo Bold** for `pzz` and Allo Medium for the project name;
@@ -122,9 +127,10 @@ the badge.
 The generator checks WCAG contrast: 3:1 for the mark and 4.5:1 for the project
 name.
 
-`pzz:init --logo` writes the default `ink` set into `public/`:
-`favicon.svg` (badge mark only), `logo.svg`, `logo-pixel.svg` and
-`logo-soft.svg`. Existing files are never overwritten.
+`pzz:init --logo` writes the badge identity into `public/`:
+`favicon.svg` (badge mark only) and `logo.svg`. Existing files are never
+overwritten. Generate `logo-soft.svg` / `logo-pixel.svg` on demand with
+`--style soft` or `--style pixel`.
 
 ## Agent skills
 
@@ -150,7 +156,8 @@ bun run typecheck   # tsc --noEmit
 bun test            # unit tests
 bun scripts/cli.ts setup /path/to/project --dry-run
 bun scripts/cli.ts init /path/to/project --dry-run
-bun scripts/cli.ts logo --out assets/logos
+bun scripts/cli.ts logo pzz --out assets/logos
+bun scripts/cli.ts logo pzz --style both --out assets/logos
 ```
 
 ## Publish
@@ -170,7 +177,7 @@ bun publish
 | --- | --- |
 | `bin/pzz.cjs` | npm bin entrypoint; re-executes Bun with `scripts/cli.ts`. |
 | `scripts/cli.ts` | CLI entrypoint; routes `setup`, `init` and `logo`. |
-| `scripts/setup.ts` | Adds the pzz dependency, scripts and skill to a project. |
+| `scripts/setup.ts` | Adds the pzz dependency, scripts and skills to a project. |
 | `scripts/init.ts` | Init executor: git, dependencies, scripts, config patch. |
 | `scripts/logo.ts` | The `pzz logo` command. |
 | `scripts/lib/init-plan.ts` | Framework detection and init plan. |
@@ -184,5 +191,6 @@ bun publish
 | `assets/logos/` | Generated reference logos (`pzz`, `pzz-soft`, `pzz-pixel`). |
 | `tests/` | Unit tests for setup, init, env.style and logos. |
 | `docs/agents/` | Per-repo config for the Matt Pocock engineering skills. |
+| `docs/adr/` | Architecture decisions. |
 | `AGENTS.md` | Global guidance, plus pzz-specific rules at the bottom. |
 | `CONTRIBUTING.md` | Commands, layout and conventions for this repo. |

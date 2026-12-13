@@ -16,7 +16,11 @@ import {
   logoTitle,
   projectLabel,
 } from "../scripts/lib/logo/label.ts";
-import { BADGE_MARK_PATH, layoutLogo } from "../scripts/lib/logo/layout.ts";
+import {
+  BADGE_MARK_PATH,
+  layoutBadge,
+  layoutLogo,
+} from "../scripts/lib/logo/layout.ts";
 import {
   BADGE_PALETTES,
   contrastRatio,
@@ -24,6 +28,7 @@ import {
   paletteContrast,
 } from "../scripts/lib/logo/palettes.ts";
 import { renderLogo } from "../scripts/lib/logo/render.ts";
+import { parseArgs } from "../scripts/logo.ts";
 
 const dirs: string[] = [];
 
@@ -31,6 +36,12 @@ function temp(): string {
   const dir = mkdtempSync(join(tmpdir(), "pzz-logo-"));
   dirs.push(dir);
   return dir;
+}
+
+function pathWidth(d: string): number {
+  const numbers = (d.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+  const xs = numbers.filter((_, index) => index % 2 === 0);
+  return Math.max(...xs) - Math.min(...xs);
 }
 
 afterEach(() => {
@@ -171,6 +182,32 @@ describe("renderLogo", () => {
     expect(svg.match(/<path/g)).toHaveLength(2);
   });
 
+  test("keeps a normal badge name on one line", () => {
+    const layout = layoutBadge(
+      loadFont("badge", "label"),
+      badgeLabel("pzz-cms"),
+    );
+    expect(layout.lines).toHaveLength(1);
+  });
+
+  test("wraps a long badge name onto two lines", () => {
+    const name = `pzz-${"x".repeat(60)}`;
+    const layout = layoutBadge(loadFont("badge", "label"), badgeLabel(name));
+    expect(layout.lines).toHaveLength(2);
+    for (const line of layout.lines) {
+      expect(pathWidth(line.d)).toBeGreaterThan(0);
+      expect(pathWidth(line.d)).toBeLessThanOrEqual(312);
+    }
+
+    const svg = renderLogo({
+      name,
+      style: "badge",
+      palette: getPalette("tile"),
+      variant: "badge",
+    });
+    expect(svg.match(/<path/g)).toHaveLength(4);
+  });
+
   test("handles a long project name", () => {
     const fonts = {
       mark: loadFont("pixel", "mark"),
@@ -278,16 +315,27 @@ describe("generateLogos", () => {
     ).toThrow("cannot color the badge tile");
   });
 
-  test("init logos create favicon and both styles", () => {
+  test("rejects an ineligible palette before writing anything", () => {
+    const dir = temp();
+    expect(() =>
+      generateLogos({
+        name: "pzz-cms",
+        outDir: dir,
+        styles: ["badge"],
+        palettes: [getPalette("tile"), getPalette("paper")],
+      }),
+    ).toThrow("cannot color the badge tile");
+    expect(existsSync(join(dir, "pzz-cms.svg"))).toBe(false);
+  });
+
+  test("init logos create only the badge and the favicon", () => {
     const dir = temp();
     generateInitLogos("pzz-cms", dir);
-    for (const file of [
-      "favicon.svg",
-      "logo-pixel.svg",
-      "logo-soft.svg",
-      "logo.svg",
-    ]) {
+    for (const file of ["favicon.svg", "logo.svg"]) {
       expect(existsSync(join(dir, file))).toBe(true);
+    }
+    for (const file of ["logo-pixel.svg", "logo-soft.svg"]) {
+      expect(existsSync(join(dir, file))).toBe(false);
     }
     expect(readFileSync(join(dir, "favicon.svg"), "utf8")).toContain("pzz cms");
     expect(readFileSync(join(dir, "favicon.svg"), "utf8")).toContain("#3157D5");
@@ -309,5 +357,25 @@ describe("generateLogos", () => {
     });
     expect(result.written).toContain(file);
     expect(readFileSync(file, "utf8")).not.toBe("old");
+  });
+});
+
+describe("logo cli", () => {
+  test("accepts the badge style explicitly", () => {
+    const args = parseArgs(["--style", "badge"]);
+    expect(args.styles).toEqual(["badge"]);
+    expect(args.palettes.map((palette) => palette.name)).toEqual(["tile"]);
+  });
+
+  test("keeps ink for the typographic styles", () => {
+    expect(
+      parseArgs(["--style", "soft"]).palettes.map((palette) => palette.name),
+    ).toEqual(["ink"]);
+  });
+
+  test("rejects light palettes for the badge", () => {
+    expect(() => parseArgs(["--palette", "paper"])).toThrow(
+      "cannot color the badge tile",
+    );
   });
 });

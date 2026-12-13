@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -23,6 +29,15 @@ function temp(): string {
 
 function writePackage(dir: string, pkg: Record<string, unknown>): void {
   writeFileSync(join(dir, "package.json"), JSON.stringify(pkg, null, 2));
+}
+
+function copySkill(dir: string, skill: string): void {
+  const target = join(dir, ".agents", "skills", skill);
+  mkdirSync(target, { recursive: true });
+  writeFileSync(
+    join(target, "SKILL.md"),
+    readFileSync(join(import.meta.dir, "..", "skills", skill, "SKILL.md")),
+  );
 }
 
 afterEach(() => {
@@ -63,9 +78,10 @@ describe("setup plan", () => {
     expect(plan.actions).toContainEqual({ type: "install-skills" });
   });
 
-  test("update ignores the pinned caret range", () => {
+  test("update ignores the pinned caret range and refreshes skills", () => {
     expect(UPDATE_SCRIPT).toContain("@latest");
     expect(UPDATE_SCRIPT).toContain("bun add -d");
+    expect(UPDATE_SCRIPT).toContain("pzz setup");
   });
 
   test("is idempotent when everything exists", () => {
@@ -80,11 +96,7 @@ describe("setup plan", () => {
       devDependencies: { [PZZ_PACKAGE]: "^0.1.0" },
     });
     for (const skill of SKILLS) {
-      mkdirSync(join(dir, ".agents", "skills", skill), { recursive: true });
-      writeFileSync(
-        join(dir, ".agents", "skills", skill, "SKILL.md"),
-        `---\nname: ${skill}\n---\n`,
-      );
+      copySkill(dir, skill);
     }
 
     const plan = createSetupPlan(detectTarget(dir), versions);
@@ -102,15 +114,34 @@ describe("setup plan", () => {
       },
       devDependencies: { [PZZ_PACKAGE]: "^0.1.0" },
     });
-    mkdirSync(join(dir, ".agents", "skills", "pzz-logo"), {
-      recursive: true,
+    copySkill(dir, "pzz-logo");
+
+    const plan = createSetupPlan(detectTarget(dir), versions);
+    expect(plan.actions).toContainEqual({ type: "install-skills" });
+  });
+
+  test("refreshes a stale skill", () => {
+    const dir = temp();
+    writePackage(dir, {
+      name: "demo",
+      scripts: {
+        "pzz:init": INIT_SCRIPT,
+        "pzz:logo": LOGO_SCRIPT,
+        "pzz:update": UPDATE_SCRIPT,
+      },
+      devDependencies: { [PZZ_PACKAGE]: "^0.1.0" },
     });
+    for (const skill of SKILLS) {
+      copySkill(dir, skill);
+    }
     writeFileSync(
       join(dir, ".agents", "skills", "pzz-logo", "SKILL.md"),
       "---\nname: pzz-logo\n---\n",
     );
 
-    const plan = createSetupPlan(detectTarget(dir), versions);
+    const info = detectTarget(dir);
+    expect(info.hasSkills).toBe(false);
+    const plan = createSetupPlan(info, versions);
     expect(plan.actions).toContainEqual({ type: "install-skills" });
   });
 

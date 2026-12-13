@@ -296,7 +296,7 @@ export default Plugin.define({
           // No git, or no HEAD: nothing to compare.
         }
 
-        if (!checkFailed && !needsSync) return
+        if (!checkFailed && !needsSync) continue
 
         const message =
           checkFailed && needsSync

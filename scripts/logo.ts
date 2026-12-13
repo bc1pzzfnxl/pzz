@@ -14,7 +14,7 @@ import {
 } from "./lib/logo/palettes.ts";
 import type { LogoVariant } from "./lib/logo/render.ts";
 
-type Args = {
+export type Args = {
   name: string;
   styles: LogoStyle[];
   palettes: Palette[];
@@ -26,12 +26,12 @@ type Args = {
 
 const usage = `Usage: pzz logo [name] [options]
 
-Generate a square typographic logo for a project.
+Generate a square project logo (badge by default).
 
 Options:
-  --style <soft|pixel|both>  Logo style (default: badge)
-  --palette <name>           Palette (default: ink; badge: tile)
-  --all-palettes             Generate every palette
+  --style <badge|soft|pixel|both>  Logo style (default: badge)
+  --palette <name>           Palette (default: badge tile; soft/pixel: ink)
+  --all-palettes             Generate every eligible palette
   --mark-only                Mark only, without the project name
   --out <dir>                Output directory (default: public)
   --force                    Overwrite existing files
@@ -40,7 +40,7 @@ Options:
 Palettes: ${Object.keys(palettes).join(", ")}
 Badge palettes: ${BADGE_PALETTES.join(", ")}`;
 
-function parseArgs(argv: string[]): Args {
+export function parseArgs(argv: string[]): Args {
   const args: Args = {
     name: "pzz",
     styles: ["badge"],
@@ -59,7 +59,8 @@ function parseArgs(argv: string[]): Args {
     switch (arg) {
       case "--style": {
         const value = argv[++index];
-        if (value === "soft") args.styles = ["soft"];
+        if (value === "badge") args.styles = ["badge"];
+        else if (value === "soft") args.styles = ["soft"];
         else if (value === "pixel") args.styles = ["pixel"];
         else if (value === "both") args.styles = ["soft", "pixel"];
         else throw new Error(`unknown style "${value}"`);
