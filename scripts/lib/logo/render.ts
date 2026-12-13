@@ -8,7 +8,7 @@ import {
   layoutLogo,
   SIZE,
 } from "./layout.ts";
-import { getPalette, type Palette } from "./palettes.ts";
+import type { Palette } from "./palettes.ts";
 
 export type LogoVariant = "badge" | "mark";
 
@@ -32,11 +32,10 @@ function formatNumber(value: number): string {
 }
 
 function renderBadgeLogo(options: LogoOptions): string {
-  const { name, variant } = options;
-  const palette = getPalette("tile");
+  const { name, palette, variant } = options;
   const title = logoTitle(name);
-  const description = `${title} logo, badge style, tile palette`;
-  const attrs = `width="${SIZE}" height="${SIZE}" viewBox="0 0 ${SIZE} ${SIZE}" role="img" aria-labelledby="title desc" data-name="${escapeXml(name)}" data-style="badge" data-palette="tile" data-variant="${variant}" shape-rendering="geometricPrecision"`;
+  const description = `${title} logo, badge style, ${palette.name} palette`;
+  const attrs = `width="${SIZE}" height="${SIZE}" viewBox="0 0 ${SIZE} ${SIZE}" role="img" aria-labelledby="title desc" data-name="${escapeXml(name)}" data-style="badge" data-palette="${palette.name}" data-variant="${variant}" shape-rendering="geometricPrecision"`;
 
   const lines = [
     `<svg xmlns="http://www.w3.org/2000/svg" ${attrs}>`,

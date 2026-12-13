@@ -45,7 +45,7 @@ binary is installed.
 - It delegates `docs/agents/` to `setup-matt-pocock-skills`.
 - env.style is patched through magicast for Next/Vite/Astro. Astro is Vite-based: inject `envStyle()` into `vite.plugins` in `astro.config.*`. When the config is ambiguous or unsupported, print the snippet instead of writing.
 - The OpenCode plugin targets the V2 API only: `@opencode/plugin` and `Plugin.define`. OpenCode 2 rejects the V1 `@opencode-ai/plugin` package at load time, so never write that import. Keep the plugin free of absolute paths: resolve `bun` and the lat.md CLI at load time.
-- The default badge logo is fixed geometry in `scripts/lib/logo/layout.ts` (`layoutBadge`): cobalt tile, double-Z mark at scale 0.72, full `PZZ` / `PZZ-<project>` name in OpenMono Bold below, the whole block centred in the tile. The shipped OpenMono Bold file is subsetted to A-Z, 0-9, hyphen and space. Do not retune these constants casually.
+- The default badge logo is fixed geometry in `scripts/lib/logo/layout.ts` (`layoutBadge`): cobalt tile by default (recolorable per project with `--palette`, geometry unchanged), double-Z mark at scale 0.72, full `PZZ` / `PZZ-<project>` name in OpenMono Bold below, the whole block centred in the tile. The shipped OpenMono Bold file is subsetted to A-Z, 0-9, hyphen and space. Do not retune these constants casually.
 - Keep pzz-specific additions at the bottom of `AGENTS.md`; the guidance above stays aligned with `~/.config/opencode/AGENTS.md`.
 - Write every skill under `skills/` and every doc (`README.md`, `CONTRIBUTING.md`, `GLOSSARY.md`, `docs/`) in English, regardless of the conversation language.
 - Scratch directories go under `~`, not `/tmp`, which is a small tmpfs.

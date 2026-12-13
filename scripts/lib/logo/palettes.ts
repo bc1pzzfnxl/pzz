@@ -19,6 +19,31 @@ export const palettes: Record<string, Palette> = {
   tile: { name: "tile", bg: "#3157D5", mark: "#FFF4D6", text: "#FFF4D6" },
 };
 
+export const BADGE_DEFAULT_PALETTE = "tile";
+
+/** Dark-background palettes allowed to color the badge tile. */
+export const BADGE_PALETTES = [
+  "tile",
+  "cobalt",
+  "ink",
+  "forest",
+  "plum",
+  "ember",
+  "slate",
+] as const;
+
+export function assertBadgePalette(palette: Palette): void {
+  if (!(BADGE_PALETTES as readonly string[]).includes(palette.name)) {
+    throw new Error(
+      `Palette "${palette.name}" cannot color the badge tile (too light). Badge palettes: ${BADGE_PALETTES.join(", ")}`,
+    );
+  }
+}
+
+export function badgePalettes(): Palette[] {
+  return BADGE_PALETTES.map((name) => getPalette(name));
+}
+
 export function getPalette(name: string): Palette {
   const palette = palettes[name];
   if (!palette) {

@@ -99,7 +99,7 @@ new version is recorded in `bun.lock`.
 name below.
 
 ```bash
-bun run pzz:logo "pzz cms"                  # two styles in public/
+bun run pzz:logo "pzz cms"                  # badge in public/
 bun run pzz:logo "pzz cms" --style pixel    # one style
 bun run pzz:logo "pzz cms" --palette ember  # one palette
 bun run pzz:logo "pzz cms" --all-palettes   # every palette
@@ -115,7 +115,10 @@ Two typographic styles remain available with `--style`:
 - `pixel` uses **Geist Pixel Square**.
 
 Palettes: `ink`, `paper`, `cobalt`, `forest`, `plum`, `ember`, `slate`, `mono`,
-`tile`. The badge style always uses the `tile` colors.
+`tile`. The badge style recolors its tile per project with `--palette`
+(`tile` by default, then `cobalt`, `ink`, `forest`, `plum`, `ember`, `slate`),
+the mark and name in the palette tints; `paper` and `mono` are rejected for
+the badge.
 The generator checks WCAG contrast: 3:1 for the mark and 4.5:1 for the project
 name.
 
