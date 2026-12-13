@@ -85,7 +85,7 @@ export function generateLogos(
         faviconSvg,
         renderLogo({
           name: options.name,
-          style: "pixel",
+          style: "gpt",
           palette: getPalette(DEFAULT_PALETTE),
           variant: "badge",
         }),
@@ -115,6 +115,13 @@ export function generateInitLogos(
     );
   }
 
+  writeIfMissing(
+    join(outDir, "logo-gpt.svg"),
+    renderLogo({ name, style: "gpt", palette: ink, variant: "badge" }),
+    false,
+    result,
+  );
+
   const favicon = join(outDir, "favicon.svg");
   const hasFavicon = ["favicon.svg", "favicon.ico", "favicon.png"].some(
     (file) => existsSync(join(outDir, file)),
@@ -124,7 +131,7 @@ export function generateInitLogos(
   } else {
     writeIfMissing(
       favicon,
-      renderLogo({ name, style: "pixel", palette: ink, variant: "badge" }),
+      renderLogo({ name, style: "gpt", palette: ink, variant: "badge" }),
       false,
       result,
     );

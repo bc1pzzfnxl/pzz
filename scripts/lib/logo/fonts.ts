@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import TextToSVG from "text-to-svg";
 
-export type LogoStyle = "soft" | "pixel";
+export type LogoStyle = "soft" | "pixel" | "gpt";
 export type FontRole = "mark" | "label";
 
 const fontFiles: Record<LogoStyle, Record<FontRole, string>> = {
@@ -12,6 +12,10 @@ const fontFiles: Record<LogoStyle, Record<FontRole, string>> = {
   pixel: {
     mark: "GeistPixel-Square.otf",
     label: "GeistPixel-Square.otf",
+  },
+  gpt: {
+    mark: "Allo-Bold.otf",
+    label: "Allo-Bold.otf",
   },
 };
 
