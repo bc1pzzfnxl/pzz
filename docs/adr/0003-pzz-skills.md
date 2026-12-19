@@ -16,8 +16,9 @@ unprefixed `wish` skill and no kit, and there was no pzz-owned lat.md skill
 
 - Every pzz-owned skill is named and installed with the `pzz-` prefix:
   `pzz-deepsec`, `pzz-env-style`, `pzz-init`, `pzz-lat`, `pzz-logo`,
-  `pzz-portless`, `pzz-wish` (the last skills were added by the toolbox audits
-  in ADR 0004 and ADR 0005). The source directories are `skills/pzz-*` and the
+  `pzz-portless`, `pzz-tear`, `pzz-wish` (the last skills were added by the
+  toolbox audits in ADR 0004, ADR 0005 and ADR 0006). The source directories
+  are `skills/pzz-*` and the
   installed paths are `.agents/skills/pzz-*` only. `lat-md` stays owned by
   lat.md when `lat init` installs it interactively.
 - `skills/pzz-lat/SKILL.md` is the official lat.md skill template (v0.13.14)
@@ -41,6 +42,6 @@ unprefixed `wish` skill and no kit, and there was no pzz-owned lat.md skill
   projects; `pzz setup --dry-run` previews it.
 - The vendored Wish skill and agents snippet gain the `pzz-wish` name and path
   as documented deltas in ADR 0002.
-- pzz now ships seven skills; tests in `tests/wish.test.ts` assert that every
+- pzz now ships eight skills; tests in `tests/wish.test.ts` assert that every
   directory under `skills/` is `pzz-*` and matches its dogfood copy under
   `.agents/skills/`.

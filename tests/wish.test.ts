@@ -94,6 +94,7 @@ describe("vendored Wish kit", () => {
       "assets/wish/LICENSE",
       "assets/deepsec/LICENSE",
       "assets/deepsec/NOTICE",
+      "assets/tear/LICENSE",
     ]) {
       expect(existsSync(join(PACKAGE_ROOT, file))).toBe(true);
     }
@@ -126,6 +127,14 @@ describe("vendored Wish kit", () => {
     expect(deepsec).toContain("vercel-labs/deepsec` commit");
     expect(deepsec).toContain("Apache-2.0");
     expect(deepsec).toContain("## In pzz projects");
+    const tear = readFileSync(
+      join(PACKAGE_ROOT, "skills", "pzz-tear", "SKILL.md"),
+      "utf8",
+    );
+    expect(tear).toContain("name: pzz-tear");
+    expect(tear).toContain("anomalyco/tear` v0.4.0");
+    expect(tear).toContain("MIT");
+    expect(tear).toContain("## In pzz projects");
   });
 
   test("prefixes every pzz skill and ships a pzz-lat skill", () => {
@@ -141,6 +150,7 @@ describe("vendored Wish kit", () => {
       "pzz-lat",
       "pzz-logo",
       "pzz-portless",
+      "pzz-tear",
       "pzz-wish",
     ]);
     for (const skill of sources) {

@@ -22,7 +22,7 @@ binary is installed.
 - `bin/pzz.cjs`: npm bin entrypoint; re-executes Bun with `scripts/cli.ts`.
 - `scripts/cli.ts`: CLI entrypoint; routes `setup`, `init` and `logo`.
 - `scripts/setup.ts`: adds the pzz dependency, scripts, `pzz-*` skills and Wish kit to a project.
-- `scripts/init.ts`: per-repo init (portless, lat, env.style, Wish, Deepsec scaffold, logos).
+- `scripts/init.ts`: per-repo init (portless, lat, env.style, Tear dependency, Wish, Deepsec scaffold, logos).
 - `scripts/logo.ts`: the `pzz logo` command.
 - `scripts/lib/setup-plan.ts`: dependency, scripts, skills and Wish kit plan.
 - `scripts/lib/init-plan.ts`: framework detection and init plan.
@@ -37,14 +37,16 @@ binary is installed.
 - `skills/pzz-lat/SKILL.md`: official lat.md skill template (v0.13.14), extended with pzz integration notes.
 - `skills/pzz-logo/SKILL.md`: agent workflow for generating logos.
 - `skills/pzz-portless/SKILL.md`: official portless skill (v0.19.0), extended with pzz integration notes.
+- `skills/pzz-tear/SKILL.md`: official Tear skill (v0.4.0), extended with pzz Bun/dependency notes.
 - `skills/pzz-wish/SKILL.md`: vendored Wish skill, pinned to upstream v0.2.0 with the deltas recorded in ADR 0002 and ADR 0003.
 - `assets/wish/`: vendored Wish scripts, viz report, workflow, AGENTS snippet and MIT licence.
 - `assets/deepsec/LICENSE`, `assets/deepsec/NOTICE`: Apache-2.0 licence and NOTICE for the vendored deepsec skill.
+- `assets/tear/LICENSE`: MIT licence for the vendored Tear skill.
 - `assets/portless/LICENSE`: Apache-2.0 licence for the vendored portless skill.
 - `assets/lat/LICENSE`: MIT licence for the vendored lat.md skill template.
 - `assets/fonts/`: Allo and Geist Pixel static OTFs plus the OpenMono Bold subset, with OFL licences.
 - `assets/logos/`: generated reference logos.
-- `tests/init-plan.test.ts`, `tests/env-style.test.ts`, `tests/lat-plugin.test.ts`, `tests/logo.test.ts`, `tests/setup-plan.test.ts`, `tests/wish.test.ts`: unit tests, including the `pzz-*` skill layout, vendored skill sources and Deepsec scaffold plan.
+- `tests/init-plan.test.ts`, `tests/env-style.test.ts`, `tests/lat-plugin.test.ts`, `tests/logo.test.ts`, `tests/setup-plan.test.ts`, `tests/wish.test.ts`: unit tests, including the `pzz-*` skill layout, vendored skill sources, Deepsec scaffold and Tear dependency plans.
 - `docs/agents/`: per-repo config for the Matt Pocock engineering skills.
 - `docs/adr/`: architecture decisions.
 - `AGENTS.md`: global guidance, plus pzz-specific rules at the bottom.
@@ -61,6 +63,7 @@ binary is installed.
 - Every pzz-owned skill lives under `skills/pzz-*` and installs to `.agents/skills/pzz-*` only. Never ship an unprefixed pzz skill, and never touch `.claude`, `.cursor`, `.windsurf` or `.github/prompts` mirrors. `lat-md`, when `lat init` generates it, is lat.md's own skill and stays untouched.
 - Source toolbox skills in this order: an official upstream skill (vendor it, keep its licence in `assets/<tool>/`, rename the frontmatter to `pzz-<tool>`, document deltas in ADR 0004/0005 and keep the body otherwise upstream), then an upstream `llms.txt`/docs reference, then a manual skill written from the official docs. Never invent flags or behavior; cite the source in the skill and update the relevant ADR when a tool or upstream version changes. `pzz-init` and `pzz-logo` are pzz's own documented commands.
 - Deepsec's skill is the vendored official root `SKILL.md` (ADR 0005). `pzz init` only runs `npx -y deepsec init --scaffold-only` (never dependency install, login, or paid `process`/`revalidate`). `.deepsec/` is deepsec's own pnpm/npm workspace and stays tracked; never add `.deepsec/` to the root `.gitignore`.
+- Tear's skill is the vendored official `skills/tear/SKILL.md` v0.4.0 (ADR 0006). `pzz init` adds `@anomaly/tear` as an exact devDependency when missing; it never writes tests or adds a test script automatically. The skill only writes pass-1 tests when asked and requires planted-bug proof. `.tear-failures/` is added to `.gitignore` only when a Tear test is added.
 - Wish is vendored at a pinned upstream commit (see ADR 0002 and `scripts/lib/wish.ts`). Keep the vendored files byte-identical except for the documented pzz deltas; `assets/wish` is excluded from Biome so formatting never rewrites them. Wish has no opt-out flag: both `pzz setup` and `pzz init` install or refresh it at the repo root (skipped inside a workspace subdirectory) and treat the vendored skill, scripts and workflow as pzz-owned. `AGENTS.md`, `.gitignore` and `.wish.json` only receive additive edits; an existing `viz` value is respected. The legacy `.agents/skills/wish` folder from pzz 0.9.0 is removed only when it still matches that pzz-owned copy.
 - Keep pzz-specific additions at the bottom of `AGENTS.md`; the guidance above stays aligned with `~/.config/opencode/AGENTS.md`.
 - Write every skill under `skills/` and every doc (`README.md`, `CONTRIBUTING.md`, `GLOSSARY.md`, `docs/`) in English, regardless of the conversation language.
@@ -70,7 +73,7 @@ binary is installed.
 
 `pzz setup <dir>` adds `@bc1pzzfnxl/pzz@^<version>` to the target's devDependencies, wires
 the `pzz:init`, `pzz:logo` and `pzz:update` scripts, installs
-`.agents/skills/{pzz-deepsec,pzz-env-style,pzz-init,pzz-lat,pzz-logo,pzz-portless,pzz-wish}/SKILL.md`,
+`.agents/skills/{pzz-deepsec,pzz-env-style,pzz-init,pzz-lat,pzz-logo,pzz-portless,pzz-tear,pzz-wish}/SKILL.md`,
 and installs or refreshes the Wish kit at the repo root. It removes the legacy
 pzz-owned `.agents/skills/wish` folder, is idempotent, needs an existing
 `package.json`, never commits, skips the Wish kit inside a parent Git
@@ -84,6 +87,9 @@ Tests live in `tests/setup-plan.test.ts` and `tests/wish.test.ts`.
 `tests/wish.test.ts`. The target repo must have a `package.json`; `pzz:init`
 stops otherwise. It never installs global tools, never writes `docs/agents/`,
 and never commits.
+
+`pzz:init` adds `@anomaly/tear` as an exact devDependency when missing (ADR
+0006); no Tear test files or scripts are generated.
 
 At the repo root, `pzz:init` also installs the Wish kit with no Wish flag,
 including `.agents/skills/pzz-wish/SKILL.md`, `scripts/wish-lock-check.sh`, `scripts/install-wish-lock-hooks.sh`,

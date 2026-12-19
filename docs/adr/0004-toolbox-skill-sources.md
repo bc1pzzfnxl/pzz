@@ -47,7 +47,7 @@ the pzz integration code:
 
 - `pzz setup` installs the six audited skills (`pzz-env-style`, `pzz-init`,
   `pzz-lat`, `pzz-logo`, `pzz-portless`, `pzz-wish`); ADR 0005 adds
-  `pzz-deepsec` (seven total).
+  `pzz-deepsec` and ADR 0006 adds `pzz-tear` (eight total).
 - Upstream ambiguity is explicit: env.style has no official skill or `llms.txt`
   so its skill is pzz-authored; lat.md has an official template but no
   `llms.txt`; portless and Wish have both and use their official skills.
@@ -58,4 +58,4 @@ the pzz integration code:
   vendored skill and two licence files.
 - Tests in `tests/wish.test.ts` assert every `skills/pzz-*` directory matches
   its dogfood copy under `.agents/skills/`; `tests/setup-plan.test.ts` asserts
-  the seven-skill install list.
+  the eight-skill install list.

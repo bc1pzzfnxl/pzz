@@ -1,6 +1,6 @@
 ---
 name: pzz-init
-description: Use to initialize pzz tooling in an existing Bun project (portless, lat.md, env.style, Wish, logos and AGENTS.md) and to run the whole init without asking the user to type commands. Triggers on "pzz init", "initialize pzz", "add pzz tooling", "set up portless/lat.md/env.style".
+description: Use to initialize pzz tooling in an existing Bun project (portless, lat.md, env.style, Tear, Wish, deepsec, logos and AGENTS.md) and to run the whole init without asking the user to type commands. Triggers on "pzz init", "initialize pzz", "add pzz tooling", "set up portless/lat.md/env.style/tear".
 ---
 
 # pzz init
@@ -18,7 +18,7 @@ You run the init. The user should not have to type the commands.
   ```
 
   This adds `pzz`, the `pzz:*` scripts, the `pzz-*` skills and the Wish kit;
-  Deepsec is scaffolded later by `pzz:init`.
+  Deepsec is scaffolded and `@anomaly/tear` is added by `pzz:init`.
 
 ## 2. Preview
 
@@ -58,6 +58,9 @@ bun run pzz:init --yes --logo
   scan; failures warn and continue). It skips Deepsec in a monorepo
   subdirectory. Onboarding and scans stay user-initiated through the
   `pzz-deepsec` skill; never run paid `process`/`revalidate` automatically.
+- `pzz:init` adds `@anomaly/tear` as an exact devDependency when missing (no
+  test files or scripts are created). Use the `pzz-tear` skill when a property
+  or model test is requested; follow its pass-1 rule and planted-bug proof.
 
 ## 4. Finish lat.md
 
@@ -89,10 +92,10 @@ git status --short
 bun run lat:check
 ```
 
-Check `package.json` scripts, `AGENTS.md`, `lat.md/`, the logo files, the Wish
-files (`.wish.json`, `scripts/wish-*`, `.github/workflows/wish-lock.yml`) and
-`.deepsec/deepsec.config.ts` when the scaffold was planned. Report exactly what
-changed and what was skipped.
+Check `package.json` scripts and `@anomaly/tear`, `AGENTS.md`, `lat.md/`, the
+logo files, the Wish files (`.wish.json`, `scripts/wish-*`,
+`.github/workflows/wish-lock.yml`) and `.deepsec/deepsec.config.ts` when the
+scaffold was planned. Report exactly what changed and what was skipped.
 
 ## Monorepos
 

@@ -33,7 +33,8 @@ Sources checked:
   licence and NOTICE in `assets/deepsec/LICENSE` and `assets/deepsec/NOTICE`.
   The only deltas are the frontmatter name `pzz-deepsec`, the provenance
   notice, and the "In pzz projects" section; the runbook body stays upstream.
-- `pzz setup` installs `pzz-deepsec` like the other pzz skills (seven total).
+- `pzz setup` installs `pzz-deepsec` like the other pzz skills (seven total;
+  ADR 0006 adds `pzz-tear` for eight).
 - `pzz init` plans `scaffold-deepsec` until `.deepsec/deepsec.config.ts` exists
   and runs `npx -y deepsec init --scaffold-only` from the target root. It never
   installs `.deepsec` dependencies, logs in, or runs paid `process`/`revalidate`
