@@ -38,12 +38,14 @@ A target project uses `bun run pzz:init` and `bun run pzz:update`.
 - `skills/pzz-lat/SKILL.md`: official lat.md skill template (v0.13.14), extended with pzz integration notes.
 - `skills/pzz-portless/SKILL.md`, `skills/pzz-portless/references/portless.md`: short pzz portless guide plus full upstream reference.
 - `skills/pzz-tear/SKILL.md`: official Tear skill (v0.4.0), extended with pzz Bun/dependency notes.
+- `skills/pzz-tla/`: official TLA-ts skill (`SKILL.md`) plus upstream `draw.ts`, `layout.ts` and `statechart.ts` helpers.
 - `skills/pzz-wish/SKILL.md`: vendored Wish skill, pinned to upstream v0.2.0 with deltas recorded in ADR 0002.
 - `assets/wish/`: vendored Wish scripts, viz report, workflow, AGENTS snippet and MIT licence.
 - `assets/deepsec/LICENSE`, `assets/deepsec/NOTICE`: Apache-2.0 licence and NOTICE for the vendored deepsec skill.
 - `assets/tear/LICENSE`: MIT licence for the vendored Tear skill.
 - `assets/portless/LICENSE`: Apache-2.0 licence for the vendored portless skill.
 - `assets/lat/LICENSE`: MIT licence for the vendored lat.md skill template.
+- `assets/tla/LICENSE`: upstream licence for the vendored TLA-ts skill and helpers (MIT plus additional terms).
 - `tests/`: unit tests (`init-plan`, `cli`, `scripts`, `skills`, `agents-notice`, `env-style`, `lat-plugin`, `wish`) and the optional network e2e.
 - `docs/agents/`: per-repo config for the Matt Pocock engineering skills.
 - `docs/adr/`: architecture decisions.
@@ -66,6 +68,7 @@ A target project uses `bun run pzz:init` and `bun run pzz:update`.
 - Skill descriptions are routing surfaces: keep triggers concrete and add a "not for" when another skill owns the task (portless vs init, env.style vs generic asset generation, lat only with `lat.md/`). Keep SKILL.md bodies lean; move long upstream reference material to `references/` in the same skill directory.
 - Deepsec's skill is the vendored official root `SKILL.md` (ADR 0005). `pzz init` only runs the pinned `npx -y deepsec@2.3.16 init --scaffold-only` (never dependency install, login, or paid `process`/`revalidate`). `.deepsec/` is deepsec's own pnpm/npm workspace and stays tracked; never add `.deepsec/` to the root `.gitignore`.
 - Tear's skill is the vendored official `skills/tear/SKILL.md` v0.4.0 (ADR 0006). `pzz init` adds `@anomaly/tear@0.4.0` as an exact devDependency when missing; it never writes tests or adds a test script automatically. The skill only writes pass-1 tests when asked and requires planted-bug proof. `.tear-failures/` is added to `.gitignore` only when a Tear test is added.
+- TLA-ts's skill is the vendored official `skills/tla/` directory (ADR 0011): `SKILL.md` renamed `pzz-tla` with a pzz section, plus upstream-identical `draw.ts`, `layout.ts` and `statechart.ts`, and `assets/tla/LICENSE` (MIT plus additional terms). `skills/pzz-tla` is excluded from Biome and Knip so the helpers stay byte-identical; it is installed recursively at the root and in workspace subdirectories. pzz does not add `tla` as a dependency by default. The managed notice includes a TLA row; tests assert the vendored layout, license and dogfood copies.
 - Dependency detection checks `package.json` only (`hasPortless`, `hasLat`, `hasEnvStyle`, `hasTear`); config files, scripts and data directories can exist without the package and must not suppress adding the dependency.
 - Tool versions are pinned in `scripts/lib/versions.ts` and match the vendored skills/ADRs. Already installed versions are never changed; a mismatch note tells the user when an installed version differs from the tested pin. Version bumps touch the constant, the matching skill/ADR and tests.
 - `AGENTS.md` / `CLAUDE.md` is a managed notice: the block between `<!-- pzz:begin v1 -->` and `<!-- pzz:end v1 -->` is regenerated from the active tools and workspace, while everything outside the markers is preserved. When both files exist the block is updated in both. Malformed markers are left intact with a warning; clean pzz 0.14 generated files are migrated. `pzz init --no-*` options and workspace subdirs must never produce guidance/skills for disabled or repo-level tools.
@@ -78,12 +81,15 @@ A target project uses `bun run pzz:init` and `bun run pzz:update`.
 
 `pzz init <dir>` requires an existing `package.json`; it stops otherwise. It
 bootstraps `@bc1pzzfnxl/pzz@^<version>` and the `pzz:*` scripts when missing,
-adds missing pinned dependencies, installs the workspace-appropriate skills,
-wires lat/portless/env.style, installs the Wish kit and Deepsec scaffold at the
-root, removes former pzz-owned logo scripts/skills, and writes the managed AGENTS
-notice last (after `lat init`, so a file created during the run still gets the
-notice). It never installs global tools, never writes `docs/agents/`, and never
-commits.
+adds missing pinned dependencies, installs the workspace-appropriate skills
+(eight at the root, including `pzz-tla` with its three helper files; repo-level
+Wish/Deepsec skills omitted in subdirs), wires lat/portless/env.style, installs
+the Wish kit and Deepsec scaffold at the root, removes former pzz-owned logo
+scripts/skills, and writes the managed AGENTS notice last (after `lat init`, so
+a file created during the run still gets the notice). TLA-ts is skill-only: no
+`tla` dependency is added by default, and its skill tells agents to report
+violations with numbered steps and ask before editing code. It never installs
+global tools, never writes `docs/agents/`, and never commits.
 
 At the repo root, `pzz init` installs the Wish kit with no Wish flag, including
 `scripts/wish-lock-check.sh`, `scripts/install-wish-lock-hooks.sh`,

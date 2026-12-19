@@ -1,7 +1,7 @@
 {
   "name": "@bc1pzzfnxl/pzz",
-  "version": "0.16.0",
-  "description": "One-command toolbox for Bun projects: portless, lat.md, env.style, Tear, Wish, deepsec, skills and managed AGENTS.md.",
+  "version": "0.17.0",
+  "description": "One-command toolbox for Bun projects: portless, lat.md, env.style, Tear, TLA-ts, Wish, deepsec, skills and managed AGENTS.md.",
   "type": "module",
   "license": "MIT",
   "author": "bc1pzzfnxl <bc1pzzfnxl@proton.me>",
@@ -24,7 +24,10 @@
     "skills",
     "agents",
     "deepsec",
-    "tear"
+    "tear",
+    "tla",
+    "tla-ts",
+    "formal-verification"
   ],
   "packageManager": "bun@1.4.4",
   "bin": {
