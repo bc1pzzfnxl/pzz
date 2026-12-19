@@ -35,7 +35,7 @@ but found concrete robustness and agent-experience issues:
   references), without the global-install recommendation; the full upstream
   reference is vendored in `references/portless.md`. `scripts/lib/skills.ts`
   walks the whole skill directory for freshness and copy.
-- **Workspace-scoped skills.** Root installs all seven. A workspace
+- **Workspace-scoped skills.** Root installs all eight. A workspace
   subdirectory omits repo-level skills (`pzz-wish`, `pzz-deepsec`). Unmodified
   copies left by 0.14 are removed; modified copies stay with a warning.
 - **Trigger boundaries.** `pzz-init` owns add/install/bootstrap/update pzz and

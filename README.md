@@ -4,8 +4,9 @@
 for stable local URLs, **lat.md** for a codebase knowledge graph, **env.style**
 for environment-tinted favicons, **Wish** for measured, proof-locked agent
 goals, **deepsec** for AI security scans, **Tear** for property and
-model-based tests, project-local **skills** for the agent, and a managed
-`AGENTS.md` notice that ties them together.
+model-based tests, **TLA-ts** for formal model checking of TypeScript
+behavior, project-local **skills** for the agent, and a managed `AGENTS.md`
+notice that ties them together.
 
 `@bc1pzzfnxl/pzz` is a normal npm package. Install it as a project
 devDependency, or run it directly with `bunx @bc1pzzfnxl/pzz`. No global binary,
@@ -27,9 +28,9 @@ That is the only setup command. `pzz init`:
 - adds exact devDependencies when missing: `portless@0.19.0`,
   `lat.md@0.13.14`, `env.style@1.0.1` and `@anomaly/tear@0.4.0`. Existing
   versions are left alone and mismatches with the tested pins are noted;
-- installs the seven project-local skills under `.agents/skills/pzz-*/`
-  recursively, including `pzz-portless/references/portless.md`; stale
-  pzz-owned copies are refreshed;
+- installs the eight project-local skills under `.agents/skills/pzz-*/`
+  recursively, including `pzz-portless/references/portless.md` and the
+  `pzz-tla` statechart helpers; stale pzz-owned copies are refreshed;
 - adds `dev:portless`, `lat:init` and `lat:check` scripts;
 - wraps `next.config.*`, `vite.config.*` or `astro.config.*` for env.style with
   an AST patch (`magicast`) and prints the diff. Detection also parses the
@@ -228,6 +229,35 @@ planted bug and replay, and stops to report before going deeper. Tear is not
 used for sequential CRUD or simple examples—keep normal unit tests for those.
 Add `.tear-failures/` to `.gitignore` when Tear tests are added.
 
+## TLA-ts
+
+`pzz init` installs the vendored official [TLA-ts](https://www.tla-ts.com/)
+skill as `.agents/skills/pzz-tla/SKILL.md`, with the upstream `draw.ts`,
+`layout.ts` and `statechart.ts` statechart helpers (MIT plus additional terms;
+see `assets/tla/LICENSE`). The pin and the pzz deltas are recorded in
+`docs/adr/0011-tla-skill.md` (upstream commit
+`ac89c50789c96eb3b7f2fb815b4ec56ef3789bf4`, npm `tla@0.0.22`).
+
+- `tla` is **not** added as a project dependency by default. The skill uses an
+  existing project dependency when present, otherwise
+  `npx --yes tla <file.ts> -noGenerateSpecTE` (Node.js is required; the CLI
+  does not run under Bun). The skill works at the repo root and in workspace
+  subdirectories.
+- Invoke it by asking to formally verify TypeScript code, model-check an
+  invariant, find a race or deadlock, or check liveness. It reads the
+  implementation, models the relevant behavior with finite bounds, runs the
+  checker, and reports each violation with its numbered steps before changing
+  code.
+- `tla@0.0.22` crashes before reading files on Windows due to path-resolution
+  loops and a POSIX-only resolver URL. The fix is on branch `fix-windows-paths`
+  of the [bc1pzzfnxl/tla-ts fork](https://github.com/bc1pzzfnxl/tla-ts/pull/1)
+  (`a81565381`); the upstream PR is blocked because `aidenybai/tla-ts` accepts
+  collaborators only. Until an npm release includes the fix, use WSL/Linux or
+  the patched fork branch; do not treat that tool crash as a project violation.
+- The license adds restrictions on use for AI training/evaluation and on paid
+  hosted/SaaS offerings; the unmodified license text ships in
+  `assets/tla/LICENSE`.
+
 ## Agent skills
 
 `pzz init` installs project-local skills in `.agents/skills/`, all prefixed
@@ -251,6 +281,8 @@ Add `.tear-failures/` to `.gitignore` when Tear tests are added.
   install in a pzz project;
 - `pzz-tear` is the official Tear skill (v0.4.0), extended with pzz
   Bun/dependency notes;
+- `pzz-tla` is the official TLA-ts skill, extended with pzz notes, plus its
+  `draw.ts`, `layout.ts` and `statechart.ts` helpers;
 - `pzz-wish` is the vendored Wish workflow (see [Wish](#wish)); it is
   repo-level and uses a cross-platform temp directory for probes.
 
@@ -270,8 +302,9 @@ The audits and decisions are recorded in
 `docs/adr/0004-toolbox-skill-sources.md`, `docs/adr/0005-deepsec-source.md`,
 `docs/adr/0006-tear-skill.md`, `docs/adr/0007-agents-robustness.md`,
 `docs/adr/0008-one-command-toolbox.md`,
-`docs/adr/0009-managed-agents-notice.md` and
-`docs/adr/0010-skill-routing-and-references.md`.
+`docs/adr/0009-managed-agents-notice.md`,
+`docs/adr/0010-skill-routing-and-references.md` and
+`docs/adr/0011-tla-skill.md`.
 
 | Tool | Official source | pzz skill |
 | --- | --- | --- |
@@ -280,6 +313,7 @@ The audits and decisions are recorded in
 | lat.md | [official skill template](https://github.com/vercel-labs/lat.md/blob/v0.13.14/templates/skill/SKILL.md) and [docs](https://www.lat.md) (no `llms.txt`) | `pzz-lat` (vendored official, MIT) |
 | env.style | [official README](https://github.com/QuadDepo/env.style/blob/v1.0.1/packages/env.style/README.md) (no official skill or `llms.txt`) | `pzz-env-style` (manual, MIT docs) |
 | Tear | [official skill](https://github.com/anomalyco/tear/blob/v0.4.0/skills/tear/SKILL.md) (npm `@anomaly/tear@0.4.0`; no `llms.txt`) | `pzz-tear` (vendored official, MIT) |
+| TLA-ts | [official skill](https://github.com/aidenybai/tla-ts/blob/ac89c50789c96eb3b7f2fb815b4ec56ef3789bf4/skills/tla/SKILL.md) and [llms.txt](https://tla-ts.com/llms.txt) (npm `tla@0.0.22`) | `pzz-tla` (vendored official, MIT + terms) |
 | Wish | [official skill](https://github.com/max-pantom/wish-kit/blob/v0.2.0/skills/wish/SKILL.md) and [llms.txt](https://wish.primitive8.cc/llms.txt) | `pzz-wish` (vendored official, MIT) |
 | pzz init | this repository | `pzz-init` |
 
@@ -290,8 +324,10 @@ pzz"; the agent runs the right single command and reports what changed.
 
 - **Bun** >= 1.4 (pzz runs on Bun; `bin/pzz.cjs` re-executes Bun).
 - **Network** for installing pzz and the pinned tool dependencies from npm.
-- **Node.js 22+ and `npx`** only for the Deepsec scaffold (and `.deepsec/`
-  work); failures warn and do not fail `pzz init`.
+- **Node.js 22+ and `npx`** for the Deepsec scaffold (and `.deepsec/` work);
+  failures warn and do not fail `pzz init`.
+- **Node.js** (not Bun) when using the `tla` CLI for TLA-ts verification; it is
+  optional and not installed by pzz.
 - **`sh`** (Git Bash/WSL on Windows) for the local Wish lock hook; failures
   warn and the GitHub workflow still enforces the lock.
 
@@ -341,12 +377,14 @@ bun publish
 | `skills/pzz-lat/SKILL.md` | Official lat.md skill template (v0.13.14), extended with pzz integration notes. |
 | `skills/pzz-portless/SKILL.md` | Short pzz portless guide; full upstream reference in `skills/pzz-portless/references/portless.md`. |
 | `skills/pzz-tear/SKILL.md` | Official Tear skill (v0.4.0), extended with pzz Bun/dependency notes. |
+| `skills/pzz-tla/` | Official TLA-ts skill plus `draw.ts`, `layout.ts` and `statechart.ts` statechart helpers. |
 | `skills/pzz-wish/SKILL.md` | Vendored Wish skill (pinned upstream, `pzz-wish` deltas). |
 | `assets/tear/LICENSE` | MIT licence for the vendored Tear skill. |
 | `assets/wish/` | Vendored Wish scripts, viz report, workflow, AGENTS snippet and MIT licence. |
 | `assets/deepsec/LICENSE`, `assets/deepsec/NOTICE` | Apache-2.0 licence and NOTICE for the vendored deepsec skill. |
 | `assets/portless/LICENSE` | Apache-2.0 licence for the vendored portless skill. |
 | `assets/lat/LICENSE` | MIT licence for the vendored lat.md skill template. |
+| `assets/tla/LICENSE` | Upstream licence for the vendored TLA-ts skill and helpers (MIT plus additional terms). |
 | `tests/` | Unit tests for init, CLI, scripts, skills, AGENTS notice, env.style, Wish, Deepsec, Tear and the optional network e2e. |
 | `docs/agents/` | Per-repo config for the Matt Pocock engineering skills. |
 | `docs/adr/` | Architecture decisions. |

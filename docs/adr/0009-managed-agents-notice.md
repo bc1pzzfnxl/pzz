@@ -26,7 +26,7 @@ That notice must always reflect the real enabled tools and workspace.
   - top lines: add/bootstrap, preview/refresh, update commands, and "load the
     matching `.agents/skills/pzz-*/SKILL.md`";
   - table: only active tools, each with task, skill name, command/rule
-    (portless, lat.md, env.style, Tear, Wish, deepsec);
+    (portless, lat.md, env.style, Tear, TLA-ts, Wish, deepsec);
   - rules: conditional lat check, locked proof read-only, no automatic paid
     deepsec scans, "init never overwrites user work" and "run checks before
     finishing";

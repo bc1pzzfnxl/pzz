@@ -97,6 +97,7 @@ describe("vendored Wish kit", () => {
       "assets/deepsec/LICENSE",
       "assets/deepsec/NOTICE",
       "assets/tear/LICENSE",
+      "assets/tla/LICENSE",
     ]) {
       expect(existsSync(join(PACKAGE_ROOT, file))).toBe(true);
     }
@@ -165,6 +166,7 @@ describe("vendored Wish kit", () => {
       "pzz-lat",
       "pzz-portless",
       "pzz-tear",
+      "pzz-tla",
       "pzz-wish",
     ]);
     for (const skill of sources) {

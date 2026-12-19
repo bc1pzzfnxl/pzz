@@ -16,6 +16,7 @@ export type NoticeTools = {
   lat: boolean;
   envStyle: boolean;
   tear: boolean;
+  tla: boolean;
   wish: boolean;
   deepsec: boolean;
 };
@@ -57,6 +58,13 @@ export function renderToolboxNotice(
       task: "Property or model-based tests",
       skill: "`pzz-tear`",
       command: "`bun test`, `tear test`",
+    });
+  }
+  if (tools.tla) {
+    rows.push({
+      task: "Formal verification / invariants / race checks",
+      skill: "`pzz-tla`",
+      command: "`npx --yes tla <model> -noGenerateSpecTE`",
     });
   }
   if (tools.wish) {

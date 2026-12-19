@@ -50,6 +50,7 @@ export type AgentsTools = {
   wish: boolean;
   deepsec: boolean;
   tear: boolean;
+  tla: boolean;
 };
 
 type Framework = "next" | "vite" | "astro" | "unknown";
@@ -612,6 +613,7 @@ export function createPlan(info: ProjectInfo, options: InitOptions): InitPlan {
     lat: options.lat,
     envStyle: options.envStyle,
     tear: true,
+    tla: true,
     wish: info.canInstallWish,
     deepsec: info.canInstallDeepsec,
   };
