@@ -8,6 +8,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { scaffoldDeepsec } from "./lib/deepsec.ts";
 import {
   envStyleSnippet,
   patchAstroConfig,
@@ -156,6 +157,8 @@ function actionLabel(action: InitAction): string {
       return `${action.mode === "create" ? "write" : "update"} .wish.json (viz: true)`;
     case "install-wish-hook":
       return "install the Wish lock git hook (commit-msg)";
+    case "scaffold-deepsec":
+      return "scaffold .deepsec with deepsec init --scaffold-only";
     case "logo":
       return "generate logo files in public/";
   }
@@ -359,6 +362,9 @@ async function applyPlan(
         break;
       case "install-wish-hook":
         await installWishHook(dir);
+        break;
+      case "scaffold-deepsec":
+        await scaffoldDeepsec(dir);
         break;
       case "logo": {
         const { generateInitLogos } = await import("./lib/logo/files.ts");

@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { hasDeepsecScaffold } from "./deepsec.ts";
 import { envStyleSnippet } from "./env-style.ts";
 import { LAT_PLUGIN_PATH, V1_PLUGIN_MARKER } from "./lat-plugin.ts";
 import {
@@ -57,6 +58,8 @@ export type ProjectInfo = {
   hasLockedProofDirs: boolean;
   hasLegacyWishSkill: boolean;
   canInstallWish: boolean;
+  hasDeepsecScaffold: boolean;
+  canInstallDeepsec: boolean;
 };
 
 export type InitOptions = {
@@ -87,6 +90,7 @@ export type InitAction =
   | { type: "append-wish-gitignore" }
   | { type: "write-wish-config"; mode: "create" | "update" }
   | { type: "install-wish-hook" }
+  | { type: "scaffold-deepsec" }
   | { type: "logo"; name: string };
 
 export type InitPlan = {
@@ -159,6 +163,8 @@ export function detectProject(dir: string): ProjectInfo {
       hasLockedProofDirs: false,
       hasLegacyWishSkill: false,
       canInstallWish: false,
+      hasDeepsecScaffold: false,
+      canInstallDeepsec: false,
     };
   }
 
@@ -252,6 +258,8 @@ export function detectProject(dir: string): ProjectInfo {
     hasLockedProofDirs: hasLockedProofDirsHere(dir),
     hasLegacyWishSkill: hasLegacyWishSkillHere(dir),
     canInstallWish: canInstallWishHere(dir),
+    hasDeepsecScaffold: hasDeepsecScaffold(dir),
+    canInstallDeepsec: canInstallWishHere(dir),
   };
 }
 
@@ -390,6 +398,16 @@ export function createPlan(info: ProjectInfo, options: InitOptions): InitPlan {
     }
   }
 
+  if (!info.hasDeepsecScaffold) {
+    if (info.canInstallDeepsec) {
+      actions.push({ type: "scaffold-deepsec" });
+    } else {
+      notes.push(
+        "Deepsec is repo-level and was skipped here: this directory is inside a parent Git repository. Run `pzz init` at the repo root to scaffold `.deepsec/`.",
+      );
+    }
+  }
+
   if (options.logo) {
     if (!info.hasLogo) {
       actions.push({
@@ -437,8 +455,9 @@ export function renderAgentsFile(): string {
     "",
     "Repository-level guidance for agents. It adds to the global `AGENTS.md`.",
     "",
-    "- This repo uses the tools set up by `pzz init`: portless, lat.md, env.style and Wish.",
+    "- This repo uses the tools set up by `pzz init`: portless, lat.md, env.style, Wish and deepsec.",
     "- env.style supports Next.js, Vite and Astro. Astro is Vite-based: keep `envStyle()` in `vite.plugins` in `astro.config.*`; never skip it as unsupported.",
+    "- Deepsec lives in its own `.deepsec/` workspace; use the `pzz-deepsec` skill to onboard or scan. Never run paid AI scans automatically.",
     "- When `docs/agents/` exists, it configures the issue tracker, triage labels and domain docs.",
     "- Run the project's checks before finishing.",
     "",

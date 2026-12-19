@@ -254,6 +254,11 @@ describe("createPlan", () => {
     appendWishAgents(dir, "AGENTS.md");
     appendWishGitignore(dir);
     writeWishConfig(dir);
+    mkdirSync(join(dir, ".deepsec"));
+    writeFileSync(
+      join(dir, ".deepsec", "deepsec.config.ts"),
+      "export default {};\n",
+    );
 
     const info = detectProject(dir);
     expect(info.hasEnvStyleConfig).toBe(true);
@@ -264,6 +269,7 @@ describe("createPlan", () => {
     expect(info.hasWishIgnore).toBe(true);
     expect(info.wishConfig).toBe("ok");
     expect(info.hasWishHook).toBe(true);
+    expect(info.hasDeepsecScaffold).toBe(true);
     const plan = createPlan(info, options);
     expect(plan.actions).toEqual([]);
     expect(plan.warnings).toEqual([]);
@@ -513,6 +519,41 @@ describe("createPlan", () => {
     });
   });
 
+  test("plans the Deepsec scaffold until deepsec.config.ts exists", () => {
+    const dir = temp();
+    writePackage(dir, { name: "app" });
+
+    const info = detectProject(dir);
+    expect(info.hasDeepsecScaffold).toBe(false);
+    expect(info.canInstallDeepsec).toBe(true);
+    const plan = createPlan(info, options);
+    expect(plan.actions).toContainEqual({ type: "scaffold-deepsec" });
+
+    mkdirSync(join(dir, ".deepsec"), { recursive: true });
+    writeFileSync(
+      join(dir, ".deepsec", "deepsec.config.ts"),
+      "export default {};\n",
+    );
+    const next = detectProject(dir);
+    expect(next.hasDeepsecScaffold).toBe(true);
+    const nextPlan = createPlan(next, options);
+    expect(nextPlan.actions).not.toContainEqual({ type: "scaffold-deepsec" });
+  });
+
+  test("skips Deepsec in a workspace subdirectory", () => {
+    const parent = temp();
+    mkdirSync(join(parent, ".git"));
+    const dir = join(parent, "apps", "site");
+    mkdirSync(dir, { recursive: true });
+    writePackage(dir, { name: "site" });
+
+    const info = detectProject(dir);
+    expect(info.canInstallDeepsec).toBe(false);
+    const plan = createPlan(info, options);
+    expect(plan.actions).not.toContainEqual({ type: "scaffold-deepsec" });
+    expect(plan.notes.join("\n")).toContain("Deepsec is repo-level");
+  });
+
   test("plans removal of the legacy wish skill", () => {
     const dir = temp();
     writePackage(dir, { name: "app" });
@@ -594,5 +635,6 @@ test("renderAgentsFile stays a pointer", () => {
   expect(content).toContain("Astro");
   expect(content).toContain("vite.plugins");
   expect(content).toContain("## Wish programming");
+  expect(content).toContain("deepsec");
   expect(content).not.toContain("## Toolbox");
 });

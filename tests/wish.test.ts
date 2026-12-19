@@ -92,6 +92,8 @@ describe("vendored Wish kit", () => {
       "assets/portless/LICENSE",
       "assets/lat/LICENSE",
       "assets/wish/LICENSE",
+      "assets/deepsec/LICENSE",
+      "assets/deepsec/NOTICE",
     ]) {
       expect(existsSync(join(PACKAGE_ROOT, file))).toBe(true);
     }
@@ -116,6 +118,14 @@ describe("vendored Wish kit", () => {
     );
     expect(envStyle).toContain("name: pzz-env-style");
     expect(envStyle).toContain("QuadDepo/env.style");
+    const deepsec = readFileSync(
+      join(PACKAGE_ROOT, "skills", "pzz-deepsec", "SKILL.md"),
+      "utf8",
+    );
+    expect(deepsec).toContain("name: pzz-deepsec");
+    expect(deepsec).toContain("vercel-labs/deepsec` commit");
+    expect(deepsec).toContain("Apache-2.0");
+    expect(deepsec).toContain("## In pzz projects");
   });
 
   test("prefixes every pzz skill and ships a pzz-lat skill", () => {
@@ -125,6 +135,7 @@ describe("vendored Wish kit", () => {
       .map((entry) => entry.name)
       .sort();
     expect(sources).toEqual([
+      "pzz-deepsec",
       "pzz-env-style",
       "pzz-init",
       "pzz-lat",

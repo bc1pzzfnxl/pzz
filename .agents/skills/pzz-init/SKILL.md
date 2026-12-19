@@ -17,7 +17,8 @@ You run the init. The user should not have to type the commands.
   bunx @bc1pzzfnxl/pzz setup
   ```
 
-  This adds `pzz`, the `pzz:*` scripts, the `pzz-*` skills and the Wish kit.
+  This adds `pzz`, the `pzz:*` scripts, the `pzz-*` skills and the Wish kit;
+  Deepsec is scaffolded later by `pzz:init`.
 
 ## 2. Preview
 
@@ -52,6 +53,11 @@ bun run pzz:init --yes --logo
   its files become locked proof paths.
 - If portless has no `dev` script, the plan warns; add one or leave portless
   unwired.
+- When `.deepsec/deepsec.config.ts` is missing, `pzz:init` scaffolds `.deepsec/`
+  with `npx -y deepsec init --scaffold-only` (no dependencies, login or paid AI
+  scan; failures warn and continue). It skips Deepsec in a monorepo
+  subdirectory. Onboarding and scans stay user-initiated through the
+  `pzz-deepsec` skill; never run paid `process`/`revalidate` automatically.
 
 ## 4. Finish lat.md
 
@@ -83,9 +89,10 @@ git status --short
 bun run lat:check
 ```
 
-Check `package.json` scripts, `AGENTS.md`, `lat.md/`, the logo files and the
-Wish files (`.wish.json`, `scripts/wish-*`, `.github/workflows/wish-lock.yml`).
-Report exactly what changed and what was skipped.
+Check `package.json` scripts, `AGENTS.md`, `lat.md/`, the logo files, the Wish
+files (`.wish.json`, `scripts/wish-*`, `.github/workflows/wish-lock.yml`) and
+`.deepsec/deepsec.config.ts` when the scaffold was planned. Report exactly what
+changed and what was skipped.
 
 ## Monorepos
 

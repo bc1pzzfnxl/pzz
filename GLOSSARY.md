@@ -1,19 +1,21 @@
 # Glossary
 
 - **pzz package**: the `@bc1pzzfnxl/pzz` npm package, installed as a project devDependency or run with `bunx @bc1pzzfnxl/pzz`.
-- **pzz setup**: the command that adds `pzz` to a project's devDependencies, wires the `pzz:*` scripts, installs or refreshes the six `pzz-*` skills, and installs or refreshes the Wish kit at the repo root.
+- **pzz setup**: the command that adds `pzz` to a project's devDependencies, wires the `pzz:*` scripts, installs or refreshes the seven `pzz-*` skills, and installs or refreshes the Wish kit at the repo root.
 - **pzz update**: `bun run pzz:update`, which runs `bun add -d @bc1pzzfnxl/pzz@latest` then `pzz setup` in the target project, so a minor or major release lands even when the caret range is older and the package-owned skills and Wish kit are refreshed.
-- **pzz init**: the per-repo setup that adds portless, `lat.md`, env.style, the Wish kit and project logos to an existing project.
-- **pzz-prefixed skill**: any skill owned by pzz, installed under `.agents/skills/pzz-*` (`pzz-env-style`, `pzz-init`, `pzz-lat`, `pzz-logo`, `pzz-portless`, `pzz-wish`). Upstream `lat-md` belongs to lat.md when `lat init` generates it.
-- **Toolbox skill source**: for each toolbox tool, the upstream official skill (vendored with its licence and renamed `pzz-*`), else the upstream `llms.txt`/docs, else a skill written manually from the official docs; recorded in ADR 0004.
+- **pzz init**: the per-repo setup that adds portless, `lat.md`, env.style, the Wish kit, the Deepsec scaffold and project logos to an existing project.
+- **pzz-prefixed skill**: any skill owned by pzz, installed under `.agents/skills/pzz-*` (`pzz-deepsec`, `pzz-env-style`, `pzz-init`, `pzz-lat`, `pzz-logo`, `pzz-portless`, `pzz-wish`). Upstream `lat-md` belongs to lat.md when `lat init` generates it.
+- **Toolbox skill source**: for each toolbox tool, the upstream official skill (vendored with its licence and renamed `pzz-*`), else the upstream `llms.txt`/docs, else a skill written manually from the official docs; recorded in ADR 0004 and ADR 0005.
 - **Target repo**: the existing project `pzz init` runs in. It must have a `package.json`.
-- **Init plan**: the ordered actions `pzz init` prints before applying: git init, dependencies, scripts, config patch, lat plugin, Wish kit, logos and `AGENTS.md`.
+- **Init plan**: the ordered actions `pzz init` prints before applying: git init, dependencies, scripts, config patch, lat plugin, Wish kit, Deepsec scaffold, logos and `AGENTS.md`.
 - **Env.style patch**: the magicast edit of `next.config.*`, `vite.config.*` or `astro.config.*` that adds env.style. When the config is ambiguous or unsupported, `pzz init` prints the snippet instead of writing.
 - **Lat plugin**: the `.opencode/plugins/lat.ts` file `pzz init` writes. It is an OpenCode 2 plugin (`@opencode/plugin`, `Plugin.define`) that exposes the lat.md CLI as six tools, replacing the V1 file `lat init` generates.
 - **Agent skills config**: the `docs/agents/` files read by the Matt Pocock engineering skills: issue tracker, triage labels and domain docs.
 - **Logo badge**: the square SVG with the double-Z mark and the `PZZ` / `PZZ-<project>` name below (one line, or two for long names), on the palette tile.
 - **Logo mark**: the badge without the name; used as the favicon and small header asset.
 - **Logo style**: the default badge (double-Z mark on the cobalt tile, full `PZZ` / `PZZ-<project>` name in OpenMono Bold below; tile color per project via `--palette`, default `tile`), or `soft` (Allo Bold) / `pixel` (Geist Pixel Square) with `--style`.
+- **pzz-deepsec skill**: the official deepsec skill (source commit `631c499`, npm `2.3.16`) vendored in `.agents/skills/pzz-deepsec/SKILL.md`, extended with pzz scaffold notes.
+- **Deepsec scaffold**: the `.deepsec/` workspace created by `pzz init` via `npx -y deepsec init --scaffold-only`; no dependencies, login or paid AI scan are run. Deepsec owns its `.deepsec/.gitignore`; the root `.gitignore` must not ignore `.deepsec/`.
 - **pzz-env-style skill**: the project-local skill installed by `pzz setup` in `.agents/skills/`, written from the official env.style README (no upstream skill or `llms.txt` exists).
 - **pzz-init skill**: the project-local skill installed by `pzz setup` in `.agents/skills/` that lets an agent run `pzz:init` end to end.
 - **pzz-lat skill**: the official lat.md skill template (v0.13.14) vendored in `.agents/skills/pzz-lat/SKILL.md`, extended with pzz commands and OpenCode plugin notes.
