@@ -1,6 +1,6 @@
 ---
 name: pzz-init
-description: Use to initialize pzz tooling in an existing Bun project (portless, lat.md, env.style, Tear, Wish, deepsec, logos and AGENTS.md) and to run the whole init without asking the user to type commands. Triggers on "pzz init", "initialize pzz", "add pzz tooling", "set up portless/lat.md/env.style/tear".
+description: Use to initialize pzz tooling in an existing Bun project (portless, lat.md, env.style, Tear, Wish, deepsec, logos and AGENTS.md) and to run the whole init without asking the user to type commands. Triggers on "pzz init", "pzz setup", "bootstrap pzz", "initialize pzz", "add pzz tooling", "update pzz", "set up portless/lat.md/env.style/tear/deepsec".
 ---
 
 # pzz init
@@ -18,7 +18,10 @@ You run the init. The user should not have to type the commands.
   ```
 
   This adds `pzz`, the `pzz:*` scripts, the `pzz-*` skills and the Wish kit;
-  Deepsec is scaffolded and `@anomaly/tear` is added by `pzz:init`.
+  Deepsec is scaffolded and `@anomaly/tear@0.4.0` is added by `pzz:init`.
+- After `bun run pzz:update`, run `bun run pzz:init --yes` to apply new
+  dependencies and scaffolds (for example `@anomaly/tear` or `.deepsec/`); the
+  update script only refreshes the pzz dependency, skills and Wish kit.
 
 ## 2. Preview
 
@@ -58,9 +61,10 @@ bun run pzz:init --yes --logo
   scan; failures warn and continue). It skips Deepsec in a monorepo
   subdirectory. Onboarding and scans stay user-initiated through the
   `pzz-deepsec` skill; never run paid `process`/`revalidate` automatically.
-- `pzz:init` adds `@anomaly/tear` as an exact devDependency when missing (no
-  test files or scripts are created). Use the `pzz-tear` skill when a property
-  or model test is requested; follow its pass-1 rule and planted-bug proof.
+- `pzz:init` adds `@anomaly/tear@0.4.0` as an exact devDependency when missing
+  (no test files or scripts are created). Use the `pzz-tear` skill when a
+  property or model test is requested; follow its pass-1 rule and planted-bug
+  proof.
 
 ## 4. Finish lat.md
 

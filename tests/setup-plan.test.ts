@@ -101,6 +101,9 @@ describe("setup plan", () => {
     });
     expect(plan.actions).toContainEqual({ type: "install-skills" });
     expect(plan.actions).toContainEqual({ type: "install-wish-kit" });
+    expect(plan.notes.join("\n")).toContain(
+      "apply new dependencies and scaffolds",
+    );
   });
 
   test("update ignores the pinned caret range and refreshes skills", () => {

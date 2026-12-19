@@ -180,7 +180,7 @@ export function createSetupPlan(
     notes: [
       ...notes,
       "Run `bun run pzz:init --logo` to initialize the project.",
-      "`bun run pzz:update` updates the pzz dependency, refreshes the package-owned skills and reinstalls the Wish kit.",
+      "`bun run pzz:update` updates the pzz dependency, refreshes the package-owned skills and reinstalls the Wish kit. Run `bun run pzz:init` after updating to apply new dependencies and scaffolds.",
     ],
   };
 }

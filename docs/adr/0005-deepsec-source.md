@@ -36,10 +36,12 @@ Sources checked:
 - `pzz setup` installs `pzz-deepsec` like the other pzz skills (seven total;
   ADR 0006 adds `pzz-tear` for eight).
 - `pzz init` plans `scaffold-deepsec` until `.deepsec/deepsec.config.ts` exists
-  and runs `npx -y deepsec init --scaffold-only` from the target root. It never
-  installs `.deepsec` dependencies, logs in, or runs paid `process`/`revalidate`
-  scans. An `npx`/scaffold failure warns and `pzz init` continues. It skips the
-  scaffold inside a parent Git repository, like Wish.
+  and runs the pinned `npx -y deepsec@2.3.16 init --scaffold-only` from the
+  target root. It never installs `.deepsec` dependencies, logs in, or runs paid
+  `process`/`revalidate` scans. An `npx`/scaffold failure warns and `pzz init`
+  continues. It skips the scaffold inside a parent Git repository, like Wish.
+  The vendored skill description also triggers on security audit/review
+  requests.
 - `.deepsec/` is not added to the root `.gitignore`: deepsec owns
   `.deepsec/.gitignore`, and `deepsec.config.ts`, `INFO.md`, `SETUP.md` and
   `generated-matchers.ts` are meant to be committed.

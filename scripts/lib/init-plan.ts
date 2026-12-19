@@ -18,6 +18,26 @@ import {
   wishFilesToWrite,
 } from "./wish.ts";
 
+export const TEAR_DEPENDENCY = "@anomaly/tear@0.4.0";
+
+export type AgentsTools = {
+  portless: boolean;
+  lat: boolean;
+  envStyle: boolean;
+  wish: boolean;
+  deepsec: boolean;
+  tear: boolean;
+};
+
+const DEFAULT_AGENTS_TOOLS: AgentsTools = {
+  portless: true,
+  lat: true,
+  envStyle: true,
+  wish: true,
+  deepsec: true,
+  tear: true,
+};
+
 type Framework = "next" | "vite" | "astro" | "unknown";
 
 type PackageJson = {
@@ -84,7 +104,7 @@ export type InitAction =
       framework: "next" | "vite" | "astro";
       file: string;
     }
-  | { type: "write-agents" }
+  | { type: "write-agents"; tools: AgentsTools }
   | { type: "remove-legacy-wish-skill" }
   | { type: "write-wish-files"; files: string[] }
   | { type: "append-wish-agents"; file: AgentFile }
@@ -232,12 +252,9 @@ export function detectProject(dir: string): ProjectInfo {
     framework,
     configFile,
     ambiguousConfigs: configFiles.length > 1 || configFamilies.length > 1,
-    hasPortless:
-      hasDependency(pkg, "portless") ||
-      hasPortlessScript ||
-      existsSync(join(dir, "portless.json")),
+    hasPortless: hasDependency(pkg, "portless"),
     hasPortlessScript,
-    hasLat: hasDependency(pkg, "lat.md") || hasLatDir,
+    hasLat: hasDependency(pkg, "lat.md"),
     hasLatDir,
     hasLatInitScript: scripts["lat:init"] !== undefined,
     hasLatCheckScript: scripts["lat:check"] !== undefined,
@@ -355,10 +372,19 @@ export function createPlan(info: ProjectInfo, options: InitOptions): InitPlan {
     }
   }
 
-  if (!info.hasTear) dependencies.push("@anomaly/tear");
+  if (!info.hasTear) dependencies.push(TEAR_DEPENDENCY);
+
+  const agentsTools: AgentsTools = {
+    portless: options.portless,
+    lat: options.lat,
+    envStyle: options.envStyle,
+    wish: info.canInstallWish,
+    deepsec: info.canInstallDeepsec,
+    tear: true,
+  };
 
   if (options.agents && !info.hasAgentsFile) {
-    actions.push({ type: "write-agents" });
+    actions.push({ type: "write-agents", tools: agentsTools });
   }
 
   if (!info.canInstallWish) {
@@ -454,20 +480,54 @@ export function createPlan(info: ProjectInfo, options: InitOptions): InitPlan {
   return { actions: ordered, notes, warnings };
 }
 
-export function renderAgentsFile(): string {
-  return [
+export function renderAgentsFile(tools: Partial<AgentsTools> = {}): string {
+  const active = { ...DEFAULT_AGENTS_TOOLS, ...tools };
+  const lines = [
     "# AGENTS.md",
     "",
     "Repository-level guidance for agents. It adds to the global `AGENTS.md`.",
     "",
-    "- This repo uses the tools set up by `pzz init`: portless, lat.md, env.style, Wish, deepsec and Tear.",
-    "- env.style supports Next.js, Vite and Astro. Astro is Vite-based: keep `envStyle()` in `vite.plugins` in `astro.config.*`; never skip it as unsupported.",
-    "- Deepsec lives in its own `.deepsec/` workspace; use the `pzz-deepsec` skill to onboard or scan. Never run paid AI scans automatically.",
-    "- Tear is installed for property and model tests; use the `pzz-tear` skill and only write a Tear test when asked or when the risk calls for it.",
+    "- This repo is managed by pzz. Use the matching `pzz-*` skill in `.agents/skills/` before acting on a tool; `pzz init` only adds missing files and never overwrites user work. Do not assume a disabled tool is installed.",
+    "- After `bun run pzz:update`, run `bun run pzz:init` (preview with `--dry-run`) to apply new dependencies and scaffolds.",
+  ];
+  if (active.portless) {
+    lines.push(
+      "- portless: when `portless` is installed, `bun run dev:portless` runs the `dev` script through stable named `.localhost` URLs; use the `pzz-portless` skill for proxy or port issues.",
+    );
+  }
+  if (active.lat) {
+    lines.push(
+      "- lat.md: when `lat.md/` exists, read the relevant sections before changing code and run `bun run lat:check` after edits; use the `pzz-lat` skill and the OpenCode `lat_*` tools. Never edit lat's generated `lat-md` skill.",
+    );
+  }
+  if (active.envStyle) {
+    lines.push(
+      "- env.style: when `env.style` is installed, use the `pzz-env-style` skill. It supports Next.js, Vite and Astro. Astro is Vite-based: keep `envStyle()` in `vite.plugins` in `astro.config.*`; never skip it as unsupported.",
+    );
+  }
+  if (active.tear) {
+    lines.push(
+      "- Tear: when `@anomaly/tear` is installed, use the `pzz-tear` skill. Only write a Tear test when asked or when the risk clearly calls for it, start with pass 1 and a planted-bug proof, and add `.tear-failures/` to `.gitignore` when tests are added.",
+    );
+  }
+  if (active.deepsec) {
+    lines.push(
+      "- Deepsec: when `.deepsec/` exists, use the `pzz-deepsec` skill. It lives in its own pnpm/npm workspace (Node.js 22+); never run paid AI scans automatically or add `.deepsec/` to the root `.gitignore`.",
+    );
+  }
+  if (active.wish) {
+    lines.push(
+      "- Wish: use the `pzz-wish` skill for `/wish`, `$wish` or `wish:` goals; locked proof files under `bench/` and `tests/locked/` are read-only for agents.",
+    );
+  }
+  lines.push(
     "- When `docs/agents/` exists, it configures the issue tracker, triage labels and domain docs.",
+    "- In a workspace subdirectory, run `bun run pzz:init` at the repository root for repo-level tools (Wish, Deepsec); do not initialize a nested Git repository.",
     "- Run the project's checks before finishing.",
-    "",
-    wishAgentsSnippet().trimEnd(),
-    "",
-  ].join("\n");
+  );
+  if (active.wish) {
+    lines.push("", wishAgentsSnippet().trimEnd());
+  }
+  lines.push("");
+  return lines.join("\n");
 }
