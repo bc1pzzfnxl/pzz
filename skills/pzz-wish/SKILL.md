@@ -1,6 +1,6 @@
 ---
 name: pzz-wish
-description: Wish programming for coding agents. Turns an ambitious goal ("make this 100x faster", "delete half the codebase without breaking anything", "no duplicate licenses") into a measured wish card the user approves, locks a benchmark or test the agent may not edit, then loops until the target is hit. Use when the user types /wish, $wish, or "wish:".
+description: Wish programming for coding agents. Turns an ambitious goal ("make this 100x faster", "delete half the codebase without breaking anything", "no duplicate licenses") into a measured wish card the user approves, locks a benchmark or test the agent may not edit, then loops until the target is hit. Use when the user types /wish, $wish, or "wish:", or asks for a measurable performance, reliability, deletion or quality goal under a locked proof (make it much faster, smaller or simpler).
 argument-hint: "[quick|full|dry] [rough ask]"
 ---
 

@@ -6,6 +6,7 @@ import {
   createPlan,
   detectProject,
   renderAgentsFile,
+  TEAR_DEPENDENCY,
 } from "../scripts/lib/init-plan.ts";
 import { renderLatPlugin } from "../scripts/lib/lat-plugin.ts";
 import {
@@ -119,7 +120,7 @@ describe("createPlan", () => {
     const plan = createPlan(detectProject(dir), options);
     expect(plan.actions).toContainEqual({
       type: "add-dependencies",
-      dependencies: ["portless", "lat.md", "env.style", "@anomaly/tear"],
+      dependencies: ["portless", "lat.md", "env.style", TEAR_DEPENDENCY],
     });
     expect(plan.actions).toContainEqual({
       type: "add-script",
@@ -131,8 +132,68 @@ describe("createPlan", () => {
       framework: "next",
       file: "next.config.ts",
     });
-    expect(plan.actions).toContainEqual({ type: "write-agents" });
+    expect(plan.actions).toContainEqual(
+      expect.objectContaining({ type: "write-agents" }),
+    );
     expect(plan.notes.join("\n")).toContain("setup-matt-pocock-skills");
+  });
+
+  test("adds portless and lat.md even when config, script or data dir exists", () => {
+    const dir = temp();
+    writePackage(dir, {
+      name: "app",
+      scripts: { "dev:portless": "portless", "lat:check": "lat check" },
+    });
+    writeFileSync(join(dir, "portless.json"), '{"name":"app"}\n');
+    mkdirSync(join(dir, "lat.md"));
+
+    const info = detectProject(dir);
+    expect(info.hasPortlessScript).toBe(true);
+    expect(info.hasLatDir).toBe(true);
+    expect(info.hasPortless).toBe(false);
+    expect(info.hasLat).toBe(false);
+    const plan = createPlan(info, {
+      ...options,
+      envStyle: false,
+    });
+    expect(plan.actions).toContainEqual({
+      type: "add-dependencies",
+      dependencies: ["portless", "lat.md", TEAR_DEPENDENCY],
+    });
+  });
+
+  test("writes AGENTS.md matching the workspace and enabled tools", () => {
+    const parent = temp();
+    mkdirSync(join(parent, ".git"));
+    const dir = join(parent, "apps", "site");
+    mkdirSync(dir, { recursive: true });
+    writePackage(dir, { name: "site" });
+
+    const plan = createPlan(detectProject(dir), {
+      ...options,
+      lat: false,
+      envStyle: false,
+    });
+    const action = plan.actions.find(
+      (item): item is Extract<typeof item, { type: "write-agents" }> =>
+        item.type === "write-agents",
+    );
+    expect(action?.tools).toEqual({
+      portless: true,
+      lat: false,
+      envStyle: false,
+      wish: false,
+      deepsec: false,
+      tear: true,
+    });
+
+    const content = renderAgentsFile(action?.tools);
+    expect(content).toContain("portless");
+    expect(content).toContain("Tear: when");
+    expect(content).not.toContain("## Wish programming");
+    expect(content).not.toContain("env.style: when");
+    expect(content).not.toContain("lat.md: when");
+    expect(content).not.toContain("Deepsec:");
   });
 
   test("plans the Tear dependency when missing and skips it when present", () => {
@@ -150,7 +211,7 @@ describe("createPlan", () => {
     let plan = createPlan(info, onlyTear);
     expect(plan.actions).toContainEqual({
       type: "add-dependencies",
-      dependencies: ["@anomaly/tear"],
+      dependencies: [TEAR_DEPENDENCY],
     });
 
     writePackage(dir, {
@@ -459,7 +520,9 @@ describe("createPlan", () => {
       type: "write-wish-files",
       files: WISH_TARGETS,
     });
-    expect(plan.actions).toContainEqual({ type: "write-agents" });
+    expect(plan.actions).toContainEqual(
+      expect.objectContaining({ type: "write-agents" }),
+    );
     expect(plan.actions).not.toContainEqual(
       expect.objectContaining({ type: "append-wish-agents" }),
     );
@@ -667,6 +730,6 @@ test("renderAgentsFile stays a pointer", () => {
   expect(content).toContain("vite.plugins");
   expect(content).toContain("## Wish programming");
   expect(content).toContain("deepsec");
-  expect(content).toContain("Tear");
+  expect(content).toContain("Tear:");
   expect(content).not.toContain("## Toolbox");
 });

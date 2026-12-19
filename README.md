@@ -58,8 +58,8 @@ bun run pzz:init --logo
 `pzz:init`:
 
 - requires a `package.json`;
-- adds `portless`, `lat.md` and `@anomaly/tear` as exact devDependencies, plus
-  `env.style` on Next/Vite/Astro;
+- adds `portless`, `lat.md` and `@anomaly/tear@0.4.0` as exact devDependencies,
+  plus `env.style` (also added with a warning when the framework is unknown);
 - adds `dev:portless`, `lat:init` and `lat:check` scripts;
 - wraps `next.config.*`, `vite.config.*` or `astro.config.*` for env.style with
   an AST patch (`magicast`) and prints the diff;
@@ -70,7 +70,9 @@ bun run pzz:init --logo
   `lat_refs`, replacing the OpenCode 1 file `lat init` generates;
 - with `--logo`, writes `public/favicon.svg` and `public/logo.svg` when they
   do not exist;
-- writes a minimal `AGENTS.md` if none exists, including the Wish guidance;
+- writes `AGENTS.md` when none exists, with guidance only for the enabled tools
+  and current workspace (Wish and Deepsec are omitted in a workspace
+  subdirectory);
 - installs the vendored Wish kit: `.agents/skills/pzz-wish/SKILL.md`,
   `scripts/wish-{lock-check,install-wish-lock-hooks}.sh`,
   `scripts/wish-viz{,-fonts}.mjs`, `.github/workflows/wish-lock.yml`, `.wish/`
@@ -78,10 +80,10 @@ bun run pzz:init --logo
   section in `AGENTS.md` and the local `commit-msg` hook when `sh` is available;
 - skips Wish when the target directory is inside a parent Git repository (run
   `pzz:init` at the repo root);
-- scaffolds `.deepsec/` with the official `npx -y deepsec init --scaffold-only`
-  when `.deepsec/deepsec.config.ts` is missing (no dependency install, login or
-  AI scan; `npx` failure is only a warning); skips Deepsec in a workspace
-  subdirectory;
+- scaffolds `.deepsec/` with the official pinned `npx -y deepsec@2.3.16 init
+  --scaffold-only` when `.deepsec/deepsec.config.ts` is missing (no dependency
+  install, login or AI scan; `npx` failure is only a warning); skips Deepsec in
+  a workspace subdirectory;
 - leaves `docs/agents/` to the `setup-matt-pocock-skills` skill;
 - never commits.
 
@@ -102,8 +104,8 @@ bun run pzz:init --logo             # generate logos in public/ when none exist
 If `package.json` is missing, `pzz:init` stops and asks you to scaffold the app
 first. env.style is patched automatically on Next, Vite and Astro. `--yes` runs
 `lat init` with defaults; re-run `bun run lat:init` interactively to add agent
-hooks and skills. The `@anomaly/tear` devDependency, the Deepsec scaffold and the
-Wish kit have no opt-out flag.
+hooks and skills. The `@anomaly/tear@0.4.0` devDependency, the Deepsec scaffold
+and the Wish kit have no opt-out flag.
 
 OpenCode 2 only loads V2 plugins (`@opencode/plugin` and `Plugin.define`), while
 `lat init` still writes the V1 shape (`@opencode-ai/plugin`), which fails with
@@ -122,6 +124,11 @@ or major release reaches projects whose `devDependencies` still pins an older
 caret range. The new version is recorded in `bun.lock`; the package-owned
 `pzz-*` skills, the Wish kit and its generated files are refreshed in the same
 step.
+
+`pzz:update` intentionally does not run `pzz init` (it can patch app configs
+and may need prompts). After updating, run `bun run pzz:init` (or preview with
+`--dry-run`) to apply new dependencies and scaffolds such as `@anomaly/tear` or
+`.deepsec/`.
 
 ## Logos
 
@@ -169,7 +176,8 @@ overwritten. Generate `logo-soft.svg` / `logo-pixel.svg` on demand with
 `wish-viz-fonts.mjs`.
 
 Invoke it with `/wish <goal>`, `$wish <goal>` or `wish: <goal>` (for example
-`/wish make pzz logo --all-palettes 10x faster`). The agent measures the
+`/wish make pzz logo --all-palettes 10x faster`), or ask for a measurable
+performance, reliability, deletion or quality goal. The agent measures the
 baseline, writes a wish card and waits for Accept before changing code. Once
 accepted, everything under `bench/` and `tests/locked/` is read-only for agents;
 a human can allow a change with `wish-lock: approved` in the commit message or
@@ -190,13 +198,14 @@ PR, and `WISH_LOCKED_PATHS` overrides the protected paths.
 
 ## Deepsec
 
-`pzz:init` scaffolds `.deepsec/` with the official
-`npx -y deepsec init --scaffold-only` when `.deepsec/deepsec.config.ts` is
-missing. The scaffold writes deepsec's config, package metadata, `.gitignore`
+`pzz:init` scaffolds `.deepsec/` with the official pinned
+`npx -y deepsec@2.3.16 init --scaffold-only` when `.deepsec/deepsec.config.ts`
+is missing. The scaffold writes deepsec's config, package metadata, `.gitignore`
 and first-project `INFO.md`/`SETUP.md`; it does **not** install `.deepsec`
 dependencies, log in or run any AI scan. If `npx` is unavailable or the
-scaffold fails, `pzz:init` warns and continues. Deepsec is skipped inside a
-workspace subdirectory; run `pzz:init` at the repo root to scaffold it.
+scaffold fails, `pzz:init` warns and continues; deepsec needs Node.js 22+ and
+`npx` even though pzz itself runs on Bun. Deepsec is skipped inside a workspace
+subdirectory; run `pzz:init` at the repo root to scaffold it.
 
 `pzz setup` installs the vendored official skill as
 `.agents/skills/pzz-deepsec/SKILL.md` (see `docs/adr/0005-deepsec-source.md`).
@@ -210,7 +219,7 @@ the root `.gitignore`: deepsec owns its `.deepsec/.gitignore`, and config,
 
 ## Tear
 
-`pzz init` adds `@anomaly/tear` (v0.4.0, MIT, from
+`pzz init` adds `@anomaly/tear@0.4.0` (MIT, from
 [anomalyco/tear](https://github.com/anomalyco/tear)) as an exact devDependency
 when missing. Tear is a deterministic simulation, model-based and property-based
 testing toolkit: property tests run inside the project's runner (Bun, Vitest,
@@ -221,11 +230,13 @@ minimal case with exact replay tokens and `tear view`. `tear test` needs Bun on
 `bunx --bun tear ...`.
 
 `pzz setup` installs the official skill as `.agents/skills/pzz-tear/SKILL.md`
-(see `docs/adr/0006-tear-skill.md`). It only writes a test when asked or when
-the risk calls for it, follows a small pass 1 with a planted bug and replay,
-and stops to report before going deeper. Tear is not used for sequential CRUD
-or simple examples—keep normal unit tests for those. Add `.tear-failures/` to
-`.gitignore` when Tear tests are added.
+(see `docs/adr/0006-tear-skill.md`). If a project only ran `pzz:update` or
+`pzz setup` and `@anomaly/tear@0.4.0` is missing, run `bun run pzz:init` or
+`bun add -d -E @anomaly/tear@0.4.0` before writing tests. It only writes a
+test when asked or when the risk calls for it, follows a small pass 1 with a
+planted bug and replay, and stops to report before going deeper. Tear is not
+used for sequential CRUD or simple examples—keep normal unit tests for those.
+Add `.tear-failures/` to `.gitignore` when Tear tests are added.
 
 ## Agent skills
 
@@ -255,7 +266,8 @@ prefixed `pzz-`:
 ### Toolbox skill sources
 
 The audits are recorded in `docs/adr/0004-toolbox-skill-sources.md`,
-`docs/adr/0005-deepsec-source.md` and `docs/adr/0006-tear-skill.md`.
+`docs/adr/0005-deepsec-source.md` and `docs/adr/0006-tear-skill.md`; the
+robustness fixes in `docs/adr/0007-agents-robustness.md`.
 
 | Tool | Official source | pzz skill |
 | --- | --- | --- |
@@ -306,7 +318,7 @@ bun publish
 | `scripts/lib/init-plan.ts` | Framework detection and init plan. |
 | `scripts/lib/setup-plan.ts` | Dependency, scripts and skill plan. |
 | `scripts/lib/wish.ts` | Vendored Wish kit detection, file/AGENTS/.wish.json writes and hook install. |
-| `scripts/lib/deepsec.ts` | Deepsec scaffold detection and `deepsec init --scaffold-only` runner. |
+| `scripts/lib/deepsec.ts` | Deepsec scaffold detection and pinned `deepsec@2.3.16 init --scaffold-only` runner. |
 | `scripts/lib/env-style.ts` | magicast patches for Next/Vite/Astro configs. |
 | `scripts/lib/lat-plugin.ts` | Source of the OpenCode 2 plugin that exposes lat.md tools. |
 | `scripts/lib/logo/` | Palette, font, label, layout and SVG rendering. |

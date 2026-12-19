@@ -1,9 +1,13 @@
 ---
 name: pzz-lat
 description: >-
-  Writing and maintaining lat.md documentation files — structured markdown that
-  describes a project's architecture, design decisions, and test specs. Use when
-  creating, editing, or reviewing files in the lat.md/ directory.
+  Writing and maintaining lat.md documentation files - structured markdown that
+  describes a project's architecture, design decisions, and test specs. Use in
+  pzz projects that use lat.md/ to ground a coding task before editing code,
+  explain architecture, search or locate sections (lat search, lat section,
+  OpenCode lat_* tools), update implemented behavior and test specs, and run
+  lat check. Also use when creating, editing, or reviewing files in the
+  lat.md/ directory.
 ---
 
 # lat.md Authoring Guide

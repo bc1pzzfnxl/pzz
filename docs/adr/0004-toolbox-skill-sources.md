@@ -28,15 +28,18 @@ the pzz integration code:
   with a vendoring notice and an "In pzz projects" section (`portless` exact
   devDependency, `bun run dev:portless`, no global install needed).
 - `pzz-lat` is the official lat.md template v0.13.14 renamed `pzz-lat`, with a
-  vendoring notice and an "In pzz projects" section (pzz commands, OpenCode 2
-  plugin, offline `lat search` default, interactive `lat init` caveat).
+  vendoring notice, an "In pzz projects" section (pzz commands, OpenCode 2
+  plugin, offline `lat search` default, interactive `lat init` caveat), and a
+  broader description so it also triggers on grounding coding tasks and
+  architecture questions in projects using `lat.md/`, `lat search`/`lat
+  section` and `lat check`.
 - `pzz-env-style` is manual, based on the official env.style v1.0.1 README. It
   documents the options, detection order, `public/__envstyle/` self-ignored
   output and known limits, plus pzz's Next/Vite/Astro patches. Upstream only
   names Next.js and Vite; pzz's Astro support is the Vite plugin in
   `astro.config.*` because Astro runs on Vite.
-- `pzz-wish` remains the vendored official Wish skill; the official site also
-  publishes `llms.txt`, but the skill is the stronger source.
+- `pzz-wish` remains the vendored official Wish skill (ADR 0002); the official
+  site also publishes `llms.txt`, but the skill is the stronger source.
 - `pzz-init` and `pzz-logo` remain pzz's own documentation-derived skills.
 - Any future skill addition follows the same order: official skill, then
   `llms.txt`/docs, then manual from official docs, recording the source,

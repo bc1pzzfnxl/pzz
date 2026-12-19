@@ -22,12 +22,12 @@ binary is installed.
 - `bin/pzz.cjs`: npm bin entrypoint; re-executes Bun with `scripts/cli.ts`.
 - `scripts/cli.ts`: CLI entrypoint; routes `setup`, `init` and `logo`.
 - `scripts/setup.ts`: adds the pzz dependency, scripts, `pzz-*` skills and Wish kit to a project.
-- `scripts/init.ts`: per-repo init (portless, lat, env.style, Tear dependency, Wish, Deepsec scaffold, logos).
+- `scripts/init.ts`: per-repo init (portless, lat, env.style, `@anomaly/tear@0.4.0`, Wish, Deepsec scaffold, logos).
 - `scripts/logo.ts`: the `pzz logo` command.
 - `scripts/lib/setup-plan.ts`: dependency, scripts, skills and Wish kit plan.
 - `scripts/lib/init-plan.ts`: framework detection and init plan.
 - `scripts/lib/wish.ts`: vendored Wish kit detection, writes, legacy skill cleanup and hook install.
-- `scripts/lib/deepsec.ts`: deepsec scaffold detection and `deepsec init --scaffold-only` runner.
+- `scripts/lib/deepsec.ts`: deepsec scaffold detection and pinned `deepsec@2.3.16 init --scaffold-only` runner.
 - `scripts/lib/env-style.ts`: magicast patches for Next/Vite/Astro configs.
 - `scripts/lib/lat-plugin.ts`: source of the OpenCode 2 plugin that exposes lat.md tools.
 - `scripts/lib/logo/`: palette, font, label, layout and SVG rendering.
@@ -62,8 +62,10 @@ binary is installed.
 - The default badge logo is fixed geometry in `scripts/lib/logo/layout.ts` (`layoutBadge`): cobalt tile by default (recolorable per project with `--palette`, geometry unchanged), double-Z mark at scale 0.72, full `PZZ` / `PZZ-<project>` name in OpenMono Bold below (one line, or two when the name is long), the whole block centred in the tile. The shipped OpenMono Bold file is subsetted to A-Z, 0-9, hyphen and space. Do not retune these constants casually.
 - Every pzz-owned skill lives under `skills/pzz-*` and installs to `.agents/skills/pzz-*` only. Never ship an unprefixed pzz skill, and never touch `.claude`, `.cursor`, `.windsurf` or `.github/prompts` mirrors. `lat-md`, when `lat init` generates it, is lat.md's own skill and stays untouched.
 - Source toolbox skills in this order: an official upstream skill (vendor it, keep its licence in `assets/<tool>/`, rename the frontmatter to `pzz-<tool>`, document deltas in ADR 0004/0005 and keep the body otherwise upstream), then an upstream `llms.txt`/docs reference, then a manual skill written from the official docs. Never invent flags or behavior; cite the source in the skill and update the relevant ADR when a tool or upstream version changes. `pzz-init` and `pzz-logo` are pzz's own documented commands.
-- Deepsec's skill is the vendored official root `SKILL.md` (ADR 0005). `pzz init` only runs `npx -y deepsec init --scaffold-only` (never dependency install, login, or paid `process`/`revalidate`). `.deepsec/` is deepsec's own pnpm/npm workspace and stays tracked; never add `.deepsec/` to the root `.gitignore`.
-- Tear's skill is the vendored official `skills/tear/SKILL.md` v0.4.0 (ADR 0006). `pzz init` adds `@anomaly/tear` as an exact devDependency when missing; it never writes tests or adds a test script automatically. The skill only writes pass-1 tests when asked and requires planted-bug proof. `.tear-failures/` is added to `.gitignore` only when a Tear test is added.
+- Deepsec's skill is the vendored official root `SKILL.md` (ADR 0005). `pzz init` only runs the pinned `npx -y deepsec@2.3.16 init --scaffold-only` (never dependency install, login, or paid `process`/`revalidate`). `.deepsec/` is deepsec's own pnpm/npm workspace and stays tracked; never add `.deepsec/` to the root `.gitignore`.
+- Tear's skill is the vendored official `skills/tear/SKILL.md` v0.4.0 (ADR 0006). `pzz init` adds `@anomaly/tear@0.4.0` as an exact devDependency when missing; it never writes tests or adds a test script automatically. The skill only writes pass-1 tests when asked and requires planted-bug proof. `.tear-failures/` is added to `.gitignore` only when a Tear test is added.
+- Dependency detection checks `package.json` only (`hasPortless`, `hasLat`, `hasEnvStyle`, `hasTear`); config files, scripts and data directories can exist without the package and must not suppress adding the dependency.
+- Generated `AGENTS.md` is scoped to enabled tools and the workspace (Wish/Deepsec omitted inside a parent Git repo); `pzz init --no-*` options must not produce guidance for disabled tools.
 - Wish is vendored at a pinned upstream commit (see ADR 0002 and `scripts/lib/wish.ts`). Keep the vendored files byte-identical except for the documented pzz deltas; `assets/wish` is excluded from Biome so formatting never rewrites them. Wish has no opt-out flag: both `pzz setup` and `pzz init` install or refresh it at the repo root (skipped inside a workspace subdirectory) and treat the vendored skill, scripts and workflow as pzz-owned. `AGENTS.md`, `.gitignore` and `.wish.json` only receive additive edits; an existing `viz` value is respected. The legacy `.agents/skills/wish` folder from pzz 0.9.0 is removed only when it still matches that pzz-owned copy.
 - Keep pzz-specific additions at the bottom of `AGENTS.md`; the guidance above stays aligned with `~/.config/opencode/AGENTS.md`.
 - Write every skill under `skills/` and every doc (`README.md`, `CONTRIBUTING.md`, `GLOSSARY.md`, `docs/`) in English, regardless of the conversation language.
@@ -88,8 +90,8 @@ Tests live in `tests/setup-plan.test.ts` and `tests/wish.test.ts`.
 stops otherwise. It never installs global tools, never writes `docs/agents/`,
 and never commits.
 
-`pzz:init` adds `@anomaly/tear` as an exact devDependency when missing (ADR
-0006); no Tear test files or scripts are generated.
+`pzz:init` adds `@anomaly/tear@0.4.0` as an exact devDependency when missing
+(ADR 0006); no Tear test files or scripts are generated.
 
 At the repo root, `pzz:init` also installs the Wish kit with no Wish flag,
 including `.agents/skills/pzz-wish/SKILL.md`, `scripts/wish-lock-check.sh`, `scripts/install-wish-lock-hooks.sh`,
@@ -104,11 +106,17 @@ repo). The ADR (`docs/adr/0002-wish-skill.md`) records the pinned upstream
 commit, the pzz deltas and the update procedure; ADR 0003 records the `pzz-*`
 skill naming and setup/update installation.
 
-`pzz:init` also scaffolds `.deepsec/` with `npx -y deepsec init --scaffold-only`
-when `.deepsec/deepsec.config.ts` is missing; it skips Deepsec in a workspace
-subdirectory and warns without failing if `npx` is unavailable or the scaffold
-fails. It never installs `.deepsec` dependencies, logs in or runs paid AI
-scans. ADR 0005 records the vendored skill source and this boundary.
+`pzz:init` also scaffolds `.deepsec/` with the pinned
+`npx -y deepsec@2.3.16 init --scaffold-only` when `.deepsec/deepsec.config.ts`
+is missing; it skips Deepsec in a workspace subdirectory and warns without
+failing if `npx` is unavailable or the scaffold fails. It never installs
+`.deepsec` dependencies, logs in or runs paid AI scans. ADR 0005 records the
+vendored skill source and this boundary.
+
+`bun run pzz:update` refreshes the pzz dependency, skills and Wish kit but does
+not run `pzz:init`; the init skill and README tell developers to run
+`bun run pzz:init` afterward so new dependencies/scaffolds (Tear, Deepsec) are
+applied.
 
 ## Logos
 

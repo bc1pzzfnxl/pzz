@@ -34,9 +34,11 @@ Sources checked:
   and the "In pzz projects" section (Bun dependency/launcher notes, pass rules,
   `.tear-failures/` ignore guidance). The rest of the skill stays upstream.
 - `pzz setup` installs `pzz-tear` like the other pzz skills (eight total).
-- `pzz init` adds `@anomaly/tear` as an exact devDependency when missing
+- `pzz init` adds `@anomaly/tear@0.4.0` as an exact devDependency when missing
   (`add-dependencies` via `bun add -d -E`); no Tear test files, scripts or
-  `.gitignore` entries are generated automatically.
+  `.gitignore` entries are generated automatically. The pzz section also says
+  how to install the pinned dependency manually (`bun add -d -E
+  @anomaly/tear@0.4.0`) or via `pzz:init` if a project only ran setup/update.
 - The skill only writes a test when asked or when the risk clearly calls for
   it, follows pass 1 with a planted-bug proof and replay, then stops and
   reports before growing the test. No long `--runs`/`--schedule` campaigns or

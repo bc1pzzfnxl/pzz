@@ -16,9 +16,9 @@ The examples below are TypeScript. For Rust, Swift and Kotlin (including iOS and
 
 ## In pzz projects
 
-`pzz init` adds `@anomaly/tear` as an exact devDependency when missing. `pzz setup` installs this skill as `.agents/skills/pzz-tear/SKILL.md`.
+`pzz init` adds `@anomaly/tear@0.4.0` as an exact devDependency when missing. `pzz setup` installs this skill as `.agents/skills/pzz-tear/SKILL.md`.
 
-- pzz projects use Bun: property tests run in `bun test` via `@anomaly/tear/pbt/bun`, and `tear test` requires Bun on `PATH` (available in pzz projects). The npm `tear` launcher is a Node.js script and needs Node 18+; on a Bun-only machine run `bunx --bun tear ...` (or install the standalone CLI).
+- pzz projects use Bun: if `@anomaly/tear` is missing (a project that only ran `pzz:update` or `pzz setup`), run `bun add -d -E @anomaly/tear@0.4.0` or `bun run pzz:init --yes` before writing tests. Property tests run in `bun test` via `@anomaly/tear/pbt/bun`, and `tear test` requires Bun on `PATH` (available in pzz projects). The npm `tear` launcher is a Node.js script and needs Node 18+; on a Bun-only machine run `bunx --bun tear ...` (or install the standalone CLI).
 - Follow the pass rules above: only add a test when asked or when the risk clearly calls for it; start with pass 1, plant a bug to prove the test fails, replay, then stop and report before going deeper. Do not start long `--runs`/`--schedule` campaigns or add extra test frameworks without asking.
 - Put property tests in the project's existing test setup. Model tests are `*.tear.ts` beside the app's tests; add a script such as `"test:tear": "bunx --bun tear test test/queue.tear.ts --runs 200"` only when the test is kept.
 - Add `.tear-failures/` to `.gitignore` when you add Tear tests (failures save replay cases there).

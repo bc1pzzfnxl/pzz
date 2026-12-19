@@ -43,7 +43,9 @@ package keeps installs offline and reproducible.
 - The vendored files stay byte-identical to upstream, except these pzz deltas
   recorded here:
   - `skills/pzz-wish/SKILL.md` (moved from upstream `skills/wish/SKILL.md`):
-    the frontmatter name `wish` becomes `pzz-wish`; skill paths
+    the frontmatter name `wish` becomes `pzz-wish`; the description also
+    triggers on measurable performance, reliability, deletion or quality goals
+    (not only `/wish`, `$wish`, `wish:`); skill paths
     `.agents/skills/wish/SKILL.md` become `.agents/skills/pzz-wish/SKILL.md`;
     `node scripts/wish-viz.mjs` becomes `bun scripts/wish-viz.mjs` (two
     occurrences); and the missing-viz hint

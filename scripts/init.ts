@@ -158,7 +158,7 @@ function actionLabel(action: InitAction): string {
     case "install-wish-hook":
       return "install the Wish lock git hook (commit-msg)";
     case "scaffold-deepsec":
-      return "scaffold .deepsec with deepsec init --scaffold-only";
+      return "scaffold .deepsec with deepsec@2.3.16 init --scaffold-only";
     case "logo":
       return "generate logo files in public/";
   }
@@ -263,14 +263,17 @@ function addScript(dir: string, name: string, command: string): void {
   writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`, "utf8");
 }
 
-function writeAgents(dir: string): void {
+function writeAgents(
+  dir: string,
+  tools: Parameters<typeof renderAgentsFile>[0],
+): void {
   if (
     existsSync(join(dir, "AGENTS.md")) ||
     existsSync(join(dir, "CLAUDE.md"))
   ) {
     return;
   }
-  writeFileSync(join(dir, "AGENTS.md"), renderAgentsFile(), "utf8");
+  writeFileSync(join(dir, "AGENTS.md"), renderAgentsFile(tools), "utf8");
 }
 
 async function applyPlan(
@@ -343,7 +346,7 @@ async function applyPlan(
         break;
       }
       case "write-agents":
-        writeAgents(dir);
+        writeAgents(dir, action.tools);
         break;
       case "remove-legacy-wish-skill":
         removeLegacyWishSkill(dir);
