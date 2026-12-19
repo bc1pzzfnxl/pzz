@@ -87,13 +87,51 @@ describe("vendored Wish kit", () => {
     expect(snippet).not.toContain(".claude/skills/wish");
   });
 
+  test("keeps upstream licences and source notices for vendored toolbox skills", () => {
+    for (const file of [
+      "assets/portless/LICENSE",
+      "assets/lat/LICENSE",
+      "assets/wish/LICENSE",
+    ]) {
+      expect(existsSync(join(PACKAGE_ROOT, file))).toBe(true);
+    }
+    const portless = readFileSync(
+      join(PACKAGE_ROOT, "skills", "pzz-portless", "SKILL.md"),
+      "utf8",
+    );
+    expect(portless).toContain("name: pzz-portless");
+    expect(portless).toContain("vercel-labs/portless` v0.19.0");
+    expect(portless).toContain("Apache-2.0");
+    expect(portless).toContain("## In pzz projects");
+    const lat = readFileSync(
+      join(PACKAGE_ROOT, "skills", "pzz-lat", "SKILL.md"),
+      "utf8",
+    );
+    expect(lat).toContain("name: pzz-lat");
+    expect(lat).toContain("vercel-labs/lat.md` v0.13.14");
+    expect(lat).toContain("## In pzz projects");
+    const envStyle = readFileSync(
+      join(PACKAGE_ROOT, "skills", "pzz-env-style", "SKILL.md"),
+      "utf8",
+    );
+    expect(envStyle).toContain("name: pzz-env-style");
+    expect(envStyle).toContain("QuadDepo/env.style");
+  });
+
   test("prefixes every pzz skill and ships a pzz-lat skill", () => {
     const skillsDir = join(PACKAGE_ROOT, "skills");
     const sources = readdirSync(skillsDir, { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
       .map((entry) => entry.name)
       .sort();
-    expect(sources).toEqual(["pzz-init", "pzz-lat", "pzz-logo", "pzz-wish"]);
+    expect(sources).toEqual([
+      "pzz-env-style",
+      "pzz-init",
+      "pzz-lat",
+      "pzz-logo",
+      "pzz-portless",
+      "pzz-wish",
+    ]);
     for (const skill of sources) {
       const source = readFileSync(join(skillsDir, skill, "SKILL.md"), "utf8");
       expect(source).toContain(`name: ${skill}\n`);

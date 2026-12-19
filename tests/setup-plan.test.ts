@@ -145,7 +145,14 @@ describe("setup plan", () => {
   });
 
   test("installs the pzz-prefixed skills", () => {
-    expect(SKILLS).toEqual(["pzz-init", "pzz-lat", "pzz-logo", "pzz-wish"]);
+    expect(SKILLS).toEqual([
+      "pzz-env-style",
+      "pzz-init",
+      "pzz-lat",
+      "pzz-logo",
+      "pzz-portless",
+      "pzz-wish",
+    ]);
   });
 
   test("refreshes the Wish kit and removes the legacy wish skill", () => {
