@@ -1,6 +1,6 @@
 {
   "name": "@bc1pzzfnxl/pzz",
-  "version": "0.16.0",
+  "version": "0.18.0",
   "description": "One-command toolbox for Bun projects: portless, lat.md, env.style, Tear, Wish, deepsec, skills and managed AGENTS.md.",
   "type": "module",
   "license": "MIT",
