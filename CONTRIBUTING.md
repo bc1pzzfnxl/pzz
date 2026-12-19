@@ -7,25 +7,22 @@ How to work on `pzz`. The agent guidance in `AGENTS.md` applies too.
 - Install: `bun install`
 - Init a project locally: `bun scripts/cli.ts init <dir> --dry-run`
 - Update a project locally: `bun scripts/cli.ts update <dir> --dry-run`
-- Generate a logo locally: `bun scripts/cli.ts logo "pzz cms" --out ~/pzz-logos`
 - Lint: `bun run lint` (auto-fix: `bun run lint:fix`)
 - Typecheck: `bun run typecheck`
 - Tests: `bun test`
 - Network e2e (after publishing): `PZZ_E2E=1 bun test tests/e2e.test.ts`
 - Publish: `bun publish` (runs `prepublishOnly`)
 
-A target project uses `bun run pzz:init`, `bun run pzz:logo` and
-`bun run pzz:update`. `@bc1pzzfnxl/pzz` is a normal npm devDependency; no global
-binary is installed. `pzz setup` is kept only as a deprecated alias for
-`pzz init`.
+A target project uses `bun run pzz:init` and `bun run pzz:update`.
+`@bc1pzzfnxl/pzz` is a normal npm devDependency; no global binary is installed.
+`pzz setup` is kept only as a deprecated alias for `pzz init`.
 
 ## Layout
 
 - `bin/pzz.cjs`: npm bin entrypoint; re-executes Bun with `scripts/cli.ts`.
-- `scripts/cli.ts`: CLI entrypoint; routes `init`, `setup` (deprecated alias), `update`, `logo`, `help` and `--version`.
-- `scripts/init.ts`: single-command executor (bootstrap pzz, scripts, skills, dependencies, config patch, lat, Wish kit, Deepsec scaffold, logos, AGENTS notice).
+- `scripts/cli.ts`: CLI entrypoint; routes `init`, `setup` (deprecated alias), `update`, `help` and `--version`.
+- `scripts/init.ts`: single-command executor (bootstrap pzz, scripts, skills, dependencies, config patch, lat, Wish kit, Deepsec scaffold, AGENTS notice).
 - `scripts/update.ts`: `pzz update`: `bun add -d @bc1pzzfnxl/pzz@latest`, reconcile scripts, then run the project's `pzz:init`.
-- `scripts/logo.ts`: the `pzz logo` command.
 - `scripts/lib/init-plan.ts`: unified framework/target detection and init plan.
 - `scripts/lib/scripts.ts`: `pzz:*` script defaults, legacy update migration and custom-script preservation.
 - `scripts/lib/skills.ts`: recursive skill installation, freshness checks and workspace skill selection.
@@ -35,12 +32,10 @@ binary is installed. `pzz setup` is kept only as a deprecated alias for
 - `scripts/lib/deepsec.ts`: deepsec scaffold detection and pinned `deepsec@2.3.16 init --scaffold-only` runner.
 - `scripts/lib/env-style.ts`: magicast patches and AST detection for Next/Vite/Astro configs.
 - `scripts/lib/lat-plugin.ts`: source of the OpenCode 2 plugin that exposes lat.md tools.
-- `scripts/lib/logo/`: palette, font, label, layout and SVG rendering.
 - `skills/pzz-deepsec/SKILL.md`: official deepsec skill (commit `631c499`, npm `2.3.16`), extended with pzz scaffold notes.
 - `skills/pzz-env-style/SKILL.md`: manual env.style skill from the official README (no upstream skill or `llms.txt`).
 - `skills/pzz-init/SKILL.md`: agent workflow for the one-command init/update flow.
 - `skills/pzz-lat/SKILL.md`: official lat.md skill template (v0.13.14), extended with pzz integration notes.
-- `skills/pzz-logo/SKILL.md`: agent workflow for generating logos.
 - `skills/pzz-portless/SKILL.md`, `skills/pzz-portless/references/portless.md`: short pzz portless guide plus full upstream reference.
 - `skills/pzz-tear/SKILL.md`: official Tear skill (v0.4.0), extended with pzz Bun/dependency notes.
 - `skills/pzz-wish/SKILL.md`: vendored Wish skill, pinned to upstream v0.2.0 with deltas recorded in ADR 0002.
@@ -49,9 +44,7 @@ binary is installed. `pzz setup` is kept only as a deprecated alias for
 - `assets/tear/LICENSE`: MIT licence for the vendored Tear skill.
 - `assets/portless/LICENSE`: Apache-2.0 licence for the vendored portless skill.
 - `assets/lat/LICENSE`: MIT licence for the vendored lat.md skill template.
-- `assets/fonts/`: Allo and Geist Pixel static OTFs plus the OpenMono Bold subset, with OFL licences.
-- `assets/logos/`: generated reference logos.
-- `tests/`: unit tests (`init-plan`, `cli`, `scripts`, `skills`, `agents-notice`, `env-style`, `lat-plugin`, `logo`, `wish`) and the optional network e2e.
+- `tests/`: unit tests (`init-plan`, `cli`, `scripts`, `skills`, `agents-notice`, `env-style`, `lat-plugin`, `wish`) and the optional network e2e.
 - `docs/agents/`: per-repo config for the Matt Pocock engineering skills.
 - `docs/adr/`: architecture decisions.
 - `AGENTS.md`: global guidance, plus pzz-specific rules at the bottom.
@@ -61,16 +54,16 @@ binary is installed. `pzz setup` is kept only as a deprecated alias for
 - Runtime is **bun only**. No Node, no npm. Every script starts with `#!/usr/bin/env bun`.
 - TypeScript `strict` with `noUncheckedIndexedAccess`.
 - `pzz init` is the single setup command: it requires an existing `package.json`, bootstraps pzz/scripts/skills, applies the whole toolbox, writes/refreshes the managed AGENTS notice, never scaffolds an app and never commits. `pzz setup` is only a deprecated alias; `pzz update` updates pzz and re-runs the project's `pzz:init`.
-- `pzz:init` is always non-interactive; `--yes` and `--logo` are accepted no-ops. `lat init` runs with defaults, and `bun run lat:init` remains the explicit interactive follow-up.
+- `pzz:init` is always non-interactive; `--yes` is accepted as a no-op. `lat init` runs with defaults, and `bun run lat:init` remains the explicit interactive follow-up.
 - It delegates `docs/agents/` to `setup-matt-pocock-skills`.
 - env.style is patched through magicast for Next/Vite/Astro. Astro is Vite-based: inject `envStyle()` into `vite.plugins` in `astro.config.*`. Configuration detection parses the AST (comments do not count). When the config is ambiguous or unsupported, print the snippet instead of writing. On an unknown framework the dependency is still added with a warning (ADR 0007).
 - Scripts are reconciled, never blindly overwritten: missing defaults are added, known defaults/legacy update defaults are migrated, and custom `pzz:*` scripts are preserved and reported. The project's `pzz:init` script is the persistent source of truth for opt-outs.
 - Every skill ships as a directory. Installation is recursive and freshness compares every file; `pzz-portless` keeps a short SKILL.md and the full upstream doc under `references/`. In a workspace subdirectory only local-tool skills are installed; `pzz-wish` and `pzz-deepsec` are repo-level and unmodified stale copies are removed.
 - The OpenCode plugin targets the V2 API only: `@opencode/plugin` and `Plugin.define`. OpenCode 2 rejects the V1 `@opencode-ai/plugin` package at load time, so never write that import. Keep the plugin free of absolute paths: resolve `bun` and the lat.md CLI at load time (including hoisted workspace `node_modules`), and never use synchronous child processes in the idle handler.
-- The default badge logo is fixed geometry in `scripts/lib/logo/layout.ts` (`layoutBadge`): cobalt tile by default (recolorable per project with `--palette`, geometry unchanged), double-Z mark at scale 0.72, full `PZZ` / `PZZ-<project>` name in OpenMono Bold below (one line, or two when the name is long), the whole block centred in the tile. The shipped OpenMono Bold file is subsetted to A-Z, 0-9, hyphen and space. Do not retune these constants casually.
+- Logo generation was removed in 0.16.0; do not add image generation, fonts or logo assets back. `pzz init` migrates old pzz-owned `pzz:logo` scripts and `pzz-logo` skills out of existing projects without touching user files under `public/`.
 - Every pzz-owned skill lives under `skills/pzz-*` and installs to `.agents/skills/pzz-*` only. Never ship an unprefixed pzz skill, and never touch `.claude`, `.cursor`, `.windsurf` or `.github/prompts` mirrors. `lat-md`, when `lat init` generates it, is lat.md's own skill and stays untouched.
-- Source toolbox skills in this order: an official upstream skill (vendor it, keep its licence in `assets/<tool>/`, rename the frontmatter to `pzz-<tool>`, document deltas in ADR 0004/0005 and keep the body otherwise upstream), then an upstream `llms.txt`/docs reference, then a manual skill written from the official docs. Never invent flags or behavior; cite the source in the skill and update the relevant ADR when a tool or upstream version changes. `pzz-init` and `pzz-logo` are pzz's own documented commands.
-- Skill descriptions are routing surfaces: keep triggers concrete and add a "not for" when another skill owns the task (portless vs init, env.style vs logo, lat only with `lat.md/`). Keep SKILL.md bodies lean; move long upstream reference material to `references/` in the same skill directory.
+- Source toolbox skills in this order: an official upstream skill (vendor it, keep its licence in `assets/<tool>/`, rename the frontmatter to `pzz-<tool>`, document deltas in ADR 0004/0005 and keep the body otherwise upstream), then an upstream `llms.txt`/docs reference, then a manual skill written from the official docs. Never invent flags or behavior; cite the source in the skill and update the relevant ADR when a tool or upstream version changes. `pzz-init` is pzz's own documented command.
+- Skill descriptions are routing surfaces: keep triggers concrete and add a "not for" when another skill owns the task (portless vs init, env.style vs generic asset generation, lat only with `lat.md/`). Keep SKILL.md bodies lean; move long upstream reference material to `references/` in the same skill directory.
 - Deepsec's skill is the vendored official root `SKILL.md` (ADR 0005). `pzz init` only runs the pinned `npx -y deepsec@2.3.16 init --scaffold-only` (never dependency install, login, or paid `process`/`revalidate`). `.deepsec/` is deepsec's own pnpm/npm workspace and stays tracked; never add `.deepsec/` to the root `.gitignore`.
 - Tear's skill is the vendored official `skills/tear/SKILL.md` v0.4.0 (ADR 0006). `pzz init` adds `@anomaly/tear@0.4.0` as an exact devDependency when missing; it never writes tests or adds a test script automatically. The skill only writes pass-1 tests when asked and requires planted-bug proof. `.tear-failures/` is added to `.gitignore` only when a Tear test is added.
 - Dependency detection checks `package.json` only (`hasPortless`, `hasLat`, `hasEnvStyle`, `hasTear`); config files, scripts and data directories can exist without the package and must not suppress adding the dependency.
@@ -87,7 +80,7 @@ binary is installed. `pzz setup` is kept only as a deprecated alias for
 bootstraps `@bc1pzzfnxl/pzz@^<version>` and the `pzz:*` scripts when missing,
 adds missing pinned dependencies, installs the workspace-appropriate skills,
 wires lat/portless/env.style, installs the Wish kit and Deepsec scaffold at the
-root, generates missing logos (unless `--no-logo`) and writes the managed AGENTS
+root, removes former pzz-owned logo scripts/skills, and writes the managed AGENTS
 notice last (after `lat init`, so a file created during the run still gets the
 notice). It never installs global tools, never writes `docs/agents/`, and never
 commits.
@@ -120,12 +113,8 @@ notice are recorded in ADR 0008 and ADR 0009.
 
 ## Logos
 
-`pzz logo` renders `512 × 512` SVGs with text converted to paths. The fonts are
-static OTFs from Allo and Geist Pixel plus the OpenMono Bold subset (SIL OFL
-1.1); keep their licence files in `assets/fonts/`. The generator checks WCAG
-contrast for every palette and never overwrites a file unless `--force` is
-passed. `pzz init` writes `favicon.svg` and `logo.svg` into `public/` when they
-do not exist (use `--no-logo` to skip).
+Logo generation was removed from pzz in 0.16.0 together with its fonts,
+palettes, assets and `pzz-logo` skill. Do not reintroduce it.
 
 ## Publishing
 
@@ -140,8 +129,8 @@ After publishing, run the optional network e2e:
 `PZZ_E2E=1 bun test tests/e2e.test.ts`.
 
 `files` controls what ships: `bin`, `scripts`, `assets`, `skills`, `README.md`
-and `LICENSE`. `magicast` and `text-to-svg` are runtime dependencies, so target
-projects do not declare them. Never commit an npm token.
+and `LICENSE`. `magicast` is the only runtime dependency, so target projects do
+not declare it. Never commit an npm token.
 
 ## Agent skills
 

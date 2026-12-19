@@ -24,9 +24,9 @@ but found concrete robustness and agent-experience issues:
   worktrees), and a foreign `commit-msg` hook was retried on every run.
 - env.style config detection used a substring search, so comments counted as
   configured.
-- `pzz logo` printed a raw stack for write errors and reported
-  `unknown style "undefined"` when `--style` had no value; `pzz` had no
-  `--version`.
+- Logo generation (and its `pzz-logo` skill) was removed in 0.16.0; the
+  associated CLI/asset hygiene issue disappeared with it. `--version`/`-v`/
+  `version` and the pzz repository root guard on mutating commands remain.
 
 ## Decision
 
@@ -35,16 +35,16 @@ but found concrete robustness and agent-experience issues:
   references), without the global-install recommendation; the full upstream
   reference is vendored in `references/portless.md`. `scripts/lib/skills.ts`
   walks the whole skill directory for freshness and copy.
-- **Workspace-scoped skills.** Root installs all eight. A workspace
+- **Workspace-scoped skills.** Root installs all seven. A workspace
   subdirectory omits repo-level skills (`pzz-wish`, `pzz-deepsec`). Unmodified
   copies left by 0.14 are removed; modified copies stay with a warning.
 - **Trigger boundaries.** `pzz-init` owns add/install/bootstrap/update pzz and
   whole-toolbox setup; `pzz-portless` owns portless specifics; `pzz-env-style`
-  owns tinted favicons/env.style; `pzz-logo` owns badge/logo/favicon generation
-  and excludes tinted favicons; `pzz-lat` only triggers with `lat.md/` or when
-  authoring it; `pzz-deepsec` owns deepsec/security scans; `pzz-wish` owns
-  locked-goal workflows; `pzz-tear` owns property/model tests. Descriptions and
-  deltas are recorded in ADRs 0002, 0004, 0005 and 0006.
+  owns tinted favicons/env.style and excludes generic brand assets; `pzz-lat`
+  only triggers with `lat.md/` or when authoring it; `pzz-deepsec` owns
+  deepsec/security scans; `pzz-wish` owns locked-goal workflows; `pzz-tear` owns
+  property/model tests. Descriptions and deltas are recorded in ADRs 0002,
+  0004, 0005 and 0006. `pzz-logo` was removed in 0.16.0.
 - **Cross-platform scratch.** Wish probes use `<tmp>/wish-<slug>/` based on
   `$TMPDIR`/`%TEMP%`/`os.tmpdir()` instead of `/tmp`, outside the repo.
 - **lat plugin.** Resolve `lat.md` with `Bun.resolveSync` plus an ancestor
@@ -58,9 +58,9 @@ but found concrete robustness and agent-experience issues:
 - **env.style detection.** Parse the config AST (`magicast`) to find actual
   `withEnvStyles`/`envStyle` calls; comments do not count. The "env.style
   added" wording is only used when the dependency was actually missing.
-- **Logo/CLI hygiene.** Validate missing `--style` values, prefix generation
-  errors with `pzz logo:`, support `--version`/`-v`/`version`, and guard the
-  pzz repository root in mutating commands.
+- **CLI hygiene.** Validate missing flag values, prefix errors with the command
+  name, support `--version`/`-v`/`version`, and guard the pzz repository root in
+  mutating commands. (The logo command and its flags were removed in 0.16.0.)
 
 ## Consequences
 
@@ -74,5 +74,6 @@ but found concrete robustness and agent-experience issues:
   instead of noise on every update; AST detection avoids false "configured"
   states.
 - Tests: `tests/skills.test.ts`, `tests/agents-notice.test.ts`,
-  `tests/lat-plugin.test.ts`, `tests/wish.test.ts`, `tests/logo.test.ts` and
-  `tests/init-plan.test.ts` cover these changes.
+  `tests/lat-plugin.test.ts`, `tests/wish.test.ts` and
+  `tests/init-plan.test.ts` cover these changes; the logo test was removed in
+  0.16.0 with the feature.

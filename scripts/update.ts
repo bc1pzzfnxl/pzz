@@ -106,6 +106,15 @@ export async function runUpdate(argv: string[]): Promise<void> {
     };
     const scriptPlan = planScripts(pkg.scripts);
     applyScriptActions(dir, scriptPlan.actions);
+    for (const action of scriptPlan.actions) {
+      if (action.type === "remove-script") {
+        console.log(
+          `  removed scripts.${action.name} (was "${action.previous}")`,
+        );
+      } else if (action.previous) {
+        console.log(`  updated scripts.${action.name}`);
+      }
+    }
     for (const name of scriptPlan.custom) {
       console.log(
         `  note: kept custom script ${name}: ${pkg.scripts?.[name] ?? "(empty)"}`,

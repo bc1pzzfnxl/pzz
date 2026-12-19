@@ -1,6 +1,6 @@
 ---
 name: pzz-env-style
-description: Use when working in a pzz project with env.style: configuring environment-tinted favicons, patching Next.js, Vite or Astro configs, changing env.style options, or debugging why a favicon is not tinted. Triggers on "env.style", "envStyle", "withEnvStyles", "tinted favicon". Not for generating a new project logo (use pzz-logo).
+description: Use when working in a pzz project with env.style: configuring environment-tinted favicons, patching Next.js, Vite or Astro configs, changing env.style options, or debugging why a favicon is not tinted. Triggers on "env.style", "envStyle", "withEnvStyles", "tinted favicon". Not for creating brand assets or generic site icons.
 ---
 
 # pzz-env-style

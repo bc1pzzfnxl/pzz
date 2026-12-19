@@ -53,7 +53,7 @@ describe("pzz cli", () => {
     expect(out).toContain("init [dir]");
     expect(out).toContain("update [dir]");
     expect(out).toContain("setup [dir]");
-    expect(out).toContain("logo [name]");
+    expect(out).not.toContain("logo");
     expect(out).toContain("--version");
   });
 
@@ -90,7 +90,7 @@ describe("pzz cli", () => {
     expect(out).toContain("bun run dev:portless");
     expect(out).toContain("install .agents/skills/");
     expect(out).toContain("scaffold .deepsec with deepsec@2.3.16");
-    expect(out).toContain("generate logo files in public/");
+    expect(out).not.toContain("logo");
     expect(out).toContain("update the managed pzz notice");
     expect(out).toContain("dry run: no files changed.");
     expect(existsSync(join(dir, "AGENTS.md"))).toBe(false);
@@ -130,11 +130,22 @@ describe("pzz cli", () => {
     expect(readFileSync(join(dir, "package.json"), "utf8")).toBe(before);
   });
 
-  test("logo reports a missing --style value cleanly", () => {
-    const result = cli(["logo", "demo", "--style"]);
+  test("removed logo command is rejected", () => {
+    const result = cli(["logo", "demo"]);
     expect(result.exitCode).toBe(1);
-    expect(result.stderr.toString()).toContain(
-      "pzz logo: --style requires badge, soft, pixel or both",
+    expect(result.stderr.toString()).toContain('unknown command "logo"');
+  });
+
+  test("removed logo flags are rejected by init", () => {
+    const dir = temp();
+    writeFileSync(
+      join(dir, "package.json"),
+      JSON.stringify({ name: "demo", private: true }, null, 2),
     );
+    for (const flag of ["--logo", "--no-logo"]) {
+      const result = cli(["init", dir, flag, "--dry-run"]);
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr.toString()).toContain(`unknown option ${flag}`);
+    }
   });
 });

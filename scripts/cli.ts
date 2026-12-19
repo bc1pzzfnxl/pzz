@@ -8,7 +8,6 @@ Commands:
   init [dir]   Initialize the per-repo pzz toolbox (single setup command)
   update [dir] Update pzz and re-run the project's pzz:init script
   setup [dir]  Deprecated alias for init
-  logo [name]  Generate a square project logo (badge by default)
   help         Show this help
 
 Options:
@@ -25,9 +24,6 @@ if (command === "setup") {
 } else if (command === "update") {
   const { runUpdate } = await import("./update.ts");
   await runUpdate(args);
-} else if (command === "logo") {
-  const { runLogo } = await import("./logo.ts");
-  await runLogo(args);
 } else if (command === "help" || command === "--help" || command === "-h") {
   console.log(usage);
 } else if (

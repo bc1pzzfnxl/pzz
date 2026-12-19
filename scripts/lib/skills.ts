@@ -14,7 +14,6 @@ export const SKILLS = [
   "pzz-env-style",
   "pzz-init",
   "pzz-lat",
-  "pzz-logo",
   "pzz-portless",
   "pzz-tear",
   "pzz-wish",
@@ -27,6 +26,31 @@ export const REPO_LEVEL_SKILLS: readonly SkillName[] = [
   "pzz-deepsec",
   "pzz-wish",
 ];
+
+/**
+ * The pzz-logo skill was removed in 0.16.0. Detect the former pzz-owned copy
+ * so init can delete it without touching a user-authored skill.
+ */
+export function hasLegacyLogoSkill(dir: string): boolean {
+  const file = join(skillTargetDir(dir, "pzz-logo"), "SKILL.md");
+  if (!existsSync(file)) return false;
+  try {
+    const content = readFileSync(file, "utf8");
+    return (
+      content.startsWith("---\nname: pzz-logo\n") &&
+      (content.includes("pzz:logo") || content.includes("pzz logo"))
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function removeLegacyLogoSkill(dir: string): boolean {
+  if (!hasLegacyLogoSkill(dir)) return false;
+  removeSkill(dir, "pzz-logo");
+  console.log("  removed .agents/skills/pzz-logo (logo generation removed)");
+  return true;
+}
 
 export const SKILLS_DIR = resolve(import.meta.dir, "../../skills");
 

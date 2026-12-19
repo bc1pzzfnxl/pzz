@@ -5,8 +5,8 @@
 
 ## Context
 
-pzz initializes a per-project toolbox: portless, lat.md, env.style, Wish and
-pzz logos. `pzz init` installs one `pzz-*` skill per toolbox concern in
+pzz initializes a per-project toolbox: portless, lat.md, env.style, Tear,
+Wish and deepsec. `pzz init` installs one `pzz-*` skill per toolbox concern in
 `.agents/skills/`. A skill must come from an authoritative source: the official
 upstream skill (vendored), an official `llms.txt`/docs reference, or, only when
 neither exists, a skill written manually from the official documentation.
@@ -20,7 +20,7 @@ the pzz integration code:
 | lat.md | v0.13.14 `af04d0afaf6c5573df460044ce12eb8936c0b2af` | `templates/skill/SKILL.md` (MIT, generated as `lat-md` by `lat init`) | none (404) | Replace the hand-written `pzz-lat` with the official template, add pzz section, keep `assets/lat/LICENSE`; `lat-md` stays lat.md-owned. |
 | env.style | v1.0.1 `6eec0bdc8fa293cac50fcfd1e4e46c64dbda5235` | none in repo | none (404) | Write `pzz-env-style` manually from the official README and cite it; no upstream code vendored. |
 | Wish | v0.2.0 `36554dda86ea5e5c6ee8ea32b17491dfec805b32` | `skills/wish/SKILL.md` (MIT) | `https://wish.primitive8.cc/llms.txt` (200) | Already vendored as `pzz-wish` (ADR 0002); keep it. |
-| pzz init / logo | this repository | pzz's own commands | n/a | Keep `pzz-init` and `pzz-logo`; verify against CLI help and README. |
+| pzz init | this repository | pzz's own command | n/a | Keep `pzz-init`; verify against CLI help and README. |
 
 ## Decision
 
@@ -39,12 +39,14 @@ the pzz integration code:
   documents the options, detection order, `public/__envstyle/` self-ignored
   output and known limits, plus pzz's Next/Vite/Astro patches. Upstream only
   names Next.js and Vite; pzz's Astro support is the Vite plugin in
-  `astro.config.*` because Astro runs on Vite. Its description excludes logo
-  generation (owned by `pzz-logo`), and 0.15.0 changed config detection to the
+  `astro.config.*` because Astro runs on Vite. Its description excludes generic
+  brand asset generation (logo generation and `pzz-logo` were removed in
+  0.16.0), and 0.15.0 changed config detection to the
   config AST (comments no longer count) (ADR 0010).
 - `pzz-wish` remains the vendored official Wish skill (ADR 0002); the official
   site also publishes `llms.txt`, but the skill is the stronger source.
-- `pzz-init` and `pzz-logo` remain pzz's own documentation-derived skills.
+- `pzz-init` remains pzz's own documentation-derived skill; `pzz-logo` was
+  removed with logo generation in 0.16.0.
 - Any future skill addition follows the same order: official skill, then
   `llms.txt`/docs, then manual from official docs, recording the source,
   version/commit and delta here. Include the upstream licence under
@@ -53,9 +55,10 @@ the pzz integration code:
 ## Consequences
 
 - `pzz init` installs the audited skills (`pzz-env-style`, `pzz-init`,
-  `pzz-lat`, `pzz-logo`, `pzz-portless`, `pzz-wish`); ADR 0005 adds
-  `pzz-deepsec` and ADR 0006 adds `pzz-tear` (eight total at the repo root;
-  repo-level skills are omitted in workspace subdirectories).
+  `pzz-lat`, `pzz-portless`, `pzz-wish`); ADR 0005 adds `pzz-deepsec` and
+  ADR 0006 adds `pzz-tear` (seven total at the repo root after `pzz-logo` was
+  removed in 0.16.0; repo-level skills are omitted in workspace
+  subdirectories).
 - Upstream ambiguity is explicit: env.style has no official skill or `llms.txt`
   so its skill is pzz-authored; lat.md has an official template but no
   `llms.txt`; portless and Wish have both and use their official skills.
@@ -67,4 +70,4 @@ the pzz integration code:
   plus two licence files.
 - Tests in `tests/wish.test.ts` assert every `skills/pzz-*` directory matches
   its dogfood copy under `.agents/skills/`; `tests/skills.test.ts` asserts the
-  eight-skill install list, recursive copies and the portless size budget.
+  seven-skill install list, recursive copies and the portless size budget.

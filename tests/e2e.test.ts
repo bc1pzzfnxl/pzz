@@ -48,7 +48,7 @@ describe("published e2e", () => {
         expect(existsSync(join(dir, ".deepsec", "deepsec.config.ts"))).toBe(
           true,
         );
-        expect(existsSync(join(dir, "public", "favicon.svg"))).toBe(true);
+        expect(existsSync(join(dir, "public", "favicon.svg"))).toBe(false);
         expect(
           existsSync(
             join(
@@ -66,7 +66,11 @@ describe("published e2e", () => {
         expect(agents).toContain("## Wish programming");
         const pkg = JSON.parse(
           readFileSync(join(dir, "package.json"), "utf8"),
-        ) as { devDependencies: Record<string, string> };
+        ) as {
+          devDependencies: Record<string, string>;
+          scripts: Record<string, string>;
+        };
+        expect(pkg.scripts["pzz:logo"]).toBeUndefined();
         expect(pkg.devDependencies.portless).toBe("0.19.0");
         expect(pkg.devDependencies["lat.md"]).toBe("0.13.14");
         expect(pkg.devDependencies["env.style"]).toBe("1.0.1");

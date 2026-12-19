@@ -18,7 +18,6 @@ export type NoticeTools = {
   tear: boolean;
   wish: boolean;
   deepsec: boolean;
-  logo: boolean;
 };
 
 type NoticeRow = {
@@ -58,13 +57,6 @@ export function renderToolboxNotice(
       task: "Property or model-based tests",
       skill: "`pzz-tear`",
       command: "`bun test`, `tear test`",
-    });
-  }
-  if (tools.logo) {
-    rows.push({
-      task: "Project logo / badge / favicon",
-      skill: "`pzz-logo`",
-      command: '`bun run pzz:logo "name"`',
     });
   }
   if (tools.wish) {

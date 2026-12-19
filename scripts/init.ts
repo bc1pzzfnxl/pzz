@@ -32,6 +32,7 @@ import {
 import { LAT_PLUGIN_PATH, renderLatPlugin } from "./lib/lat-plugin.ts";
 import {
   installSkills as installSkillFiles,
+  removeLegacyLogoSkill,
   removeSkill,
 } from "./lib/skills.ts";
 import {
@@ -68,7 +69,7 @@ const usage = `Usage: pzz init [dir] [options]
 
 Initialize the per-repo pzz tooling in an existing Bun project.
 This is the single pzz setup command: it adds pzz and its scripts, installs
-skills, dependencies, tools, logos and the managed AGENTS.md notice.
+skills, dependencies, tools and the managed AGENTS.md notice.
 
 Options:
   --dry-run            Show what would change, do not write
@@ -78,10 +79,9 @@ Options:
   --no-env-style       Do not add env.style
   --no-write-config    Add env.style but do not edit next/vite/astro config
   --no-agents          Do not write AGENTS.md/CLAUDE.md or the Wish section
-  --no-logo            Do not generate logos in public/
   --help, -h           Show this help
 
-Compatibility: --yes, -y and --logo are accepted as no-ops.`;
+Compatibility: --yes, -y is accepted as a no-op.`;
 
 function parseArgs(argv: string[]): Args {
   const args: Args = {
@@ -93,7 +93,6 @@ function parseArgs(argv: string[]): Args {
     envStyle: true,
     writeConfig: true,
     agents: true,
-    logo: true,
     help: false,
   };
   let target = "";
@@ -125,12 +124,6 @@ function parseArgs(argv: string[]): Args {
       case "--no-agents":
         args.agents = false;
         break;
-      case "--logo":
-        args.logo = true;
-        break;
-      case "--no-logo":
-        args.logo = false;
-        break;
       case "--help":
       case "-h":
         args.help = true;
@@ -160,6 +153,8 @@ function actionLabel(action: InitAction): string {
       return action.previous
         ? `scripts.${action.name} = "${action.command}" (was "${action.previous}")`
         : `scripts.${action.name} = "${action.command}"`;
+    case "remove-script":
+      return `remove scripts.${action.name} (was "${action.previous}")`;
     case "install-skills":
       return `install .agents/skills/{${action.skills.join(",")}}`;
     case "remove-stale-skills":
@@ -174,6 +169,8 @@ function actionLabel(action: InitAction): string {
       return `update the managed pzz notice in ${action.workspace === "subdir" ? "the local AGENTS.md/CLAUDE.md" : "AGENTS.md/CLAUDE.md"}`;
     case "remove-legacy-wish-skill":
       return "remove .agents/skills/wish (renamed pzz-wish)";
+    case "remove-legacy-logo-skill":
+      return "remove .agents/skills/pzz-logo (logo generation removed)";
     case "write-wish-files":
       return `write ${action.files.join(", ")}`;
     case "append-wish-agents":
@@ -186,8 +183,6 @@ function actionLabel(action: InitAction): string {
       return "install the Wish lock git hook (commit-msg)";
     case "scaffold-deepsec":
       return "scaffold .deepsec with deepsec@2.3.16 init --scaffold-only";
-    case "logo":
-      return "generate logo files in public/";
   }
 }
 
@@ -300,13 +295,23 @@ function addScript(
   writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`, "utf8");
 }
 
+function removeScript(dir: string, name: string, previous: string): void {
+  const file = join(dir, "package.json");
+  const pkg = JSON.parse(readFileSync(file, "utf8")) as {
+    scripts?: Record<string, string>;
+  };
+  if (!pkg.scripts) return;
+  if (pkg.scripts[name] !== previous) return;
+  delete pkg.scripts[name];
+  writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`, "utf8");
+}
+
 function upsertAgentsNotice(
   dir: string,
   action: Extract<InitAction, { type: "upsert-agents" }>,
 ): void {
   const tools: NoticeTools = {
     ...action.tools,
-    logo: true,
     deepsec: action.tools.deepsec && hasDeepsecScaffold(dir),
   };
   const notice = renderToolboxNotice(tools, action.workspace);
@@ -367,6 +372,9 @@ async function applyPlan(dir: string, plan: InitPlan): Promise<void> {
       case "add-script":
         addScript(dir, action);
         break;
+      case "remove-script":
+        removeScript(dir, action.name, action.previous);
+        break;
       case "install-skills": {
         const { written } = installSkillFiles(dir, action.skills);
         if (written > 0) {
@@ -425,6 +433,9 @@ async function applyPlan(dir: string, plan: InitPlan): Promise<void> {
       case "remove-legacy-wish-skill":
         removeLegacyWishSkill(dir);
         break;
+      case "remove-legacy-logo-skill":
+        removeLegacyLogoSkill(dir);
+        break;
       case "write-wish-files":
         writeWishFiles(dir, action.files);
         break;
@@ -443,13 +454,6 @@ async function applyPlan(dir: string, plan: InitPlan): Promise<void> {
       case "scaffold-deepsec":
         await scaffoldDeepsec(dir);
         break;
-      case "logo": {
-        const { generateInitLogos } = await import("./lib/logo/files.ts");
-        const result = generateInitLogos(action.name, join(dir, "public"));
-        for (const file of result.written) console.log(`  wrote ${file}`);
-        for (const file of result.skipped) console.log(`  skipped ${file}`);
-        break;
-      }
     }
   }
 }

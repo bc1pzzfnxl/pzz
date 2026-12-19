@@ -13,11 +13,7 @@ import {
   TEAR_DEPENDENCY,
 } from "../scripts/lib/init-plan.ts";
 import { renderLatPlugin } from "../scripts/lib/lat-plugin.ts";
-import {
-  INIT_SCRIPT,
-  LOGO_SCRIPT,
-  UPDATE_SCRIPT,
-} from "../scripts/lib/scripts.ts";
+import { INIT_SCRIPT, UPDATE_SCRIPT } from "../scripts/lib/scripts.ts";
 import { installSkills, SKILLS } from "../scripts/lib/skills.ts";
 import {
   ENV_STYLE_VERSION,
@@ -46,7 +42,6 @@ const options = {
   envStyle: true,
   writeConfig: true,
   agents: true,
-  logo: false,
 };
 
 function temp(): string {
@@ -72,10 +67,7 @@ function fullTools(overrides: Partial<AgentsTools> = {}): AgentsTools {
 }
 
 function writeCurrentNotice(dir: string, tools = fullTools()): void {
-  const notice = renderToolboxNotice(
-    { ...tools, logo: true },
-    tools.wish ? "root" : "subdir",
-  );
+  const notice = renderToolboxNotice(tools, tools.wish ? "root" : "subdir");
   const result = upsertManagedBlock("# AGENTS.md\n", notice, {
     title: "AGENTS.md",
   });
@@ -92,7 +84,6 @@ function writeCompleteProject(dir: string): void {
       "lat:init": "lat init",
       "lat:check": "lat check",
       "pzz:init": INIT_SCRIPT,
-      "pzz:logo": LOGO_SCRIPT,
       "pzz:update": UPDATE_SCRIPT,
     },
     dependencies: { next: "16" },
@@ -256,11 +247,9 @@ describe("createPlan", () => {
       name: "pzz:init",
       command: INIT_SCRIPT,
     });
-    expect(plan.actions).toContainEqual({
-      type: "add-script",
-      name: "pzz:logo",
-      command: LOGO_SCRIPT,
-    });
+    expect(plan.actions).not.toContainEqual(
+      expect.objectContaining({ name: "pzz:logo" }),
+    );
     expect(plan.actions).toContainEqual({
       type: "add-script",
       name: "pzz:update",
@@ -339,14 +328,15 @@ describe("createPlan", () => {
       name: "app",
       scripts: {
         "pzz:init": "pzz init --no-lat",
+        "pzz:logo": "pzz logo --palette ember",
         "pzz:update": `bun add -d ${PZZ_PACKAGE}@latest && pzz setup`,
       },
     });
     const plan = createPlan(detectProject(dir), options);
     expect(plan.actions).toContainEqual({
-      type: "add-script",
+      type: "remove-script",
       name: "pzz:logo",
-      command: LOGO_SCRIPT,
+      previous: "pzz logo --palette ember",
     });
     expect(plan.actions).toContainEqual({
       type: "add-script",
@@ -395,10 +385,7 @@ describe("createPlan", () => {
       expect.objectContaining({ type: "append-wish-agents" }),
     );
 
-    const content = renderToolboxNotice(
-      { ...(action?.tools as AgentsTools), logo: true },
-      "subdir",
-    );
+    const content = renderToolboxNotice(action?.tools as AgentsTools, "subdir");
     expect(content).toContain("pzz-portless");
     expect(content).toContain("pzz-tear");
     expect(content).not.toContain("pzz-wish");
@@ -421,7 +408,7 @@ describe("createPlan", () => {
     });
 
     // Simulate the applied notice only, keeping user text and adding Wish.
-    const notice = renderToolboxNotice({ ...fullTools(), logo: true }, "root");
+    const notice = renderToolboxNotice(fullTools(), "root");
     const result = upsertManagedBlock("# AGENTS\n\nCustom rule.\n", notice);
     writeFileSync(join(dir, "AGENTS.md"), result.content);
     appendWishAgents(dir, "AGENTS.md");
@@ -714,47 +701,6 @@ describe("createPlan", () => {
     expect(plan.notes.join("\n")).toContain("AGENTS.md");
   });
 
-  test("plans a logo by default when public/ is empty", () => {
-    const dir = temp();
-    writePackage(dir, { name: "pzz-cms" });
-
-    const plan = createPlan(detectProject(dir), { ...options, logo: true });
-    expect(plan.actions).toContainEqual({
-      type: "logo",
-      name: "pzz-cms",
-    });
-  });
-
-  test("skips logo generation when the badge and favicon exist", () => {
-    const dir = temp();
-    writePackage(dir, { name: "pzz-cms" });
-    mkdirSync(join(dir, "public"), { recursive: true });
-    for (const file of ["favicon.svg", "logo.svg"]) {
-      writeFileSync(join(dir, "public", file), "<svg/>\n");
-    }
-
-    const plan = createPlan(detectProject(dir), { ...options, logo: true });
-    expect(plan.actions).not.toContainEqual(
-      expect.objectContaining({ type: "logo" }),
-    );
-    expect(plan.notes.join("\n")).toContain("already exist");
-  });
-
-  test("ignores typographic exports when the badge is missing", () => {
-    const dir = temp();
-    writePackage(dir, { name: "pzz-cms" });
-    mkdirSync(join(dir, "public"), { recursive: true });
-    for (const file of ["favicon.svg", "logo-pixel.svg", "logo-soft.svg"]) {
-      writeFileSync(join(dir, "public", file), "<svg/>\n");
-    }
-
-    const plan = createPlan(detectProject(dir), { ...options, logo: true });
-    expect(plan.actions).toContainEqual({
-      type: "logo",
-      name: "pzz-cms",
-    });
-  });
-
   test("plans the OpenCode 2 lat plugin", () => {
     const dir = temp();
     writePackage(dir, { name: "app" });
@@ -952,6 +898,26 @@ describe("createPlan", () => {
     expect(info.hasLegacyWishSkill).toBe(true);
     const plan = createPlan(info, options);
     expect(plan.actions).toContainEqual({ type: "remove-legacy-wish-skill" });
+  });
+
+  test("plans removal of the former pzz-logo skill", () => {
+    const dir = temp();
+    writePackage(dir, { name: "app" });
+    const legacy = join(dir, ".agents", "skills", "pzz-logo");
+    mkdirSync(legacy, { recursive: true });
+    writeFileSync(
+      join(legacy, "SKILL.md"),
+      "---\nname: pzz-logo\n---\n\nRun `bun run pzz:logo`.\n",
+    );
+
+    const info = detectProject(dir);
+    expect(info.hasLegacyLogoSkill).toBe(true);
+    const plan = createPlan(info, options);
+    expect(plan.actions).toContainEqual({ type: "remove-legacy-logo-skill" });
+    expect(plan.actions).toContainEqual({
+      type: "install-skills",
+      skills: [...SKILLS],
+    });
   });
 
   test("removes stale unmodified repo-level skills in a subdir and warns on modified ones", () => {
