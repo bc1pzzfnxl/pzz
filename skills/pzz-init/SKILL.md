@@ -1,6 +1,6 @@
 ---
 name: pzz-init
-description: Use to add or install pzz in an existing Bun project and run the whole pzz toolbox (portless, lat.md, env.style, Tear, TLA-ts, Wish, deepsec and the managed AGENTS.md notice) without asking the user to type commands. Triggers on "pzz init", "pzz setup", "pzz update", "add pzz to this project", "install pzz", "set up the pzz toolbox", "bootstrap pzz", "initialize pzz", "update pzz", "refresh AGENTS.md pzz notice". Not for configuring a single tool when pzz is already initialized (use that tool's skill).
+description: Use to add or install pzz in an existing Bun project and run the whole pzz toolbox (portless, lat.md, env.style, Tear, Wish, deepsec and the managed AGENTS.md notice) without asking the user to type commands. Triggers on "pzz init", "pzz setup", "pzz update", "add pzz to this project", "install pzz", "set up the pzz toolbox", "bootstrap pzz", "initialize pzz", "update pzz", "refresh AGENTS.md pzz notice". Not for configuring a single tool when pzz is already initialized (use that tool's skill).
 ---
 
 # pzz init
@@ -45,9 +45,7 @@ bun run pzz:init
   `@anomaly/tear@0.4.0` as exact devDependencies when missing (existing
   versions are left alone and mismatches are noted).
 - Installs `.agents/skills/pzz-*/SKILL.md`. `pzz-portless` also ships
-  `references/portless.md` and `pzz-tla` ships its `draw.ts`, `layout.ts` and
-  `statechart.ts` helpers; installed skill trees are recursive. TLA-ts is
-  skill-only (no `tla` dependency added by default).
+  `references/portless.md`; the installed skill tree is recursive.
 - Writes `pzz:init` and `pzz:update` scripts only when missing or still equal
   to a known pzz default. A custom script (for example
   `pzz init --no-lat`) is preserved and is the source of truth for persistent

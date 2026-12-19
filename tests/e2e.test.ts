@@ -61,11 +61,6 @@ describe("published e2e", () => {
             ),
           ),
         ).toBe(true);
-        for (const file of ["draw.ts", "layout.ts", "statechart.ts"]) {
-          expect(
-            existsSync(join(dir, ".agents", "skills", "pzz-tla", file)),
-          ).toBe(true);
-        }
         const agents = readFileSync(join(dir, "AGENTS.md"), "utf8");
         expect(agents).toContain("<!-- pzz:begin v1 -->");
         expect(agents).toContain("## Wish programming");

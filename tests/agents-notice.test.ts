@@ -16,7 +16,6 @@ const tools: NoticeTools = {
   lat: true,
   envStyle: true,
   tear: true,
-  tla: true,
   wish: true,
   deepsec: true,
 };
@@ -32,7 +31,6 @@ describe("renderToolboxNotice", () => {
     expect(notice).toContain("pzz-lat");
     expect(notice).toContain("pzz-env-style");
     expect(notice).toContain("pzz-tear");
-    expect(notice).toContain("pzz-tla");
     expect(notice).toContain("pzz-wish");
     expect(notice).toContain("pzz-deepsec");
     expect(notice).not.toContain("pzz-logo");
@@ -53,7 +51,6 @@ describe("renderToolboxNotice", () => {
     );
     expect(notice).toContain("pzz-portless");
     expect(notice).toContain("pzz-tear");
-    expect(notice).toContain("pzz-tla");
     expect(notice).not.toContain("pzz-lat");
     expect(notice).not.toContain("pzz-env-style");
     expect(notice).not.toContain("pzz-wish");
