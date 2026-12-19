@@ -248,9 +248,12 @@ see `assets/tla/LICENSE`). The pin and the pzz deltas are recorded in
   implementation, models the relevant behavior with finite bounds, runs the
   checker, and reports each violation with its numbered steps before changing
   code.
-- Known limitation: `tla@0.0.22` crashes before reading files on Windows due to
-  path-resolution bugs in its resolver. Use WSL/Linux until upstream fixes it;
-  do not treat that tool crash as a project violation.
+- `tla@0.0.22` crashes before reading files on Windows due to path-resolution
+  loops and a POSIX-only resolver URL. The fix is on branch `fix-windows-paths`
+  of the [bc1pzzfnxl/tla-ts fork](https://github.com/bc1pzzfnxl/tla-ts/pull/1)
+  (`a81565381`); the upstream PR is blocked because `aidenybai/tla-ts` accepts
+  collaborators only. Until an npm release includes the fix, use WSL/Linux or
+  the patched fork branch; do not treat that tool crash as a project violation.
 - The license adds restrictions on use for AI training/evaluation and on paid
   hosted/SaaS offerings; the unmodified license text ships in
   `assets/tla/LICENSE`.

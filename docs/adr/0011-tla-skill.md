@@ -42,9 +42,14 @@ Sources checked:
     dependency or `npx --yes tla <file> -noGenerateSpecTE` (Node.js is
     required; the CLI does not run under Bun);
   - report violations with numbered steps and ask before changing code;
-  - `tla@0.0.22` currently crashes on Windows before checking a file due to
-    path-resolution bugs in its resolver; use WSL/Linux or wait for an upstream
-    fix, and do not report that crash as a project violation.
+  - `tla@0.0.22` crashes on Windows before checking a file due to driveroot
+    resolution loops and a POSIX-only resolver file URL. The fix is on branch
+    `fix-windows-paths` of the `bc1pzzfnxl/tla-ts` fork (commit `a81565381`,
+    mirror PR https://github.com/bc1pzzfnxl/tla-ts/pull/1). The upstream PR is
+    blocked because `aidenybai/tla-ts` sets
+    `pullRequestCreationPolicy: COLLABORATORS_ONLY`. Until an npm release
+    includes the fix, the skill says to use WSL/Linux or the patched fork
+    branch, and not to report the tool crash as a project violation.
 - `scripts/lib/skills.ts` ships the eight skills recursively, so the three TLA
   helper files are installed under `.agents/skills/pzz-tla/`.
 - The managed AGENTS.md notice gets a TLA row:
@@ -64,8 +69,9 @@ Sources checked:
   formal-verification and race/deadlock requests.
 - The skill is usable on Node.js projects and CI; pzz itself remains a Bun CLI
   and does not add `tla` to target package.json files.
-- The extra license terms and the Windows limitation are explicit and visible
-  in `assets/tla/LICENSE` and the skill notes.
+- The Windows limitation is explicit in the skill notes, with the working fix
+  on the `bc1pzzfnxl/tla-ts` fork branch `fix-windows-paths` until upstream
+  accepts an external PR and ships an npm release.
 - Tests assert the eight-skill list, recursive installation of the three TLA
   helper files, dogfood copy equality for every file, the license file, and
   the TLA row in the managed notice. The vendored helpers are excluded from
