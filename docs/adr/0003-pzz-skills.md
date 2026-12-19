@@ -5,8 +5,9 @@
 
 ## Context
 
-pzz shipped its first skills as `pzz-init`, `pzz-logo` and the vendored `wish`.
-Updating pzz in an existing project only ran `pzz setup`, which installed the
+pzz shipped its first skills as `pzz-init`, `pzz-logo` (removed in 0.16.0)
+and the vendored `wish`. Updating pzz in an existing project only ran `pzz
+setup`, which installed the
 skills but not the rest of the Wish kit (scripts, `.wish.json`, `.gitignore`,
 `AGENTS.md` guidance, lock hook). Projects updated from 0.9.0 therefore got an
 unprefixed `wish` skill and no kit, and there was no pzz-owned lat.md skill
@@ -15,10 +16,10 @@ unprefixed `wish` skill and no kit, and there was no pzz-owned lat.md skill
 ## Decision
 
 - Every pzz-owned skill is named and installed with the `pzz-` prefix:
-  `pzz-deepsec`, `pzz-env-style`, `pzz-init`, `pzz-lat`, `pzz-logo`,
-  `pzz-portless`, `pzz-tear`, `pzz-wish` (the last skills were added by the
-  toolbox audits in ADR 0004, ADR 0005 and ADR 0006). The source directories
-  are `skills/pzz-*` and the
+  `pzz-deepsec`, `pzz-env-style`, `pzz-init`, `pzz-lat`, `pzz-portless`,
+  `pzz-tear`, `pzz-wish` (the last skills were added by the toolbox audits in
+  ADR 0004, ADR 0005 and ADR 0006; `pzz-logo` was removed in 0.16.0). The
+  source directories are `skills/pzz-*` and the
   installed paths are `.agents/skills/pzz-*` only. `lat-md` stays owned by
   lat.md when `lat init` installs it interactively.
 - `skills/pzz-lat/SKILL.md` is the official lat.md skill template (v0.13.14)
@@ -42,9 +43,9 @@ unprefixed `wish` skill and no kit, and there was no pzz-owned lat.md skill
   projects; `pzz setup --dry-run` previews it.
 - The vendored Wish skill and agents snippet gain the `pzz-wish` name and path
   as documented deltas in ADR 0002.
-- pzz now ships eight skills; tests in `tests/wish.test.ts` assert that every
-  directory under `skills/` is `pzz-*` and matches its dogfood copy under
-  `.agents/skills/`.
+- pzz ships seven skills; tests in `tests/wish.test.ts` and
+  `tests/skills.test.ts` assert that every directory under `skills/` is `pzz-*`
+  and matches its dogfood copy under `.agents/skills/`.
 
 ## Update - 0.15.0
 

@@ -26,15 +26,15 @@ That notice must always reflect the real enabled tools and workspace.
   - top lines: add/bootstrap, preview/refresh, update commands, and "load the
     matching `.agents/skills/pzz-*/SKILL.md`";
   - table: only active tools, each with task, skill name, command/rule
-    (portless, lat.md, env.style, Tear, logo, Wish, deepsec);
+    (portless, lat.md, env.style, Tear, Wish, deepsec);
   - rules: conditional lat check, locked proof read-only, no automatic paid
     deepsec scans, "init never overwrites user work" and "run checks before
     finishing";
   - in a workspace subdirectory: no Wish/Deepsec rows or rules, plus a pointer
     to run `pzz init` at the repository root.
-- The block is short (under 4 KB) and deterministic. The pzz-logo row is shown
-  because the logo command/skill always exists; disabled dependency tools and
-  skipped repo-level tools are omitted.
+- The block is short (under 4 KB) and deterministic. Disabled dependency tools
+  and skipped repo-level tools are omitted. The former pzz-logo row was removed
+  with logo generation in 0.16.0 (existing managed blocks refresh in place).
 - Upsert semantics:
   - no markers: append the block to existing content; if the file is empty or
     missing, create `AGENTS.md` with `# AGENTS.md` + the block;

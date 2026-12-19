@@ -11,6 +11,7 @@ import { configUsesEnvStyle, envStyleSnippet } from "./env-style.ts";
 import { LAT_PLUGIN_PATH, V1_PLUGIN_MARKER } from "./lat-plugin.ts";
 import { planScripts } from "./scripts.ts";
 import {
+  hasLegacyLogoSkill as hasLegacyLogoSkillHere,
   missingSkills,
   skillsForWorkspace,
   staleRepoLevelSkills,
@@ -92,7 +93,6 @@ export type ProjectInfo = {
   hasAgentsFile: boolean;
   agentFiles: AgentFile[];
   hasDocsAgents: boolean;
-  hasLogo: boolean;
   wishFilesToWrite: string[];
   agentsFile: AgentFile | null;
   hasWishAgentsSection: boolean;
@@ -102,6 +102,7 @@ export type ProjectInfo = {
   foreignWishHook: string | null;
   hasLockedProofDirs: boolean;
   hasLegacyWishSkill: boolean;
+  hasLegacyLogoSkill: boolean;
   canInstallWish: boolean;
   hasDeepsecScaffold: boolean;
   canInstallDeepsec: boolean;
@@ -115,7 +116,6 @@ export type InitOptions = {
   envStyle: boolean;
   writeConfig: boolean;
   agents: boolean;
-  logo: boolean;
 };
 
 export type InitAction =
@@ -128,6 +128,7 @@ export type InitAction =
       command: string;
       previous?: string;
     }
+  | { type: "remove-script"; name: string; previous: string }
   | { type: "install-skills"; skills: string[] }
   | { type: "remove-stale-skills"; skills: string[] }
   | { type: "lat-init" }
@@ -143,13 +144,13 @@ export type InitAction =
       workspace: NoticeWorkspace;
     }
   | { type: "remove-legacy-wish-skill" }
+  | { type: "remove-legacy-logo-skill" }
   | { type: "write-wish-files"; files: string[] }
   | { type: "append-wish-agents"; file: AgentFile }
   | { type: "append-wish-gitignore" }
   | { type: "write-wish-config"; mode: "create" | "update" }
   | { type: "install-wish-hook" }
-  | { type: "scaffold-deepsec" }
-  | { type: "logo"; name: string };
+  | { type: "scaffold-deepsec" };
 
 export type InitPlan = {
   actions: InitAction[];
@@ -227,7 +228,6 @@ export function detectProject(dir: string): ProjectInfo {
       hasAgentsFile: false,
       agentFiles: [],
       hasDocsAgents: false,
-      hasLogo: false,
       wishFilesToWrite: [],
       agentsFile: null,
       hasWishAgentsSection: false,
@@ -237,6 +237,7 @@ export function detectProject(dir: string): ProjectInfo {
       foreignWishHook: null,
       hasLockedProofDirs: false,
       hasLegacyWishSkill: false,
+      hasLegacyLogoSkill: false,
       canInstallWish: false,
       hasDeepsecScaffold: false,
       canInstallDeepsec: false,
@@ -330,10 +331,6 @@ export function detectProject(dir: string): ProjectInfo {
     hasAgentsFile: agentsFile !== null,
     agentFiles,
     hasDocsAgents: existsSync(join(dir, "docs", "agents")),
-    hasLogo:
-      ["favicon.svg", "favicon.ico", "favicon.png"].some((file) =>
-        existsSync(join(dir, "public", file)),
-      ) && existsSync(join(dir, "public", "logo.svg")),
     wishFilesToWrite: wishFilesToWrite(dir),
     agentsFile,
     hasWishAgentsSection: agentsFile
@@ -345,6 +342,7 @@ export function detectProject(dir: string): ProjectInfo {
     foreignWishHook: foreignCommitMsgHook(dir),
     hasLockedProofDirs: hasLockedProofDirsHere(dir),
     hasLegacyWishSkill: hasLegacyWishSkillHere(dir),
+    hasLegacyLogoSkill: hasLegacyLogoSkillHere(dir),
     canInstallWish,
     hasDeepsecScaffold: hasDeepsecScaffold(dir),
     canInstallDeepsec: canInstallWish,
@@ -371,10 +369,7 @@ function noticeFor(
 ): { notice: string; workspace: NoticeWorkspace } {
   const workspace: NoticeWorkspace = info.canInstallWish ? "root" : "subdir";
   return {
-    notice: renderToolboxNotice(
-      { ...tools, logo: true } satisfies NoticeTools,
-      workspace,
-    ),
+    notice: renderToolboxNotice(tools satisfies NoticeTools, workspace),
     workspace,
   };
 }
@@ -452,6 +447,9 @@ export function createPlan(info: ProjectInfo, options: InitOptions): InitPlan {
   );
   if (info.hasLegacyWishSkill) {
     actions.push({ type: "remove-legacy-wish-skill" });
+  }
+  if (info.hasLegacyLogoSkill) {
+    actions.push({ type: "remove-legacy-logo-skill" });
   }
   const missing = missingSkills(info.dir, activeSkills);
   if (missing.length > 0) {
@@ -587,19 +585,6 @@ export function createPlan(info: ProjectInfo, options: InitOptions): InitPlan {
     } else {
       notes.push(
         "Deepsec is repo-level and was skipped here: this directory is inside a parent Git repository. Run `pzz init` at the repo root to scaffold `.deepsec/`.",
-      );
-    }
-  }
-
-  if (options.logo) {
-    if (!info.hasLogo) {
-      actions.push({
-        type: "logo",
-        name: info.packageName ?? "pzz",
-      });
-    } else {
-      notes.push(
-        "Logo files already exist in `public/`; skipped. Use `pzz logo --force` to overwrite.",
       );
     }
   }

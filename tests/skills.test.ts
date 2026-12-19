@@ -10,10 +10,12 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  hasLegacyLogoSkill,
   installSkills,
   isExactPackageSkillCopy,
   missingSkills,
   REPO_LEVEL_SKILLS,
+  removeLegacyLogoSkill,
   removeSkill,
   SKILLS,
   SKILLS_DIR,
@@ -37,13 +39,12 @@ afterEach(() => {
 });
 
 describe("pzz skills", () => {
-  test("lists all eight pzz skills", () => {
+  test("lists all seven pzz skills", () => {
     expect([...SKILLS]).toEqual([
       "pzz-deepsec",
       "pzz-env-style",
       "pzz-init",
       "pzz-lat",
-      "pzz-logo",
       "pzz-portless",
       "pzz-tear",
       "pzz-wish",
@@ -54,7 +55,7 @@ describe("pzz skills", () => {
     const dir = temp();
     expect(missingSkills(dir, [...SKILLS])).toEqual([...SKILLS]);
     const result = installSkills(dir, [...SKILLS]);
-    expect(result.written).toBeGreaterThan(8);
+    expect(result.written).toBeGreaterThan(7);
     for (const skill of SKILLS) {
       for (const rel of skillSourceFiles(skill)) {
         expect(existsSync(join(dir, ".agents", "skills", skill, rel))).toBe(
@@ -121,16 +122,15 @@ describe("pzz skills", () => {
     expect(init).toContain('"install pzz"');
     expect(init).toContain("managed AGENTS.md notice");
     expect(read("pzz-portless")).toContain("Not for bootstrapping pzz");
-    expect(read("pzz-env-style")).toContain(
-      "Not for generating a new project logo",
-    );
-    expect(read("pzz-logo")).toContain("Not for environment-tinted favicons");
     expect(read("pzz-lat")).toContain("lat.md/");
     for (const skill of SKILLS) {
       const body = read(skill);
       expect(body).not.toContain("/tmp/wish-");
       expect(body).not.toContain("`pzz setup` installs");
       expect(body).not.toContain("`pzz setup` and `pzz init`");
+      expect(body).not.toContain("pzz-logo");
+      expect(body).not.toContain("bun run pzz:logo");
+      expect(body).not.toContain("generate logo files");
     }
   });
 
@@ -173,13 +173,38 @@ describe("pzz skills", () => {
 
   test("detects stale or modified skills by content", () => {
     const dir = temp();
-    installSkills(dir, ["pzz-logo"]);
-    expect(missingSkills(dir, ["pzz-logo"])).toEqual([]);
+    installSkills(dir, ["pzz-tear"]);
+    expect(missingSkills(dir, ["pzz-tear"])).toEqual([]);
     writeFileSync(
-      join(dir, ".agents", "skills", "pzz-logo", "SKILL.md"),
+      join(dir, ".agents", "skills", "pzz-tear", "SKILL.md"),
       "custom\n",
     );
-    expect(missingSkills(dir, ["pzz-logo"])).toEqual(["pzz-logo"]);
+    expect(missingSkills(dir, ["pzz-tear"])).toEqual(["pzz-tear"]);
+  });
+
+  test("detects and removes the former pzz-owned logo skill only", () => {
+    const dir = temp();
+    installSkills(dir, ["pzz-tear"]);
+    const logoDir = join(dir, ".agents", "skills", "pzz-logo");
+    mkdirSync(logoDir, { recursive: true });
+    writeFileSync(
+      join(logoDir, "SKILL.md"),
+      "---\nname: pzz-logo\ndescription: old\n---\n\nRun `bun run pzz:logo`.\n",
+    );
+    expect(hasLegacyLogoSkill(dir)).toBe(true);
+    expect(removeLegacyLogoSkill(dir)).toBe(true);
+    expect(existsSync(logoDir)).toBe(false);
+    expect(hasLegacyLogoSkill(dir)).toBe(false);
+
+    const custom = join(dir, ".agents", "skills", "pzz-logo");
+    mkdirSync(custom, { recursive: true });
+    writeFileSync(
+      join(custom, "SKILL.md"),
+      "---\nname: pzz-logo\n---\n\nMy own brand workflow.\n",
+    );
+    expect(hasLegacyLogoSkill(dir)).toBe(false);
+    expect(removeLegacyLogoSkill(dir)).toBe(false);
+    expect(existsSync(join(custom, "SKILL.md"))).toBe(true);
   });
 
   test("rejects an empty or missing skill source", () => {

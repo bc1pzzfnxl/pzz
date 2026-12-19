@@ -3,7 +3,6 @@ import { join } from "node:path";
 import { PZZ_PACKAGE } from "./versions.ts";
 
 export const INIT_SCRIPT = "pzz init";
-export const LOGO_SCRIPT = "pzz logo";
 export const UPDATE_SCRIPT = `bun add -d ${PZZ_PACKAGE}@latest && bun run pzz:init`;
 
 /** Exact pzz:update defaults shipped by earlier versions. */
@@ -12,7 +11,7 @@ export const LEGACY_UPDATE_SCRIPTS = [
   `bun add -d ${PZZ_PACKAGE}@latest && pzz init`,
 ] as const;
 
-type ScriptName = "pzz:init" | "pzz:logo" | "pzz:update";
+type ScriptName = "pzz:init" | "pzz:update";
 
 export type ScriptDefault = {
   name: ScriptName;
@@ -21,17 +20,18 @@ export type ScriptDefault = {
 
 export const DEFAULT_SCRIPTS: readonly ScriptDefault[] = [
   { name: "pzz:init", command: INIT_SCRIPT },
-  { name: "pzz:logo", command: LOGO_SCRIPT },
   { name: "pzz:update", command: UPDATE_SCRIPT },
 ];
 
-export type ScriptPlanAction = {
-  type: "add-script";
-  name: ScriptName;
-  command: string;
-  /** Set when a known pzz default or legacy default is being migrated. */
-  previous?: string;
-};
+export type ScriptPlanAction =
+  | {
+      type: "add-script";
+      name: ScriptName;
+      command: string;
+      /** Set when a known pzz default or legacy default is being migrated. */
+      previous?: string;
+    }
+  | { type: "remove-script"; name: "pzz:logo"; previous: string };
 
 export type ScriptPlan = {
   actions: ScriptPlanAction[];
@@ -44,9 +44,15 @@ function isLegacyUpdateScript(value: string): boolean {
   );
 }
 
+/** pzz logo was removed in 0.16.0; remove its former pzz-owned script. */
+function isLegacyLogoScript(value: string): boolean {
+  return value === "pzz logo" || value.startsWith("pzz logo ");
+}
+
 /**
  * Plan pzz-owned scripts without ever overwriting a user's custom command.
- * Missing scripts are added, known defaults/legacy defaults are refreshed.
+ * Missing scripts are added, known defaults/legacy defaults are refreshed,
+ * and the removed pzz:logo script is deleted when it is a pzz logo command.
  */
 export function planScripts(
   scripts: Record<string, string> | undefined,
@@ -75,6 +81,14 @@ export function planScripts(
     }
     custom.push(entry.name);
   }
+  const logoScript = scripts?.["pzz:logo"];
+  if (logoScript !== undefined && isLegacyLogoScript(logoScript)) {
+    actions.push({
+      type: "remove-script",
+      name: "pzz:logo",
+      previous: logoScript,
+    });
+  }
   return { actions, custom };
 }
 
@@ -92,7 +106,11 @@ export function applyScriptActions(
   const pkg = JSON.parse(readFileSync(file, "utf8")) as PackageJson;
   pkg.scripts ??= {};
   for (const action of actions) {
-    pkg.scripts[action.name] = action.command;
+    if (action.type === "remove-script") {
+      delete pkg.scripts[action.name];
+    } else {
+      pkg.scripts[action.name] = action.command;
+    }
   }
   writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`, "utf8");
 }

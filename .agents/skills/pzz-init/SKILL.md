@@ -1,14 +1,13 @@
 ---
 name: pzz-init
-description: Use to add or install pzz in an existing Bun project and run the whole pzz toolbox (portless, lat.md, env.style, Tear, Wish, deepsec, logos and the managed AGENTS.md notice) without asking the user to type commands. Triggers on "pzz init", "pzz setup", "pzz update", "add pzz to this project", "install pzz", "set up the pzz toolbox", "bootstrap pzz", "initialize pzz", "update pzz", "refresh AGENTS.md pzz notice". Not for configuring a single tool when pzz is already initialized (use that tool's skill).
+description: Use to add or install pzz in an existing Bun project and run the whole pzz toolbox (portless, lat.md, env.style, Tear, Wish, deepsec and the managed AGENTS.md notice) without asking the user to type commands. Triggers on "pzz init", "pzz setup", "pzz update", "add pzz to this project", "install pzz", "set up the pzz toolbox", "bootstrap pzz", "initialize pzz", "update pzz", "refresh AGENTS.md pzz notice". Not for configuring a single tool when pzz is already initialized (use that tool's skill).
 ---
 
 # pzz init
 
 You run the toolbox. The user should not have to type the commands. `pzz init`
 is the single setup command: it bootstraps pzz, installs the skills,
-dependencies, tools and logos, and writes or refreshes the managed AGENTS.md
-notice.
+dependencies and tools, and writes or refreshes the managed AGENTS.md notice.
 
 ## 1. Check the project
 
@@ -47,17 +46,16 @@ bun run pzz:init
   versions are left alone and mismatches are noted).
 - Installs `.agents/skills/pzz-*/SKILL.md`. `pzz-portless` also ships
   `references/portless.md`; the installed skill tree is recursive.
-- Writes `pzz:init`, `pzz:logo` and `pzz:update` scripts only when missing or
-  still equal to a known pzz default. A custom script (for example
+- Writes `pzz:init` and `pzz:update` scripts only when missing or still equal
+  to a known pzz default. A custom script (for example
   `pzz init --no-lat`) is preserved and is the source of truth for persistent
-  opt-outs. `pzz:update` is
+  opt-outs. The removed `pzz:logo` script is cleaned up when it is a former pzz
+  logo command. `pzz:update` is
   `bun add -d @bc1pzzfnxl/pzz@latest && bun run pzz:init`.
 - Wires `dev:portless`, `lat:init`, `lat:check`; runs `lat init` with defaults
   (run `bun run lat:init` interactively later for agent hooks and the
   `lat-md` skill); writes the OpenCode 2 plugin with the portable lat CLI
   resolution and non-blocking idle checks.
-- Generates `public/favicon.svg` and `public/logo.svg` when missing; never
-  overwrites existing files. Use `--no-logo` to disable.
 - Installs the repo-level Wish kit at the root (`.wish.json` with
   `"viz": true`, `scripts/wish-*`, the GitHub workflow, `.wish/` in
   `.gitignore`, the `## Wish programming` section, the local `commit-msg` hook
@@ -70,9 +68,8 @@ bun run pzz:init
   tools, skills and commands. Existing legacy pzz-generated AGENTS files are
   migrated; malformed markers are reported and left intact.
 - Opt out with `--no-portless`, `--no-lat`, `--no-opencode`, `--no-env-style`,
-  `--no-write-config`, `--no-agents` or `--no-logo`. `--yes` and `--logo` are
-  accepted as no-ops for compatibility. Wish, Deepsec and Tear have no opt-out
-  flag.
+  `--no-write-config` or `--no-agents`. `--yes` is accepted as a no-op for
+  compatibility. Wish, Deepsec and Tear have no opt-out flag.
 - If portless has no `dev` script, the plan warns; add one or leave portless
   unwired. If `bench/` or `tests/locked/` exists, its files become locked proof
   paths (see `WISH_LOCKED_PATHS` / `wish-lock: approved`).
@@ -96,7 +93,7 @@ bun run lat:check
 ```
 
 Check `package.json`, `.agents/skills/pzz-*`, `AGENTS.md` (managed notice and
-Wish section), `lat.md/`, logo files, `.wish.json`, `scripts/wish-*`,
+Wish section), `lat.md/`, `.wish.json`, `scripts/wish-*`,
 `.github/workflows/wish-lock.yml` and `.deepsec/deepsec.config.ts` when the
 scaffold was planned. Report exactly what changed and what was skipped.
 
@@ -119,7 +116,7 @@ hoisted workspace `lat.md` package.
 ## Rules
 
 - Never commit.
-- Never overwrite existing logos, configs or custom scripts without asking.
+- Never overwrite existing configs, generated files or custom scripts without asking.
 - Do not add tools the user opted out of.
 - Do not hand-edit `scripts/wish-*` or `.github/workflows/wish-lock.yml`:
   pzz rewrites them when they differ from its vendored copy. Use

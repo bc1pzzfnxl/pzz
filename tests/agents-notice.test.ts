@@ -18,7 +18,6 @@ const tools: NoticeTools = {
   tear: true,
   wish: true,
   deepsec: true,
-  logo: true,
 };
 
 describe("renderToolboxNotice", () => {
@@ -34,7 +33,7 @@ describe("renderToolboxNotice", () => {
     expect(notice).toContain("pzz-tear");
     expect(notice).toContain("pzz-wish");
     expect(notice).toContain("pzz-deepsec");
-    expect(notice).toContain("pzz-logo");
+    expect(notice).not.toContain("pzz-logo");
     expect(notice).not.toContain("workspace subdirectory");
     expect(Buffer.byteLength(notice, "utf8")).toBeLessThan(4096);
   });

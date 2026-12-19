@@ -1,16 +1,11 @@
 # pzz
 
-<p>
-  <img src="./assets/logos/pzz.svg" width="96" height="96" alt="pzz logo">
-</p>
-
 `pzz` is a small Bun CLI and a one-command toolbox for a project: **portless**
 for stable local URLs, **lat.md** for a codebase knowledge graph, **env.style**
 for environment-tinted favicons, **Wish** for measured, proof-locked agent
 goals, **deepsec** for AI security scans, **Tear** for property and
-model-based tests, project **logos** (the badge by default), project-local
-**skills** for the agent, and a managed `AGENTS.md` notice that ties them
-together.
+model-based tests, project-local **skills** for the agent, and a managed
+`AGENTS.md` notice that ties them together.
 
 `@bc1pzzfnxl/pzz` is a normal npm package. Install it as a project
 devDependency, or run it directly with `bunx @bc1pzzfnxl/pzz`. No global binary,
@@ -27,13 +22,12 @@ bunx @bc1pzzfnxl/pzz init
 That is the only setup command. `pzz init`:
 
 - adds `@bc1pzzfnxl/pzz` to devDependencies when missing, and wires the
-  `pzz:init`, `pzz:logo` and `pzz:update` scripts. Existing custom `pzz:*`
-  scripts are preserved; known pzz defaults and the legacy update script are
-  migrated;
+  `pzz:init` and `pzz:update` scripts. Existing custom `pzz:*` scripts are
+  preserved; known pzz defaults and the legacy update script are migrated;
 - adds exact devDependencies when missing: `portless@0.19.0`,
   `lat.md@0.13.14`, `env.style@1.0.1` and `@anomaly/tear@0.4.0`. Existing
   versions are left alone and mismatches with the tested pins are noted;
-- installs the eight project-local skills under `.agents/skills/pzz-*/`
+- installs the seven project-local skills under `.agents/skills/pzz-*/`
   recursively, including `pzz-portless/references/portless.md`; stale
   pzz-owned copies are refreshed;
 - adds `dev:portless`, `lat:init` and `lat:check` scripts;
@@ -49,8 +43,6 @@ That is the only setup command. `pzz init`:
   `lat_refs`, replacing the OpenCode 1 file `lat init` generates. The plugin
   resolves a hoisted workspace `lat.md` and does not block the event loop with
   synchronous checks;
-- writes `public/favicon.svg` and `public/logo.svg` when they do not exist
-  (`--no-logo` disables this); existing files are never overwritten;
 - writes or refreshes the **managed pzz notice** in `AGENTS.md` and/or
   `CLAUDE.md` between `<!-- pzz:begin v1 -->` and `<!-- pzz:end v1 -->`,
   preserving all user text outside the markers. The notice is a short
@@ -87,11 +79,10 @@ bun run pzz:init --no-opencode      # skip .opencode/plugins/lat.ts
 bun run pzz:init --no-env-style     # skip env.style
 bun run pzz:init --no-write-config  # add env.style but do not edit the config
 bun run pzz:init --no-agents        # do not touch AGENTS.md/CLAUDE.md or Wish section
-bun run pzz:init --no-logo          # do not generate logos
 ```
 
-`pzz init` is always non-interactive. `--yes`/`-y` and `--logo` from 0.14 are
-still accepted as no-ops for compatibility. The `@anomaly/tear@0.4.0`
+`pzz init` is always non-interactive. `--yes`/`-y` from 0.14 is still
+accepted as a no-op for compatibility. The `@anomaly/tear@0.4.0`
 devDependency, the Deepsec scaffold and the Wish kit have no opt-out flag.
 To persist opt-outs, edit the project's `pzz:init` script (for example
 `"pzz:init": "pzz init --no-lat"`): pzz never overwrites a custom script, and
@@ -99,6 +90,11 @@ To persist opt-outs, edit the project's `pzz:init` script (for example
 
 `pzz setup` remains as a deprecated alias for `pzz init` so old scripts keep
 working.
+
+Logo generation was removed in 0.16.0: `pzz init` deletes the former
+pzz-owned `pzz:logo` script when it is a `pzz logo ...` command and removes a
+former pzz-owned `.agents/skills/pzz-logo` skill. Existing image files under
+`public/` are left untouched.
 
 ## Update pzz
 
@@ -157,42 +153,6 @@ In a workspace subdirectory (inside a parent Git repository):
   `lat.md` lives at the repo root still gets its plugin enabled;
 - run `pzz init` at the repo root to install Wish and scaffold Deepsec.
 
-## Logos
-
-`pzz:logo` generates a square project logo: the double-Z badge by default
-(the `pzz` mark plus the project name), or a typographic variant with
-`--style`.
-
-```bash
-bun run pzz:logo "pzz cms"                  # badge in public/
-bun run pzz:logo "pzz cms" --style pixel    # one style
-bun run pzz:logo "pzz cms" --palette ember  # one palette
-bun run pzz:logo "pzz cms" --all-palettes   # every palette
-bun run pzz:logo "pzz cms" --mark-only      # mark only, without the project name
-bun run pzz:logo "pzz cms" --out public     # output directory
-```
-
-By default the logo is the double-Z badge: cobalt tile, mark at scale 0.72,
-and the full name (`PZZ` or `PZZ-<project>`) in OpenMono Bold underneath. Long
-names wrap onto two lines under the mark; short names stay on one line.
-Two typographic styles remain available with `--style`:
-
-- `soft` uses **Allo Bold** for `pzz` and Allo Medium for the project name;
-- `pixel` uses **Geist Pixel Square**.
-
-Palettes: `ink`, `paper`, `cobalt`, `forest`, `plum`, `ember`, `slate`, `mono`,
-`tile`. The badge style recolors its tile per project with `--palette`
-(`tile` by default, then `cobalt`, `ink`, `forest`, `plum`, `ember`, `slate`),
-the mark and name in the palette tints; `paper` and `mono` are rejected for
-the badge. The generator checks WCAG contrast: 3:1 for the mark and 4.5:1 for
-the project name.
-
-A normal `bun run pzz:init` writes the badge identity into `public/`:
-`favicon.svg` (badge mark only) and `logo.svg`. Existing files are never
-overwritten (`--no-logo` turns this off; `--force` overwrites). Generate
-`logo-soft.svg` / `logo-pixel.svg` on demand with `--style soft` or
-`--style pixel`.
-
 ## Wish
 
 `pzz init` installs a pinned copy of the
@@ -203,7 +163,7 @@ skill lives in `.agents/skills/pzz-wish/SKILL.md`; the supporting files land in
 and `wish-viz-fonts.mjs`.
 
 Invoke it with `/wish <goal>`, `$wish <goal>` or `wish: <goal>` (for example
-`/wish make pzz logo --all-palettes 10x faster`), or ask for a measurable
+`/wish make the test suite 10x faster`), or ask for a measurable
 performance, reliability, deletion or quality goal. The agent measures the
 baseline, writes a wish card and waits for Accept before changing code. Once
 accepted, everything under `bench/` and `tests/locked/` is read-only for agents;
@@ -285,7 +245,6 @@ Add `.tear-failures/` to `.gitignore` when Tear tests are added.
   commands and OpenCode plugin notes; it only triggers in projects with
   `lat.md/`. lat.md's own `lat-md` skill, when `lat init` installs it
   interactively, stays owned by lat tooling;
-- `pzz-logo` teaches it to generate logos with `pzz:logo`;
 - `pzz-portless` is the official portless skill, split into a short
   `SKILL.md` (pzz workflow, quick start, troubleshooting) plus the full upstream
   reference at `references/portless.md`; it does not recommend a global npm
@@ -322,7 +281,7 @@ The audits and decisions are recorded in
 | env.style | [official README](https://github.com/QuadDepo/env.style/blob/v1.0.1/packages/env.style/README.md) (no official skill or `llms.txt`) | `pzz-env-style` (manual, MIT docs) |
 | Tear | [official skill](https://github.com/anomalyco/tear/blob/v0.4.0/skills/tear/SKILL.md) (npm `@anomaly/tear@0.4.0`; no `llms.txt`) | `pzz-tear` (vendored official, MIT) |
 | Wish | [official skill](https://github.com/max-pantom/wish-kit/blob/v0.2.0/skills/wish/SKILL.md) and [llms.txt](https://wish.primitive8.cc/llms.txt) | `pzz-wish` (vendored official, MIT) |
-| pzz init / logo | this repository | `pzz-init`, `pzz-logo` |
+| pzz init | this repository | `pzz-init` |
 
 Load `pzz-init` and say "add pzz to this project", "install pzz" or "update
 pzz"; the agent runs the right single command and reports what changed.
@@ -346,8 +305,6 @@ bun test            # unit tests
 PZZ_E2E=1 bun test tests/e2e.test.ts   # network e2e, run after a publish
 bun scripts/cli.ts init /path/to/project --dry-run
 bun scripts/cli.ts update /path/to/project --dry-run
-bun scripts/cli.ts logo pzz --out assets/logos
-bun scripts/cli.ts logo pzz --style both --out assets/logos
 ```
 
 ## Publish
@@ -366,10 +323,9 @@ bun publish
 | Path | Purpose |
 | --- | --- |
 | `bin/pzz.cjs` | npm bin entrypoint; re-executes Bun with `scripts/cli.ts`. |
-| `scripts/cli.ts` | CLI entrypoint; routes `init`, `setup` (deprecated alias), `update`, `logo`, `help` and `--version`. |
-| `scripts/init.ts` | Single-command executor: dependencies, scripts, skills, config patch, lat, Wish kit, Deepsec scaffold, logos and AGENTS notice. |
+| `scripts/cli.ts` | CLI entrypoint; routes `init`, `setup` (deprecated alias), `update`, `help` and `--version`. |
+| `scripts/init.ts` | Single-command executor: dependencies, scripts, skills, config patch, lat, Wish kit, Deepsec scaffold and AGENTS notice. |
 | `scripts/update.ts` | `pzz update`: installs latest pzz and re-runs the project's `pzz:init`. |
-| `scripts/logo.ts` | The `pzz logo` command. |
 | `scripts/lib/init-plan.ts` | Unified framework/target detection and init plan. |
 | `scripts/lib/scripts.ts` | `pzz:*` script defaults, legacy migration and custom-script preservation. |
 | `scripts/lib/skills.ts` | Recursive skill installation, freshness and workspace skill selection. |
@@ -379,12 +335,10 @@ bun publish
 | `scripts/lib/deepsec.ts` | Deepsec scaffold detection and pinned `deepsec@2.3.16 init --scaffold-only` runner. |
 | `scripts/lib/env-style.ts` | magicast patches and AST detection for Next/Vite/Astro configs. |
 | `scripts/lib/lat-plugin.ts` | Source of the OpenCode 2 plugin that exposes lat.md tools. |
-| `scripts/lib/logo/` | Palette, font, label, layout and SVG rendering. |
 | `skills/pzz-deepsec/SKILL.md` | Official deepsec skill (commit `631c499`, npm `2.3.16`), extended with pzz scaffold notes. |
 | `skills/pzz-env-style/SKILL.md` | Manual env.style skill based on the official README (no upstream skill or `llms.txt`). |
 | `skills/pzz-init/SKILL.md` | Agent workflow for the one-command init/update flow. |
 | `skills/pzz-lat/SKILL.md` | Official lat.md skill template (v0.13.14), extended with pzz integration notes. |
-| `skills/pzz-logo/SKILL.md` | Agent workflow for generating logos. |
 | `skills/pzz-portless/SKILL.md` | Short pzz portless guide; full upstream reference in `skills/pzz-portless/references/portless.md`. |
 | `skills/pzz-tear/SKILL.md` | Official Tear skill (v0.4.0), extended with pzz Bun/dependency notes. |
 | `skills/pzz-wish/SKILL.md` | Vendored Wish skill (pinned upstream, `pzz-wish` deltas). |
@@ -393,9 +347,7 @@ bun publish
 | `assets/deepsec/LICENSE`, `assets/deepsec/NOTICE` | Apache-2.0 licence and NOTICE for the vendored deepsec skill. |
 | `assets/portless/LICENSE` | Apache-2.0 licence for the vendored portless skill. |
 | `assets/lat/LICENSE` | MIT licence for the vendored lat.md skill template. |
-| `assets/fonts/` | Allo, Geist Pixel and OpenMono (subset) fonts, with their OFL licences. |
-| `assets/logos/` | Generated reference logos (`pzz`, `pzz-soft`, `pzz-pixel`). |
-| `tests/` | Unit tests for init, CLI, scripts, skills, AGENTS notice, env.style, Wish, Deepsec, Tear, logos and the optional network e2e. |
+| `tests/` | Unit tests for init, CLI, scripts, skills, AGENTS notice, env.style, Wish, Deepsec, Tear and the optional network e2e. |
 | `docs/agents/` | Per-repo config for the Matt Pocock engineering skills. |
 | `docs/adr/` | Architecture decisions. |
 | `AGENTS.md` | Global guidance, plus pzz-specific rules at the bottom. |

@@ -10,6 +10,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { skillSourceFiles } from "../scripts/lib/skills.ts";
 import {
   appendWishAgents,
   appendWishGitignore,
@@ -162,7 +163,6 @@ describe("vendored Wish kit", () => {
       "pzz-env-style",
       "pzz-init",
       "pzz-lat",
-      "pzz-logo",
       "pzz-portless",
       "pzz-tear",
       "pzz-wish",
@@ -170,12 +170,15 @@ describe("vendored Wish kit", () => {
     for (const skill of sources) {
       const source = readFileSync(join(skillsDir, skill, "SKILL.md"), "utf8");
       expect(source).toContain(`name: ${skill}\n`);
-      expect(
-        readFileSync(
-          join(PACKAGE_ROOT, ".agents", "skills", skill, "SKILL.md"),
-          "utf8",
-        ),
-      ).toBe(source);
+      expect(source).toContain("pzz");
+      for (const rel of skillSourceFiles(skill)) {
+        expect(
+          readFileSync(
+            join(PACKAGE_ROOT, ".agents", "skills", skill, rel),
+            "utf8",
+          ),
+        ).toBe(readFileSync(join(skillsDir, skill, rel), "utf8"));
+      }
     }
   });
 });
