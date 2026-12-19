@@ -513,6 +513,22 @@ describe("createPlan", () => {
     });
   });
 
+  test("plans removal of the legacy wish skill", () => {
+    const dir = temp();
+    writePackage(dir, { name: "app" });
+    const legacy = join(dir, ".agents", "skills", "wish");
+    mkdirSync(legacy, { recursive: true });
+    writeFileSync(
+      join(legacy, "SKILL.md"),
+      "---\nname: wish\n---\n\n`bun scripts/wish-viz.mjs`\n",
+    );
+
+    const info = detectProject(dir);
+    expect(info.hasLegacyWishSkill).toBe(true);
+    const plan = createPlan(info, options);
+    expect(plan.actions).toContainEqual({ type: "remove-legacy-wish-skill" });
+  });
+
   test("respects .wish.json settings", () => {
     const dir = temp();
     writePackage(dir, { name: "app" });

@@ -4,9 +4,11 @@ import { envStyleSnippet } from "./env-style.ts";
 import { LAT_PLUGIN_PATH, V1_PLUGIN_MARKER } from "./lat-plugin.ts";
 import {
   type AgentFile,
+  canInstallWish as canInstallWishHere,
   findAgentsFile,
-  findGitRoot,
-  hasWishAgentsSection,
+  hasLegacyWishSkill as hasLegacyWishSkillHere,
+  hasLockedProofDirs as hasLockedProofDirsHere,
+  hasWishAgents,
   hasWishHook,
   hasWishIgnore,
   type WishConfigStatus,
@@ -53,6 +55,7 @@ export type ProjectInfo = {
   wishConfig: WishConfigStatus;
   hasWishHook: boolean;
   hasLockedProofDirs: boolean;
+  hasLegacyWishSkill: boolean;
   canInstallWish: boolean;
 };
 
@@ -78,6 +81,7 @@ export type InitAction =
       file: string;
     }
   | { type: "write-agents" }
+  | { type: "remove-legacy-wish-skill" }
   | { type: "write-wish-files"; files: string[] }
   | { type: "append-wish-agents"; file: AgentFile }
   | { type: "append-wish-gitignore" }
@@ -153,6 +157,7 @@ export function detectProject(dir: string): ProjectInfo {
       wishConfig: "missing",
       hasWishHook: false,
       hasLockedProofDirs: false,
+      hasLegacyWishSkill: false,
       canInstallWish: false,
     };
   }
@@ -209,18 +214,6 @@ export function detectProject(dir: string): ProjectInfo {
     }
   }
   const agentsFile = findAgentsFile(dir);
-  const gitRoot = findGitRoot(dir);
-  const canInstallWish = gitRoot === null || resolve(gitRoot) === resolve(dir);
-  let hasAgentsWishSection = false;
-  if (agentsFile) {
-    try {
-      hasAgentsWishSection = hasWishAgentsSection(
-        readFileSync(join(dir, agentsFile), "utf8"),
-      );
-    } catch {
-      hasAgentsWishSection = false;
-    }
-  }
   return {
     dir,
     packageName: pkg.name ?? null,
@@ -252,14 +245,13 @@ export function detectProject(dir: string): ProjectInfo {
       ) && existsSync(join(dir, "public", "logo.svg")),
     wishFilesToWrite: wishFilesToWrite(dir),
     agentsFile,
-    hasWishAgentsSection: hasAgentsWishSection,
+    hasWishAgentsSection: hasWishAgents(dir),
     hasWishIgnore: hasWishIgnore(dir),
     wishConfig: wishConfigStatus(dir),
     hasWishHook: hasWishHook(dir),
-    hasLockedProofDirs:
-      existsSync(join(dir, "bench")) ||
-      existsSync(join(dir, "tests", "locked")),
-    canInstallWish,
+    hasLockedProofDirs: hasLockedProofDirsHere(dir),
+    hasLegacyWishSkill: hasLegacyWishSkillHere(dir),
+    canInstallWish: canInstallWishHere(dir),
   };
 }
 
@@ -361,6 +353,9 @@ export function createPlan(info: ProjectInfo, options: InitOptions): InitPlan {
       "Wish is repo-level and was skipped here: this directory is inside a parent Git repository. Run `pzz init` at the repo root to install it.",
     );
   } else {
+    if (info.hasLegacyWishSkill) {
+      actions.push({ type: "remove-legacy-wish-skill" });
+    }
     if (info.wishFilesToWrite.length > 0) {
       actions.push({ type: "write-wish-files", files: info.wishFilesToWrite });
     }

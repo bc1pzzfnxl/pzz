@@ -1,5 +1,5 @@
 ---
-name: wish
+name: pzz-wish
 description: Wish programming for coding agents. Turns an ambitious goal ("make this 100x faster", "delete half the codebase without breaking anything", "no duplicate licenses") into a measured wish card the user approves, locks a benchmark or test the agent may not edit, then loops until the target is hit. Use when the user types /wish, $wish, or "wish:".
 argument-hint: "[quick|full|dry] [rough ask]"
 ---
@@ -225,7 +225,7 @@ If the user asks to resume or continue a wish (or you are already on a `wish/<sl
 
 - **Claude Code:** invoked via `/wish <ask>` (`.claude/commands/wish.md`). Uses `AskUserQuestion` in Phase 3.
 - **Cursor:** invoked via `/wish <ask>` (`.cursor/commands/wish.md`). Uses the ask-with-options tool if available, otherwise numbered reply.
-- **Codex / OpenCode / Antigravity / Amp:** reads `.agents/skills/wish/SKILL.md` and `AGENTS.md`. Invoke with `$wish <ask>`, `/wish <ask>`, or `wish: <ask>`.
+- **Codex / OpenCode / Antigravity / Amp:** reads `.agents/skills/pzz-wish/SKILL.md` and `AGENTS.md`. Invoke with `$wish <ask>`, `/wish <ask>`, or `wish: <ask>`.
 - **Windsurf:** invoked via `/wish <ask>` (`.windsurf/workflows/wish.md`).
 - **GitHub Copilot:** invoked via `/wish <ask>` (`.github/prompts/wish.prompt.md`).
 

@@ -3,6 +3,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -12,15 +13,18 @@ import { dirname, join, resolve } from "node:path";
 import {
   appendWishAgents,
   appendWishGitignore,
+  hasLegacyWishSkill,
   hasWishAgentsSection,
   hasWishHook,
   hasWishIgnore,
+  removeLegacyWishSkill,
   WISH_COMMIT,
   WISH_FILES,
   WISH_VERSION,
   wishAgentsSnippet,
   wishConfigStatus,
   wishFilesToWrite,
+  wishKitIsCurrent,
   writeWishConfig,
   writeWishFiles,
 } from "../scripts/lib/wish.ts";
@@ -63,21 +67,43 @@ describe("vendored Wish kit", () => {
 
   test("patches the skill for Bun and pzz", () => {
     const skill = readFileSync(
-      join(PACKAGE_ROOT, "skills", "wish", "SKILL.md"),
+      join(PACKAGE_ROOT, "skills", "pzz-wish", "SKILL.md"),
       "utf8",
     );
+    expect(skill).toStartWith("---\nname: pzz-wish\n");
     expect(skill).toContain("bun scripts/wish-viz.mjs <slug>");
     expect(skill).not.toContain("node scripts/wish-viz.mjs");
     expect(skill).not.toContain("npx github:max-pantom/wish-kit --viz");
+    expect(skill).toContain(".agents/skills/pzz-wish/SKILL.md");
     expect(
       readFileSync(
-        join(PACKAGE_ROOT, ".agents", "skills", "wish", "SKILL.md"),
+        join(PACKAGE_ROOT, ".agents", "skills", "pzz-wish", "SKILL.md"),
         "utf8",
       ),
     ).toBe(skill);
     const snippet = wishAgentsSnippet();
-    expect(snippet).toContain(".agents/skills/wish/SKILL.md");
+    expect(snippet).toContain(".agents/skills/pzz-wish/SKILL.md");
+    expect(snippet).not.toContain(".agents/skills/wish/SKILL.md");
     expect(snippet).not.toContain(".claude/skills/wish");
+  });
+
+  test("prefixes every pzz skill and ships a pzz-lat skill", () => {
+    const skillsDir = join(PACKAGE_ROOT, "skills");
+    const sources = readdirSync(skillsDir, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
+      .sort();
+    expect(sources).toEqual(["pzz-init", "pzz-lat", "pzz-logo", "pzz-wish"]);
+    for (const skill of sources) {
+      const source = readFileSync(join(skillsDir, skill, "SKILL.md"), "utf8");
+      expect(source).toContain(`name: ${skill}\n`);
+      expect(
+        readFileSync(
+          join(PACKAGE_ROOT, ".agents", "skills", skill, "SKILL.md"),
+          "utf8",
+        ),
+      ).toBe(source);
+    }
   });
 });
 
@@ -113,6 +139,20 @@ describe("Wish files", () => {
       );
     }
   });
+
+  test("detects a complete Wish kit", () => {
+    const dir = temp();
+    expect(wishKitIsCurrent(dir)).toBe(false);
+    writeWishFiles(dir, WISH_TARGETS);
+    writeFileSync(join(dir, "AGENTS.md"), "# AGENTS\n");
+    appendWishAgents(dir, "AGENTS.md");
+    appendWishGitignore(dir);
+    writeWishConfig(dir);
+    expect(wishKitIsCurrent(dir)).toBe(true);
+
+    rmSync(join(dir, ".gitignore"));
+    expect(wishKitIsCurrent(dir)).toBe(false);
+  });
 });
 
 describe("Wish AGENTS section", () => {
@@ -124,7 +164,7 @@ describe("Wish AGENTS section", () => {
     appendWishAgents(dir, "AGENTS.md");
     const content = readFileSync(join(dir, "AGENTS.md"), "utf8");
     expect(content).toStartWith("# AGENTS\n\n## Wish programming\n");
-    expect(content).toContain(".agents/skills/wish/SKILL.md");
+    expect(content).toContain(".agents/skills/pzz-wish/SKILL.md");
     expect(content.endsWith("\n")).toBe(true);
     expect(hasWishAgentsSection(content)).toBe(true);
 
@@ -189,6 +229,37 @@ describe("Wish .wish.json", () => {
     expect(wishConfigStatus(dir)).toBe("invalid");
     writeFileSync(join(dir, ".wish.json"), "[]\n");
     expect(wishConfigStatus(dir)).toBe("invalid");
+  });
+});
+
+describe("Legacy wish skill", () => {
+  test("detects and removes the old pzz-owned wish skill", () => {
+    const dir = temp();
+    const legacy = join(dir, ".agents", "skills", "wish");
+    mkdirSync(legacy, { recursive: true });
+    writeFileSync(
+      join(legacy, "SKILL.md"),
+      "---\nname: wish\ndescription: old\n---\n\nRun `bun scripts/wish-viz.mjs`.\n",
+    );
+    expect(hasLegacyWishSkill(dir)).toBe(true);
+    expect(wishKitIsCurrent(dir)).toBe(false);
+
+    removeLegacyWishSkill(dir);
+    expect(hasLegacyWishSkill(dir)).toBe(false);
+    expect(existsSync(legacy)).toBe(false);
+  });
+
+  test("leaves a foreign wish skill alone", () => {
+    const dir = temp();
+    const foreign = join(dir, ".agents", "skills", "wish");
+    mkdirSync(foreign, { recursive: true });
+    writeFileSync(
+      join(foreign, "SKILL.md"),
+      "---\nname: wish\ndescription: custom\n---\n\nMy own wish skill.\n",
+    );
+    expect(hasLegacyWishSkill(dir)).toBe(false);
+    removeLegacyWishSkill(dir);
+    expect(existsSync(join(foreign, "SKILL.md"))).toBe(true);
   });
 });
 

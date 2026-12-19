@@ -21,22 +21,23 @@ binary is installed.
 
 - `bin/pzz.cjs`: npm bin entrypoint; re-executes Bun with `scripts/cli.ts`.
 - `scripts/cli.ts`: CLI entrypoint; routes `setup`, `init` and `logo`.
-- `scripts/setup.ts`: adds the pzz dependency, scripts and skills to a project.
+- `scripts/setup.ts`: adds the pzz dependency, scripts, `pzz-*` skills and Wish kit to a project.
 - `scripts/init.ts`: per-repo init (portless, lat, env.style, Wish, logos).
 - `scripts/logo.ts`: the `pzz logo` command.
-- `scripts/lib/setup-plan.ts`: dependency, scripts and skills plan.
+- `scripts/lib/setup-plan.ts`: dependency, scripts, skills and Wish kit plan.
 - `scripts/lib/init-plan.ts`: framework detection and init plan.
-- `scripts/lib/wish.ts`: vendored Wish kit detection, writes and hook install.
+- `scripts/lib/wish.ts`: vendored Wish kit detection, writes, legacy skill cleanup and hook install.
 - `scripts/lib/env-style.ts`: magicast patches for Next/Vite/Astro configs.
 - `scripts/lib/lat-plugin.ts`: source of the OpenCode 2 plugin that exposes lat.md tools.
 - `scripts/lib/logo/`: palette, font, label, layout and SVG rendering.
 - `skills/pzz-init/SKILL.md`: agent workflow for running `pzz init` end to end.
+- `skills/pzz-lat/SKILL.md`: agent workflow for using and updating lat.md.
 - `skills/pzz-logo/SKILL.md`: agent workflow for generating logos.
-- `skills/wish/SKILL.md`: vendored Wish skill, pinned to upstream v0.2.0 with the Bun deltas recorded in ADR 0002.
+- `skills/pzz-wish/SKILL.md`: vendored Wish skill, pinned to upstream v0.2.0 with the deltas recorded in ADR 0002 and ADR 0003.
 - `assets/wish/`: vendored Wish scripts, viz report, workflow, AGENTS snippet and MIT licence.
 - `assets/fonts/`: Allo and Geist Pixel static OTFs plus the OpenMono Bold subset, with OFL licences.
 - `assets/logos/`: generated reference logos.
-- `tests/init-plan.test.ts`, `tests/env-style.test.ts`, `tests/lat-plugin.test.ts`, `tests/logo.test.ts`, `tests/setup-plan.test.ts`, `tests/wish.test.ts`: unit tests.
+- `tests/init-plan.test.ts`, `tests/env-style.test.ts`, `tests/lat-plugin.test.ts`, `tests/logo.test.ts`, `tests/setup-plan.test.ts`, `tests/wish.test.ts`: unit tests (including the `pzz-*` skill layout).
 - `docs/agents/`: per-repo config for the Matt Pocock engineering skills.
 - `docs/adr/`: architecture decisions.
 - `AGENTS.md`: global guidance, plus pzz-specific rules at the bottom.
@@ -50,7 +51,8 @@ binary is installed.
 - env.style is patched through magicast for Next/Vite/Astro. Astro is Vite-based: inject `envStyle()` into `vite.plugins` in `astro.config.*`. When the config is ambiguous or unsupported, print the snippet instead of writing.
 - The OpenCode plugin targets the V2 API only: `@opencode/plugin` and `Plugin.define`. OpenCode 2 rejects the V1 `@opencode-ai/plugin` package at load time, so never write that import. Keep the plugin free of absolute paths: resolve `bun` and the lat.md CLI at load time.
 - The default badge logo is fixed geometry in `scripts/lib/logo/layout.ts` (`layoutBadge`): cobalt tile by default (recolorable per project with `--palette`, geometry unchanged), double-Z mark at scale 0.72, full `PZZ` / `PZZ-<project>` name in OpenMono Bold below (one line, or two when the name is long), the whole block centred in the tile. The shipped OpenMono Bold file is subsetted to A-Z, 0-9, hyphen and space. Do not retune these constants casually.
-- Wish is vendored at a pinned upstream commit (see ADR 0002 and `scripts/lib/wish.ts`). Keep the vendored files byte-identical except for the documented pzz deltas; `assets/wish` is excluded from Biome so formatting never rewrites them. Wish has no opt-out flag: `pzz init` always installs it at the repo root (skipped inside a workspace subdirectory) and treats the vendored skill, scripts and workflow as pzz-owned. `AGENTS.md`, `.gitignore` and `.wish.json` only receive additive edits; an existing `viz` value is respected.
+- Every pzz-owned skill lives under `skills/pzz-*` and installs to `.agents/skills/pzz-*` only. Never ship an unprefixed pzz skill, and never touch `.claude`, `.cursor`, `.windsurf` or `.github/prompts` mirrors. `lat-md`, when `lat init` generates it, is lat.md's own skill and stays untouched.
+- Wish is vendored at a pinned upstream commit (see ADR 0002 and `scripts/lib/wish.ts`). Keep the vendored files byte-identical except for the documented pzz deltas; `assets/wish` is excluded from Biome so formatting never rewrites them. Wish has no opt-out flag: both `pzz setup` and `pzz init` install or refresh it at the repo root (skipped inside a workspace subdirectory) and treat the vendored skill, scripts and workflow as pzz-owned. `AGENTS.md`, `.gitignore` and `.wish.json` only receive additive edits; an existing `viz` value is respected. The legacy `.agents/skills/wish` folder from pzz 0.9.0 is removed only when it still matches that pzz-owned copy.
 - Keep pzz-specific additions at the bottom of `AGENTS.md`; the guidance above stays aligned with `~/.config/opencode/AGENTS.md`.
 - Write every skill under `skills/` and every doc (`README.md`, `CONTRIBUTING.md`, `GLOSSARY.md`, `docs/`) in English, regardless of the conversation language.
 - Scratch directories go under `~`, not `/tmp`, which is a small tmpfs.
@@ -58,11 +60,13 @@ binary is installed.
 ## pzz setup
 
 `pzz setup <dir>` adds `@bc1pzzfnxl/pzz@^<version>` to the target's devDependencies, wires
-the `pzz:init`, `pzz:logo` and `pzz:update` scripts, and installs
-`.agents/skills/pzz-init/SKILL.md`, `.agents/skills/pzz-logo/SKILL.md` and
-`.agents/skills/wish/SKILL.md`. It refreshes those package-owned skills when
-their content differs, is idempotent, needs an existing `package.json`, and
-never touches Git. Tests live in `tests/setup-plan.test.ts`.
+the `pzz:init`, `pzz:logo` and `pzz:update` scripts, installs
+`.agents/skills/{pzz-init,pzz-lat,pzz-logo,pzz-wish}/SKILL.md`, and installs
+or refreshes the Wish kit at the repo root. It removes the legacy pzz-owned
+`.agents/skills/wish` folder, is idempotent, needs an existing `package.json`,
+never commits, skips the Wish kit inside a parent Git repository, and installs
+the local Wish hook when the target is a Git repo. Tests live in
+`tests/setup-plan.test.ts` and `tests/wish.test.ts`.
 
 ## pzz init
 
@@ -72,8 +76,8 @@ never touches Git. Tests live in `tests/setup-plan.test.ts`.
 stops otherwise. It never installs global tools, never writes `docs/agents/`,
 and never commits.
 
-At the repo root, `pzz:init` also installs the Wish kit without a Wish flag:
-the skill, `scripts/wish-lock-check.sh`, `scripts/install-wish-lock-hooks.sh`,
+At the repo root, `pzz:init` also installs the Wish kit with no Wish flag,
+including `.agents/skills/pzz-wish/SKILL.md`, `scripts/wish-lock-check.sh`, `scripts/install-wish-lock-hooks.sh`,
 `scripts/wish-viz.mjs`, `scripts/wish-viz-fonts.mjs`,
 `.github/workflows/wish-lock.yml`, the `## Wish programming` section in
 `AGENTS.md` (or `CLAUDE.md`), `.wish/` in `.gitignore`, `.wish.json` with
@@ -82,7 +86,8 @@ hook through `sh scripts/install-wish-lock-hooks.sh`. If `sh` is missing or the
 hook install fails, `pzz init` warns and continues; the GitHub workflow still
 enforces the lock. It skips Wish inside a workspace subdirectory (a parent Git
 repo). The ADR (`docs/adr/0002-wish-skill.md`) records the pinned upstream
-commit, the pzz deltas and the update procedure.
+commit, the pzz deltas and the update procedure; ADR 0003 records the `pzz-*`
+skill naming and setup/update installation.
 
 ## Logos
 

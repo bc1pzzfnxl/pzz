@@ -17,6 +17,13 @@ import {
   SKILLS,
   UPDATE_SCRIPT,
 } from "../scripts/lib/setup-plan.ts";
+import {
+  appendWishAgents,
+  appendWishGitignore,
+  WISH_FILES,
+  writeWishConfig,
+  writeWishFiles,
+} from "../scripts/lib/wish.ts";
 
 const dirs: string[] = [];
 const versions = { pzz: "0.1.0" };
@@ -38,6 +45,23 @@ function copySkill(dir: string, skill: string): void {
     join(target, "SKILL.md"),
     readFileSync(join(import.meta.dir, "..", "skills", skill, "SKILL.md")),
   );
+}
+
+function copySkillsFixture(dir: string): void {
+  for (const skill of SKILLS) {
+    copySkill(dir, skill);
+  }
+}
+
+function writeWishKit(dir: string): void {
+  writeWishFiles(
+    dir,
+    WISH_FILES.map((file) => file.target),
+  );
+  writeFileSync(join(dir, "AGENTS.md"), "# AGENTS\n");
+  appendWishAgents(dir, "AGENTS.md");
+  appendWishGitignore(dir);
+  writeWishConfig(dir);
 }
 
 afterEach(() => {
@@ -76,6 +100,7 @@ describe("setup plan", () => {
       command: UPDATE_SCRIPT,
     });
     expect(plan.actions).toContainEqual({ type: "install-skills" });
+    expect(plan.actions).toContainEqual({ type: "install-wish-kit" });
   });
 
   test("update ignores the pinned caret range and refreshes skills", () => {
@@ -95,9 +120,8 @@ describe("setup plan", () => {
       },
       devDependencies: { [PZZ_PACKAGE]: "^0.1.0" },
     });
-    for (const skill of SKILLS) {
-      copySkill(dir, skill);
-    }
+    copySkillsFixture(dir);
+    writeWishKit(dir);
 
     const plan = createSetupPlan(detectTarget(dir), versions);
     expect(plan.actions).toEqual([]);
@@ -120,8 +144,64 @@ describe("setup plan", () => {
     expect(plan.actions).toContainEqual({ type: "install-skills" });
   });
 
-  test("installs the pzz and wish skills", () => {
-    expect(SKILLS).toEqual(["pzz-init", "pzz-logo", "wish"]);
+  test("installs the pzz-prefixed skills", () => {
+    expect(SKILLS).toEqual(["pzz-init", "pzz-lat", "pzz-logo", "pzz-wish"]);
+  });
+
+  test("refreshes the Wish kit and removes the legacy wish skill", () => {
+    const dir = temp();
+    writePackage(dir, {
+      name: "demo",
+      scripts: {
+        "pzz:init": INIT_SCRIPT,
+        "pzz:logo": LOGO_SCRIPT,
+        "pzz:update": UPDATE_SCRIPT,
+      },
+      devDependencies: { [PZZ_PACKAGE]: "^0.1.0" },
+    });
+    copySkillsFixture(dir);
+    writeWishKit(dir);
+    const legacy = join(dir, ".agents", "skills", "wish");
+    mkdirSync(legacy, { recursive: true });
+    writeFileSync(
+      join(legacy, "SKILL.md"),
+      "---\nname: wish\n---\n\n`bun scripts/wish-viz.mjs`\n",
+    );
+
+    const info = detectTarget(dir);
+    expect(info.hasSkills).toBe(true);
+    expect(info.hasLegacyWishSkill).toBe(true);
+    const plan = createSetupPlan(info, versions);
+    expect(plan.actions).toContainEqual({ type: "install-skills" });
+    expect(plan.actions).toContainEqual({ type: "install-wish-kit" });
+  });
+
+  test("skips the Wish kit inside a parent Git repository", () => {
+    const parent = temp();
+    mkdirSync(join(parent, ".git"));
+    const dir = join(parent, "apps", "site");
+    mkdirSync(dir, { recursive: true });
+    writePackage(dir, { name: "site" });
+
+    const info = detectTarget(dir);
+    expect(info.canInstallWish).toBe(false);
+    const plan = createSetupPlan(info, versions);
+    expect(plan.actions).not.toContainEqual({ type: "install-wish-kit" });
+    expect(plan.notes.join("\n")).toContain("repo-level");
+  });
+
+  test("notes invalid .wish.json and locked proof directories", () => {
+    const dir = temp();
+    writePackage(dir, { name: "demo" });
+    writeFileSync(join(dir, ".wish.json"), "{\n");
+    mkdirSync(join(dir, "bench"));
+
+    const info = detectTarget(dir);
+    expect(info.wishConfigInvalid).toBe(true);
+    expect(info.hasLockedProofDirs).toBe(true);
+    const plan = createSetupPlan(info, versions);
+    expect(plan.notes.join("\n")).toContain("not valid JSON");
+    expect(plan.notes.join("\n")).toContain("WISH_LOCKED_PATHS");
   });
 
   test("refreshes a stale skill", () => {
@@ -135,9 +215,8 @@ describe("setup plan", () => {
       },
       devDependencies: { [PZZ_PACKAGE]: "^0.1.0" },
     });
-    for (const skill of SKILLS) {
-      copySkill(dir, skill);
-    }
+    copySkillsFixture(dir);
+    writeWishKit(dir);
     writeFileSync(
       join(dir, ".agents", "skills", "pzz-logo", "SKILL.md"),
       "---\nname: pzz-logo\n---\n",
