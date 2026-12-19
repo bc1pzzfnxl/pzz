@@ -13,6 +13,7 @@ import { dirname, join, resolve } from "node:path";
 import {
   appendWishAgents,
   appendWishGitignore,
+  foreignCommitMsgHook,
   hasLegacyWishSkill,
   hasWishAgentsSection,
   hasWishHook,
@@ -106,6 +107,19 @@ describe("vendored Wish kit", () => {
     expect(portless).toContain("vercel-labs/portless` v0.19.0");
     expect(portless).toContain("Apache-2.0");
     expect(portless).toContain("## In pzz projects");
+    expect(portless).toContain("references/portless.md");
+    expect(
+      readFileSync(
+        join(
+          PACKAGE_ROOT,
+          "skills",
+          "pzz-portless",
+          "references",
+          "portless.md",
+        ),
+        "utf8",
+      ),
+    ).toContain("## Why portless");
     const lat = readFileSync(
       join(PACKAGE_ROOT, "skills", "pzz-lat", "SKILL.md"),
       "utf8",
@@ -186,7 +200,8 @@ describe("Wish files", () => {
     expect(wishFilesToWrite(dir)).toEqual([]);
   });
 
-  test("writes the skill, scripts and workflow into the project", () => {
+  test("writes the kit scripts, workflow and ignore/config pieces", () => {
+    expect(WISH_TARGETS).not.toContain(".agents/skills/pzz-wish/SKILL.md");
     const dir = temp();
     writeWishFiles(dir, WISH_TARGETS);
     for (const target of WISH_TARGETS) {
@@ -344,6 +359,43 @@ describe("Wish hook detection", () => {
       "#!/bin/sh\n# wish-lock-chain\nsh scripts/wish-lock-check.sh\n",
     );
     expect(hasWishHook(chained)).toBe(true);
+  });
+
+  test("detects hooks in a linked git worktree", () => {
+    const main = temp();
+    const init = Bun.spawnSync(["git", "init", "-q"], { cwd: main });
+    expect(init.exitCode).toBe(0);
+    Bun.spawnSync(["git", "config", "user.email", "test@example.com"], {
+      cwd: main,
+    });
+    Bun.spawnSync(["git", "config", "user.name", "Test"], { cwd: main });
+    expect(
+      Bun.spawnSync(["git", "commit", "--allow-empty", "-q", "-m", "init"], {
+        cwd: main,
+      }).exitCode,
+    ).toBe(0);
+    const wt = join(temp(), "worktree");
+    const added = Bun.spawnSync(["git", "worktree", "add", "-q", wt], {
+      cwd: main,
+    });
+    expect(added.exitCode).toBe(0);
+    expect(hasWishHook(wt)).toBe(false);
+    mkdirSync(join(main, ".git", "hooks"), { recursive: true });
+    writeFileSync(
+      join(main, ".git", "hooks", "commit-msg"),
+      "#!/bin/sh\n# wish-lock-check\n",
+    );
+    expect(hasWishHook(wt)).toBe(true);
+  });
+
+  test("reports a foreign commit-msg hook", () => {
+    const dir = temp();
+    expect(foreignCommitMsgHook(dir)).toBeNull();
+    mkdirSync(join(dir, ".git", "hooks"), { recursive: true });
+    const hook = join(dir, ".git", "hooks", "commit-msg");
+    writeFileSync(hook, "#!/bin/sh\necho custom\n");
+    expect(hasWishHook(dir)).toBe(false);
+    expect(foreignCommitMsgHook(dir)).toBe(hook);
   });
 });
 

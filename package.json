@@ -1,7 +1,7 @@
 {
   "name": "@bc1pzzfnxl/pzz",
-  "version": "0.14.0",
-  "description": "Initialize portless, lat.md, env.style, Tear, Wish, deepsec and pzz logos in a Bun project.",
+  "version": "0.15.0",
+  "description": "One-command toolbox for Bun projects: portless, lat.md, env.style, Tear, Wish, deepsec, logos, skills and managed AGENTS.md.",
   "type": "module",
   "license": "MIT",
   "author": "bc1pzzfnxl <bc1pzzfnxl@proton.me>",
@@ -23,6 +23,8 @@
     "svg",
     "scaffold",
     "wish",
+    "skills",
+    "agents",
     "deepsec",
     "tear"
   ],

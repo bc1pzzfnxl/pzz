@@ -33,12 +33,12 @@ Sources checked:
   `assets/tear/LICENSE`. Deltas: frontmatter name `pzz-tear`, provenance note,
   and the "In pzz projects" section (Bun dependency/launcher notes, pass rules,
   `.tear-failures/` ignore guidance). The rest of the skill stays upstream.
-- `pzz setup` installs `pzz-tear` like the other pzz skills (eight total).
+- `pzz init` installs `pzz-tear` like the other pzz skills (eight total).
 - `pzz init` adds `@anomaly/tear@0.4.0` as an exact devDependency when missing
   (`add-dependencies` via `bun add -d -E`); no Tear test files, scripts or
-  `.gitignore` entries are generated automatically. The pzz section also says
-  how to install the pinned dependency manually (`bun add -d -E
-  @anomaly/tear@0.4.0`) or via `pzz:init` if a project only ran setup/update.
+  `.gitignore` entries are generated automatically. The pzz section says how to
+  install the pinned dependency via `bun run pzz:init` (which `pzz:update` now
+  runs automatically) or `bun add -d -E @anomaly/tear@0.4.0`.
 - The skill only writes a test when asked or when the risk clearly calls for
   it, follows pass 1 with a planted-bug proof and replay, then stops and
   reports before growing the test. No long `--runs`/`--schedule` campaigns or
@@ -56,5 +56,6 @@ Sources checked:
 - `pzz init` never creates test files or modifies test scripts; models remain
   app-specific and user/agent initiated.
 - Tests cover the vendored skill/licence, the eight-skill install list, and the
-  Tear dependency plan (added when missing, skipped when present). E2E verifies
-  the dependency install and `bunx --bun tear` availability in a temp project.
+  Tear dependency plan (added when missing, skipped when present); the optional
+  network e2e verifies a fresh project flow and `bunx --bun tear` availability
+  in a temp project.

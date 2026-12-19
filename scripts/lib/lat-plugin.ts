@@ -15,9 +15,12 @@ export const LAT_PLUGIN_PATH = ".opencode/plugins/lat.ts";
 export const V1_PLUGIN_MARKER = "@opencode-ai/plugin";
 
 const source = `import { Plugin } from "@opencode/plugin"
-import { execFile, execFileSync } from "node:child_process"
+import { execFile } from "node:child_process"
 import { existsSync, readFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
+import { promisify } from "node:util"
+
+const execFileAsync = promisify(execFile)
 
 /** Timeout for a single lat query. */
 const TIMEOUT_MS = 30_000
@@ -26,12 +29,14 @@ const TIMEOUT_MS = 30_000
 const SEARCH_TIMEOUT_MS = 120_000
 
 /** Locate Bun, without hardcoding an install path. */
-function findBun(): string {
+async function findBun(): Promise<string> {
   if (/bun(\\.exe)?$/i.test(process.execPath)) return process.execPath
   try {
     const finder = process.platform === "win32" ? "where" : "which"
-    const found = execFileSync(finder, ["bun"], { encoding: "utf-8" })
-    const first = found
+    const { stdout } = await execFileAsync(finder, ["bun"], {
+      encoding: "utf-8",
+    })
+    const first = String(stdout)
       .split(/\\r?\\n/)
       .map((line) => line.trim())
       .find(Boolean)
@@ -44,17 +49,36 @@ function findBun(): string {
 
 /** Resolve the lat.md CLI through its package manifest, not a fixed path. */
 function findCli(root: string): string | null {
-  const manifest = join(root, "node_modules", "lat.md", "package.json")
-  if (!existsSync(manifest)) return null
+  const manifests: string[] = []
   try {
-    const pkg = JSON.parse(readFileSync(manifest, "utf-8")) as {
-      bin?: string | Record<string, string>
-    }
-    const bin = typeof pkg.bin === "string" ? pkg.bin : pkg.bin?.lat
-    return bin ? resolve(dirname(manifest), bin) : null
+    const resolved = Bun.resolveSync("lat.md/package.json", root)
+    manifests.push(resolved)
   } catch {
-    return null
+    // Fall back to walking node_modules ancestors (Bun workspace hoisting).
   }
+  let current = root
+  while (true) {
+    manifests.push(join(current, "node_modules", "lat.md", "package.json"))
+    const parent = dirname(current)
+    if (parent === current) break
+    current = parent
+  }
+  const seen = new Set<string>()
+  for (const manifest of manifests) {
+    if (seen.has(manifest)) continue
+    seen.add(manifest)
+    if (!existsSync(manifest)) continue
+    try {
+      const pkg = JSON.parse(readFileSync(manifest, "utf-8")) as {
+        bin?: string | Record<string, string>
+      }
+      const bin = typeof pkg.bin === "string" ? pkg.bin : pkg.bin?.lat
+      if (bin) return resolve(dirname(manifest), bin)
+    } catch {
+      // Try the next candidate.
+    }
+  }
+  return null
 }
 
 type Runner = {
@@ -63,7 +87,6 @@ type Runner = {
     signal?: AbortSignal,
     timeout?: number,
   ) => Promise<string>
-  sync: (args: string[]) => string
 }
 
 /** Run the CLI from the project root, with the caller's abort signal. */
@@ -100,14 +123,7 @@ function makeRunner(bun: string, cli: string, root: string): Runner {
       )
     })
 
-  const sync = (args: string[]) =>
-    execFileSync(bun, [cli, ...args], {
-      cwd: root,
-      encoding: "utf-8",
-      timeout: TIMEOUT_MS,
-    })
-
-  return { spawn, sync }
+  return { spawn }
 }
 
 export default Plugin.define({
@@ -119,7 +135,7 @@ export default Plugin.define({
       console.warn("[lat.md] not installed in this project; plugin disabled.")
       return
     }
-    const lat = makeRunner(findBun(), cli, root)
+    const lat = makeRunner(await findBun(), cli, root)
 
     await ctx.tool.transform((editor) => {
       editor.add({
@@ -199,12 +215,11 @@ export default Plugin.define({
         input: { type: "object", properties: {}, additionalProperties: false },
         async execute() {
           try {
-            return { content: lat.sync(["check"]) }
+            return { content: await lat.spawn(["check"]) }
           } catch (error) {
-            const failure = error as { stdout?: string; stderr?: string }
             return {
               content:
-                failure.stdout || failure.stderr || "Check failed",
+                error instanceof Error ? error.message : "Check failed",
             }
           }
         },
@@ -265,7 +280,7 @@ export default Plugin.define({
 
         let checkFailed = false
         try {
-          lat.sync(["check"])
+          await lat.spawn(["check"])
         } catch {
           checkFailed = true
         }
@@ -273,10 +288,17 @@ export default Plugin.define({
         let needsSync = false
         let codeLines = 0
         try {
-          const numstat = execFileSync("git", ["diff", "HEAD", "--numstat"], {
-            cwd: root,
-            encoding: "utf-8",
-          })
+          const { stdout } = await execFileAsync(
+            "git",
+            ["diff", "HEAD", "--numstat"],
+            {
+              cwd: root,
+              encoding: "utf-8",
+              timeout: 5_000,
+              maxBuffer: 1024 * 1024,
+            },
+          )
+          const numstat = String(stdout)
           let latMdLines = 0
           for (const line of numstat.split("\\n")) {
             const parts = line.split("\\t")

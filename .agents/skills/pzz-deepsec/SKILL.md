@@ -1,6 +1,6 @@
 ---
 name: pzz-deepsec
-description: Run deepsec, an AI-powered cyber-security vulnerability scanner. Activates when the user invokes /deepsec, asks to run deepsec, requests a security audit/review or vulnerability scan, or wants to scan their repo, branch, or uncommitted changes for vulnerabilities.
+description: Run deepsec, an AI-powered cyber-security vulnerability scanner, in a pzz project with .deepsec/ (or when asked to set it up). Activates when the user invokes /deepsec, asks to run deepsec, requests a security audit/review or vulnerability scan, or wants to scan their repo, branch, or uncommitted changes for vulnerabilities.
 ---
 
 # /deepsec — scan this repository with deepsec
@@ -32,8 +32,7 @@ Follow this runbook when the user invokes `/deepsec` or asks for a scan.
 
 ## In pzz projects
 
-`pzz init` scaffolds `.deepsec/` with the official pinned `npx -y deepsec@2.3.16 init --scaffold-only` when it is missing (no dependency install, login, or AI run).
-`pzz setup` installs this skill as `.agents/skills/pzz-deepsec/SKILL.md`.
+`pzz init` at the repository root scaffolds `.deepsec/` with the official pinned `npx -y deepsec@2.3.16 init --scaffold-only` when it is missing (no dependency install, login, or AI run), and installs this skill as `.agents/skills/pzz-deepsec/SKILL.md`. If `pzz:init` or the scaffold is missing, run `bun run pzz:init` (or `bunx @bc1pzzfnxl/pzz init` on a fresh project); deepsec is repo-level and skipped in workspace subdirectories.
 
 - `.deepsec/` is deepsec's own pnpm/npm workspace, checked into Git so
   teammates inherit project context. pzz leaves its `.gitignore`,

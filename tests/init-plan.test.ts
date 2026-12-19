@@ -3,12 +3,31 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  renderToolboxNotice,
+  upsertManagedBlock,
+} from "../scripts/lib/agents-notice.ts";
+import {
+  type AgentsTools,
   createPlan,
   detectProject,
-  renderAgentsFile,
   TEAR_DEPENDENCY,
 } from "../scripts/lib/init-plan.ts";
 import { renderLatPlugin } from "../scripts/lib/lat-plugin.ts";
+import {
+  INIT_SCRIPT,
+  LOGO_SCRIPT,
+  UPDATE_SCRIPT,
+} from "../scripts/lib/scripts.ts";
+import { installSkills, SKILLS } from "../scripts/lib/skills.ts";
+import {
+  ENV_STYLE_VERSION,
+  LAT_VERSION,
+  PORTLESS_VERSION,
+  PZZ_PACKAGE,
+  pzzVersion,
+  TEAR_VERSION,
+  TOOL_DEPENDENCIES,
+} from "../scripts/lib/versions.ts";
 import {
   appendWishAgents,
   appendWishGitignore,
@@ -38,6 +57,80 @@ function temp(): string {
 
 function writePackage(dir: string, pkg: Record<string, unknown>): void {
   writeFileSync(join(dir, "package.json"), JSON.stringify(pkg, null, 2));
+}
+
+function fullTools(overrides: Partial<AgentsTools> = {}): AgentsTools {
+  return {
+    portless: true,
+    lat: true,
+    envStyle: true,
+    tear: true,
+    wish: true,
+    deepsec: true,
+    ...overrides,
+  };
+}
+
+function writeCurrentNotice(dir: string, tools = fullTools()): void {
+  const notice = renderToolboxNotice(
+    { ...tools, logo: true },
+    tools.wish ? "root" : "subdir",
+  );
+  const result = upsertManagedBlock("# AGENTS.md\n", notice, {
+    title: "AGENTS.md",
+  });
+  writeFileSync(join(dir, "AGENTS.md"), result.content);
+  if (tools.wish) appendWishAgents(dir, "AGENTS.md");
+}
+
+function writeCompleteProject(dir: string): void {
+  writePackage(dir, {
+    name: "app",
+    scripts: {
+      dev: "next dev",
+      "dev:portless": "portless",
+      "lat:init": "lat init",
+      "lat:check": "lat check",
+      "pzz:init": INIT_SCRIPT,
+      "pzz:logo": LOGO_SCRIPT,
+      "pzz:update": UPDATE_SCRIPT,
+    },
+    dependencies: { next: "16" },
+    devDependencies: {
+      [PZZ_PACKAGE]: "^0.1.0",
+      portless: PORTLESS_VERSION,
+      "lat.md": LAT_VERSION,
+      "env.style": ENV_STYLE_VERSION,
+      "@anomaly/tear": TEAR_VERSION,
+    },
+  });
+  writeFileSync(
+    join(dir, "next.config.ts"),
+    [
+      'import { withEnvStyles } from "env.style";',
+      "export default withEnvStyles({});",
+      "",
+    ].join("\n"),
+  );
+  mkdirSync(join(dir, "lat.md"));
+  mkdirSync(join(dir, "docs", "agents"), { recursive: true });
+  mkdirSync(join(dir, ".opencode", "plugins"), { recursive: true });
+  writeFileSync(join(dir, ".opencode", "plugins", "lat.ts"), renderLatPlugin());
+  installSkills(dir, [...SKILLS]);
+  mkdirSync(join(dir, ".git", "hooks"), { recursive: true });
+  writeFileSync(
+    join(dir, ".git", "hooks", "commit-msg"),
+    "#!/bin/sh\n# wish-lock-check\n",
+  );
+  writeWishFiles(dir, WISH_TARGETS);
+  appendWishGitignore(dir);
+  writeWishConfig(dir);
+  writeCurrentNotice(dir);
+  mkdirSync(join(dir, ".deepsec"));
+  writeFileSync(
+    join(dir, ".deepsec", "deepsec.config.ts"),
+    "export default {};\n",
+  );
 }
 
 afterEach(() => {
@@ -102,13 +195,40 @@ describe("detectProject", () => {
     expect(info.hasLatDir).toBe(true);
     expect(info.hasEnvStyle).toBe(true);
     expect(info.hasAgentsFile).toBe(true);
+    expect(info.agentFiles).toEqual(["AGENTS.md"]);
     expect(info.hasDocsAgents).toBe(true);
     expect(info.hasGit).toBe(true);
+  });
+
+  test("detects env.style from the AST, not a comment", () => {
+    const dir = temp();
+    writePackage(dir, { name: "app", dependencies: { vite: "8" } });
+    writeFileSync(
+      join(dir, "vite.config.ts"),
+      "// envStyle()\nexport default {};\n",
+    );
+    expect(detectProject(dir).hasEnvStyleConfig).toBe(false);
+
+    writeFileSync(
+      join(dir, "vite.config.ts"),
+      'import { envStyle } from "env.style/vite";\nexport default { plugins: [envStyle()] };\n',
+    );
+    expect(detectProject(dir).hasEnvStyleConfig).toBe(true);
+  });
+
+  test("lists both AGENTS.md and CLAUDE.md when both exist", () => {
+    const dir = temp();
+    writePackage(dir, { name: "app" });
+    writeFileSync(join(dir, "AGENTS.md"), "# AGENTS\n");
+    writeFileSync(join(dir, "CLAUDE.md"), "# CLAUDE\n");
+    const info = detectProject(dir);
+    expect(info.agentFiles).toEqual(["AGENTS.md", "CLAUDE.md"]);
+    expect(info.agentsFile).toBe("AGENTS.md");
   });
 });
 
 describe("createPlan", () => {
-  test("plans Next.js setup", () => {
+  test("plans the single-command setup for Next.js", () => {
     const dir = temp();
     writePackage(dir, {
       name: "app",
@@ -119,8 +239,36 @@ describe("createPlan", () => {
 
     const plan = createPlan(detectProject(dir), options);
     expect(plan.actions).toContainEqual({
+      type: "bootstrap-pzz",
+      dependency: `${PZZ_PACKAGE}@^${pzzVersion()}`,
+    });
+    expect(plan.actions).toContainEqual({
       type: "add-dependencies",
-      dependencies: ["portless", "lat.md", "env.style", TEAR_DEPENDENCY],
+      dependencies: [
+        TOOL_DEPENDENCIES.portless,
+        TOOL_DEPENDENCIES.lat,
+        TOOL_DEPENDENCIES.envStyle,
+        TEAR_DEPENDENCY,
+      ],
+    });
+    expect(plan.actions).toContainEqual({
+      type: "add-script",
+      name: "pzz:init",
+      command: INIT_SCRIPT,
+    });
+    expect(plan.actions).toContainEqual({
+      type: "add-script",
+      name: "pzz:logo",
+      command: LOGO_SCRIPT,
+    });
+    expect(plan.actions).toContainEqual({
+      type: "add-script",
+      name: "pzz:update",
+      command: UPDATE_SCRIPT,
+    });
+    expect(plan.actions).toContainEqual({
+      type: "install-skills",
+      skills: [...SKILLS],
     });
     expect(plan.actions).toContainEqual({
       type: "add-script",
@@ -133,7 +281,7 @@ describe("createPlan", () => {
       file: "next.config.ts",
     });
     expect(plan.actions).toContainEqual(
-      expect.objectContaining({ type: "write-agents" }),
+      expect.objectContaining({ type: "upsert-agents" }),
     );
     expect(plan.notes.join("\n")).toContain("setup-matt-pocock-skills");
   });
@@ -158,11 +306,61 @@ describe("createPlan", () => {
     });
     expect(plan.actions).toContainEqual({
       type: "add-dependencies",
-      dependencies: ["portless", "lat.md", TEAR_DEPENDENCY],
+      dependencies: [
+        TOOL_DEPENDENCIES.portless,
+        TOOL_DEPENDENCIES.lat,
+        TEAR_DEPENDENCY,
+      ],
     });
   });
 
-  test("writes AGENTS.md matching the workspace and enabled tools", () => {
+  test("adds pzz itself when missing and skips bootstrap when present", () => {
+    const dir = temp();
+    writePackage(dir, { name: "app" });
+    let plan = createPlan(detectProject(dir), options);
+    expect(plan.actions).toContainEqual({
+      type: "bootstrap-pzz",
+      dependency: `${PZZ_PACKAGE}@^${pzzVersion()}`,
+    });
+
+    writePackage(dir, {
+      name: "app",
+      devDependencies: { [PZZ_PACKAGE]: "^0.1.0" },
+    });
+    plan = createPlan(detectProject(dir), options);
+    expect(plan.actions).not.toContainEqual(
+      expect.objectContaining({ type: "bootstrap-pzz" }),
+    );
+  });
+
+  test("reconciles pzz scripts and preserves custom ones", () => {
+    const dir = temp();
+    writePackage(dir, {
+      name: "app",
+      scripts: {
+        "pzz:init": "pzz init --no-lat",
+        "pzz:update": `bun add -d ${PZZ_PACKAGE}@latest && pzz setup`,
+      },
+    });
+    const plan = createPlan(detectProject(dir), options);
+    expect(plan.actions).toContainEqual({
+      type: "add-script",
+      name: "pzz:logo",
+      command: LOGO_SCRIPT,
+    });
+    expect(plan.actions).toContainEqual({
+      type: "add-script",
+      name: "pzz:update",
+      command: UPDATE_SCRIPT,
+      previous: `bun add -d ${PZZ_PACKAGE}@latest && pzz setup`,
+    });
+    expect(plan.actions).not.toContainEqual(
+      expect.objectContaining({ name: "pzz:init", command: INIT_SCRIPT }),
+    );
+    expect(plan.notes.join("\n")).toContain("Kept custom script `pzz:init`");
+  });
+
+  test("writes the managed notice matching the workspace and enabled tools", () => {
     const parent = temp();
     mkdirSync(join(parent, ".git"));
     const dir = join(parent, "apps", "site");
@@ -175,25 +373,114 @@ describe("createPlan", () => {
       envStyle: false,
     });
     const action = plan.actions.find(
-      (item): item is Extract<typeof item, { type: "write-agents" }> =>
-        item.type === "write-agents",
+      (item): item is Extract<typeof item, { type: "upsert-agents" }> =>
+        item.type === "upsert-agents",
     );
+    expect(action?.workspace).toBe("subdir");
     expect(action?.tools).toEqual({
       portless: true,
       lat: false,
       envStyle: false,
+      tear: true,
       wish: false,
       deepsec: false,
-      tear: true,
+    });
+    expect(plan.actions).toContainEqual({
+      type: "install-skills",
+      skills: SKILLS.filter(
+        (skill) => skill !== "pzz-wish" && skill !== "pzz-deepsec",
+      ),
+    });
+    expect(plan.actions).not.toContainEqual(
+      expect.objectContaining({ type: "append-wish-agents" }),
+    );
+
+    const content = renderToolboxNotice(
+      { ...(action?.tools as AgentsTools), logo: true },
+      "subdir",
+    );
+    expect(content).toContain("pzz-portless");
+    expect(content).toContain("pzz-tear");
+    expect(content).not.toContain("pzz-wish");
+    expect(content).not.toContain("pzz-deepsec");
+    expect(content).not.toContain("pzz-env-style");
+    expect(content).not.toContain("pzz-lat");
+  });
+
+  test("refreshes a stale notice and appends to a custom AGENTS.md", () => {
+    const dir = temp();
+    writePackage(dir, { name: "app" });
+    writeFileSync(join(dir, "AGENTS.md"), "# AGENTS\n\nCustom rule.\n");
+    const first = createPlan(detectProject(dir), options);
+    expect(first.actions).toContainEqual(
+      expect.objectContaining({ type: "upsert-agents" }),
+    );
+    expect(first.actions).toContainEqual({
+      type: "append-wish-agents",
+      file: "AGENTS.md",
     });
 
-    const content = renderAgentsFile(action?.tools);
-    expect(content).toContain("portless");
-    expect(content).toContain("Tear: when");
-    expect(content).not.toContain("## Wish programming");
-    expect(content).not.toContain("env.style: when");
-    expect(content).not.toContain("lat.md: when");
-    expect(content).not.toContain("Deepsec:");
+    // Simulate the applied notice only, keeping user text and adding Wish.
+    const notice = renderToolboxNotice({ ...fullTools(), logo: true }, "root");
+    const result = upsertManagedBlock("# AGENTS\n\nCustom rule.\n", notice);
+    writeFileSync(join(dir, "AGENTS.md"), result.content);
+    appendWishAgents(dir, "AGENTS.md");
+    const second = createPlan(detectProject(dir), options);
+    expect(second.actions).not.toContainEqual(
+      expect.objectContaining({ type: "upsert-agents" }),
+    );
+    expect(second.actions).not.toContainEqual(
+      expect.objectContaining({ type: "append-wish-agents" }),
+    );
+  });
+
+  test("updates notices in both AGENTS.md and CLAUDE.md when present", () => {
+    const dir = temp();
+    writePackage(dir, { name: "app" });
+    writeFileSync(join(dir, "AGENTS.md"), "# AGENTS\n");
+    writeFileSync(join(dir, "CLAUDE.md"), "# CLAUDE\n");
+    const plan = createPlan(detectProject(dir), options);
+    expect(plan.actions).toContainEqual(
+      expect.objectContaining({ type: "upsert-agents" }),
+    );
+    expect(plan.actions).toContainEqual({
+      type: "append-wish-agents",
+      file: "AGENTS.md",
+    });
+    expect(plan.actions).toContainEqual({
+      type: "append-wish-agents",
+      file: "CLAUDE.md",
+    });
+  });
+
+  test("leaves malformed AGENTS markers untouched and warns", () => {
+    const dir = temp();
+    writePackage(dir, { name: "app" });
+    writeFileSync(
+      join(dir, "AGENTS.md"),
+      "<!-- pzz:begin v1 -->\nold\n<!-- pzz:begin v1 -->\n",
+    );
+    const plan = createPlan(detectProject(dir), options);
+    expect(plan.warnings.join("\n")).toContain("markers");
+  });
+
+  test("migrates a legacy generated AGENTS.md and skips the stale edit", () => {
+    const dir = temp();
+    writePackage(dir, { name: "app" });
+    const legacy = [
+      "# AGENTS.md",
+      "",
+      "Repository-level guidance for agents. It adds to the global `AGENTS.md`.",
+      "",
+      "- This repo is managed by pzz. Use the matching `pzz-*` skill in `.agents/skills/` before acting on a tool; `pzz init` only adds missing files and never overwrites user work. Do not assume a disabled tool is installed.",
+      "- Run the project's checks before finishing.",
+      "",
+    ].join("\n");
+    writeFileSync(join(dir, "AGENTS.md"), legacy);
+    const plan = createPlan(detectProject(dir), options);
+    expect(plan.actions).toContainEqual(
+      expect.objectContaining({ type: "upsert-agents" }),
+    );
   });
 
   test("plans the Tear dependency when missing and skips it when present", () => {
@@ -216,7 +503,7 @@ describe("createPlan", () => {
 
     writePackage(dir, {
       name: "app",
-      devDependencies: { "@anomaly/tear": "0.4.0" },
+      devDependencies: { "@anomaly/tear": TEAR_VERSION },
     });
     info = detectProject(dir);
     expect(info.hasTear).toBe(true);
@@ -224,6 +511,19 @@ describe("createPlan", () => {
     expect(plan.actions).not.toContainEqual(
       expect.objectContaining({ type: "add-dependencies" }),
     );
+  });
+
+  test("notes installed versions that differ from the tested pins", () => {
+    const dir = temp();
+    writePackage(dir, {
+      name: "app",
+      devDependencies: { portless: "^0.10.0", "lat.md": "0.13.14" },
+    });
+    const plan = createPlan(detectProject(dir), options);
+    expect(plan.notes.join("\n")).toContain(
+      `Installed portless version \`^0.10.0\` differs from the tested \`${PORTLESS_VERSION}\``,
+    );
+    expect(plan.notes.join("\n")).not.toContain("Installed lat.md");
   });
 
   test("warns when there is no dev script", () => {
@@ -276,6 +576,25 @@ describe("createPlan", () => {
     expect(plan.notes.join("\n")).toContain("Configure it manually");
   });
 
+  test("ignores comments when deciding if env.style is configured", () => {
+    const dir = temp();
+    writePackage(dir, {
+      name: "app",
+      scripts: { dev: "vite" },
+      dependencies: { vite: "8" },
+    });
+    writeFileSync(
+      join(dir, "vite.config.ts"),
+      "// envStyle()\nexport default {};\n",
+    );
+    const plan = createPlan(detectProject(dir), options);
+    expect(plan.actions).toContainEqual({
+      type: "patch-env-style",
+      framework: "vite",
+      file: "vite.config.ts",
+    });
+  });
+
   test("does not initialize a nested git repo in a workspace", () => {
     const parent = temp();
     mkdirSync(join(parent, ".git"));
@@ -302,55 +621,31 @@ describe("createPlan", () => {
     expect(plan.warnings.join("\n")).not.toContain("Astro");
   });
 
+  test("orders bootstrap and dependencies before git init and the notice last", () => {
+    const dir = temp();
+    writePackage(dir, { name: "app" });
+    const plan = createPlan(detectProject(dir), options);
+    const types = plan.actions.map((action) => action.type);
+    expect(types.indexOf("bootstrap-pzz")).toBeLessThan(
+      types.indexOf("add-dependencies"),
+    );
+    expect(types.indexOf("add-dependencies")).toBeLessThan(
+      types.indexOf("git-init"),
+    );
+    expect(types.indexOf("lat-init")).toBeLessThan(
+      types.indexOf("upsert-agents"),
+    );
+    expect(types.indexOf("scaffold-deepsec")).toBeLessThan(
+      types.indexOf("upsert-agents"),
+    );
+    expect(types.indexOf("upsert-agents")).toBeLessThan(
+      types.indexOf("append-wish-agents"),
+    );
+  });
+
   test("is idempotent when everything exists", () => {
     const dir = temp();
-    writePackage(dir, {
-      name: "app",
-      scripts: {
-        dev: "next dev",
-        "dev:portless": "portless",
-        "lat:init": "lat init",
-        "lat:check": "lat check",
-      },
-      dependencies: { next: "16" },
-      devDependencies: {
-        portless: "1",
-        "lat.md": "1",
-        "env.style": "1",
-        "@anomaly/tear": "0.4.0",
-      },
-    });
-    writeFileSync(
-      join(dir, "next.config.ts"),
-      [
-        'import { withEnvStyles } from "env.style";',
-        "export default withEnvStyles({});",
-        "",
-      ].join("\n"),
-    );
-    mkdirSync(join(dir, "lat.md"));
-    mkdirSync(join(dir, "docs", "agents"), { recursive: true });
-    mkdirSync(join(dir, ".opencode", "plugins"), { recursive: true });
-    writeFileSync(
-      join(dir, ".opencode", "plugins", "lat.ts"),
-      renderLatPlugin(),
-    );
-    mkdirSync(join(dir, ".git"));
-    writeFileSync(join(dir, "AGENTS.md"), "# AGENTS\n");
-    mkdirSync(join(dir, ".git", "hooks"), { recursive: true });
-    writeFileSync(
-      join(dir, ".git", "hooks", "commit-msg"),
-      "#!/bin/sh\n# wish-lock-check\n",
-    );
-    writeWishFiles(dir, WISH_TARGETS);
-    appendWishAgents(dir, "AGENTS.md");
-    appendWishGitignore(dir);
-    writeWishConfig(dir);
-    mkdirSync(join(dir, ".deepsec"));
-    writeFileSync(
-      join(dir, ".deepsec", "deepsec.config.ts"),
-      "export default {};\n",
-    );
+    writeCompleteProject(dir);
 
     const info = detectProject(dir);
     expect(info.hasEnvStyleConfig).toBe(true);
@@ -373,7 +668,7 @@ describe("createPlan", () => {
       name: "app",
       scripts: { dev: "next dev" },
       dependencies: { next: "16" },
-      devDependencies: { "env.style": "1" },
+      devDependencies: { "env.style": ENV_STYLE_VERSION },
     });
     writeFileSync(join(dir, "next.config.ts"), "export default {};\n");
 
@@ -385,7 +680,7 @@ describe("createPlan", () => {
     });
   });
 
-  test("skips AGENTS.md when disabled", () => {
+  test("skips AGENTS notice and Wish section when agents are off", () => {
     const dir = temp();
     writePackage(dir, { name: "app" });
 
@@ -393,10 +688,33 @@ describe("createPlan", () => {
       ...options,
       agents: false,
     });
-    expect(plan.actions).not.toContainEqual({ type: "write-agents" });
+    expect(plan.actions).not.toContainEqual(
+      expect.objectContaining({ type: "upsert-agents" }),
+    );
+    expect(plan.actions).not.toContainEqual(
+      expect.objectContaining({ type: "append-wish-agents" }),
+    );
+    expect(plan.notes.join("\n")).not.toContain("--no-agents");
+    expect(plan.actions).toContainEqual({
+      type: "write-wish-files",
+      files: WISH_TARGETS,
+    });
+    expect(plan.actions).toContainEqual({ type: "install-wish-hook" });
   });
 
-  test("plans a logo when requested and public/ is empty", () => {
+  test("notes skipped Wish section only when a file exists", () => {
+    const dir = temp();
+    writePackage(dir, { name: "app" });
+    writeFileSync(join(dir, "AGENTS.md"), "# AGENTS\n");
+    const plan = createPlan(detectProject(dir), {
+      ...options,
+      agents: false,
+    });
+    expect(plan.notes.join("\n")).toContain("--no-agents");
+    expect(plan.notes.join("\n")).toContain("AGENTS.md");
+  });
+
+  test("plans a logo by default when public/ is empty", () => {
     const dir = temp();
     writePackage(dir, { name: "pzz-cms" });
 
@@ -490,19 +808,6 @@ describe("createPlan", () => {
     expect(plan.notes.join("\n")).toContain("does not load in OpenCode 2");
   });
 
-  test("generates the missing logos when only a favicon exists", () => {
-    const dir = temp();
-    writePackage(dir, { name: "pzz-cms" });
-    mkdirSync(join(dir, "public"), { recursive: true });
-    writeFileSync(join(dir, "public", "favicon.svg"), "<svg/>\n");
-
-    const plan = createPlan(detectProject(dir), { ...options, logo: true });
-    expect(plan.actions).toContainEqual({
-      type: "logo",
-      name: "pzz-cms",
-    });
-  });
-
   test("plans the vendored Wish kit by default", () => {
     const dir = temp();
     writePackage(dir, { name: "app" });
@@ -521,11 +826,12 @@ describe("createPlan", () => {
       files: WISH_TARGETS,
     });
     expect(plan.actions).toContainEqual(
-      expect.objectContaining({ type: "write-agents" }),
+      expect.objectContaining({ type: "upsert-agents" }),
     );
-    expect(plan.actions).not.toContainEqual(
-      expect.objectContaining({ type: "append-wish-agents" }),
-    );
+    expect(plan.actions).toContainEqual({
+      type: "append-wish-agents",
+      file: "AGENTS.md",
+    });
     expect(plan.actions).toContainEqual({ type: "append-wish-gitignore" });
     expect(plan.actions).toContainEqual({
       type: "write-wish-config",
@@ -533,11 +839,14 @@ describe("createPlan", () => {
     });
     expect(plan.actions).toContainEqual({ type: "install-wish-hook" });
     const types = plan.actions.map((action) => action.type);
+    expect(types.indexOf("add-dependencies")).toBeLessThan(
+      types.indexOf("git-init"),
+    );
     expect(types.indexOf("git-init")).toBeLessThan(
       types.indexOf("install-wish-hook"),
     );
-    expect(types.indexOf("write-agents")).toBeLessThan(
-      types.indexOf("write-wish-files"),
+    expect(types.indexOf("upsert-agents")).toBeLessThan(
+      types.indexOf("append-wish-agents"),
     );
   });
 
@@ -551,7 +860,6 @@ describe("createPlan", () => {
       type: "append-wish-agents",
       file: "AGENTS.md",
     });
-    expect(plan.actions).not.toContainEqual({ type: "write-agents" });
 
     appendWishAgents(dir, "AGENTS.md");
     const next = createPlan(detectProject(dir), options);
@@ -567,32 +875,12 @@ describe("createPlan", () => {
 
     const info = detectProject(dir);
     expect(info.agentsFile).toBe("CLAUDE.md");
+    expect(info.agentFiles).toEqual(["CLAUDE.md"]);
     const plan = createPlan(info, options);
     expect(plan.actions).toContainEqual({
       type: "append-wish-agents",
       file: "CLAUDE.md",
     });
-    expect(plan.actions).not.toContainEqual({ type: "write-agents" });
-  });
-
-  test("skips the Wish AGENTS section when agents are off", () => {
-    const dir = temp();
-    writePackage(dir, { name: "app" });
-
-    const plan = createPlan(detectProject(dir), {
-      ...options,
-      agents: false,
-    });
-    expect(plan.actions).not.toContainEqual({ type: "write-agents" });
-    expect(plan.actions).not.toContainEqual(
-      expect.objectContaining({ type: "append-wish-agents" }),
-    );
-    expect(plan.notes.join("\n")).toContain("--no-agents");
-    expect(plan.actions).toContainEqual({
-      type: "write-wish-files",
-      files: WISH_TARGETS,
-    });
-    expect(plan.actions).toContainEqual({ type: "install-wish-hook" });
   });
 
   test("rewrites only stale Wish files", () => {
@@ -631,10 +919,12 @@ describe("createPlan", () => {
     const next = detectProject(dir);
     expect(next.hasDeepsecScaffold).toBe(true);
     const nextPlan = createPlan(next, options);
-    expect(nextPlan.actions).not.toContainEqual({ type: "scaffold-deepsec" });
+    expect(nextPlan.actions).not.toContainEqual({
+      type: "scaffold-deepsec",
+    });
   });
 
-  test("skips Deepsec in a workspace subdirectory", () => {
+  test("skips Deepsec and repo-level skills in a workspace subdirectory", () => {
     const parent = temp();
     mkdirSync(join(parent, ".git"));
     const dir = join(parent, "apps", "site");
@@ -662,6 +952,25 @@ describe("createPlan", () => {
     expect(info.hasLegacyWishSkill).toBe(true);
     const plan = createPlan(info, options);
     expect(plan.actions).toContainEqual({ type: "remove-legacy-wish-skill" });
+  });
+
+  test("removes stale unmodified repo-level skills in a subdir and warns on modified ones", () => {
+    const parent = temp();
+    mkdirSync(join(parent, ".git"));
+    const dir = join(parent, "apps", "site");
+    mkdirSync(dir, { recursive: true });
+    writePackage(dir, { name: "site" });
+    installSkills(dir, ["pzz-wish", "pzz-deepsec"]);
+    writeFileSync(
+      join(dir, ".agents", "skills", "pzz-deepsec", "SKILL.md"),
+      "custom\n",
+    );
+    const plan = createPlan(detectProject(dir), options);
+    expect(plan.actions).toContainEqual({
+      type: "remove-stale-skills",
+      skills: ["pzz-wish"],
+    });
+    expect(plan.warnings.join("\n")).toContain("pzz-deepsec");
   });
 
   test("respects .wish.json settings", () => {
@@ -718,18 +1027,39 @@ describe("createPlan", () => {
       expect.objectContaining({ type: "write-wish-files" }),
     );
     expect(plan.actions).not.toContainEqual({ type: "install-wish-hook" });
+    expect(plan.actions).not.toContainEqual(
+      expect.objectContaining({ type: "append-wish-agents" }),
+    );
     expect(plan.notes.join("\n")).toContain("repo-level");
   });
-});
 
-test("renderAgentsFile stays a pointer", () => {
-  const content = renderAgentsFile();
-  expect(content).toContain("adds to the global `AGENTS.md`");
-  expect(content).toContain("pzz init");
-  expect(content).toContain("Astro");
-  expect(content).toContain("vite.plugins");
-  expect(content).toContain("## Wish programming");
-  expect(content).toContain("deepsec");
-  expect(content).toContain("Tear:");
-  expect(content).not.toContain("## Toolbox");
+  test("treats a foreign commit-msg hook as a stable warning, not a repeated action", () => {
+    const dir = temp();
+    writePackage(dir, { name: "app" });
+    mkdirSync(join(dir, ".git", "hooks"), { recursive: true });
+    writeFileSync(
+      join(dir, ".git", "hooks", "commit-msg"),
+      "#!/bin/sh\necho custom\n",
+    );
+    const plan = createPlan(detectProject(dir), options);
+    expect(plan.actions).not.toContainEqual({ type: "install-wish-hook" });
+    expect(plan.warnings.join("\n")).toContain("foreign commit-msg hook");
+  });
+
+  test("does not report env.style as added when it was already installed", () => {
+    const dir = temp();
+    writePackage(dir, {
+      name: "app",
+      scripts: { dev: "vite" },
+      dependencies: { vite: "8" },
+      devDependencies: { "env.style": ENV_STYLE_VERSION },
+    });
+    writeFileSync(join(dir, "vite.config.ts"), "export default {};\n");
+    const plan = createPlan(detectProject(dir), {
+      ...options,
+      writeConfig: false,
+    });
+    expect(plan.notes.join("\n")).toContain("env.style is installed.");
+    expect(plan.notes.join("\n")).not.toContain("env.style added.");
+  });
 });

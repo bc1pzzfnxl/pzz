@@ -1,13 +1,13 @@
 ---
 name: pzz-lat
 description: >-
-  Writing and maintaining lat.md documentation files - structured markdown that
-  describes a project's architecture, design decisions, and test specs. Use in
-  pzz projects that use lat.md/ to ground a coding task before editing code,
-  explain architecture, search or locate sections (lat search, lat section,
-  OpenCode lat_* tools), update implemented behavior and test specs, and run
-  lat check. Also use when creating, editing, or reviewing files in the
-  lat.md/ directory.
+  Author and maintain lat.md knowledge-graph files - structured markdown that
+  describes a project's architecture, design decisions, and test specs. Use
+  only when the project has a lat.md/ directory (or when creating or editing
+  files in it): ground a coding task before editing code, search or locate
+  sections (lat search, lat section, OpenCode lat_* tools), update implemented
+  behavior and test specs, and run lat check. Do not use for generic
+  architecture questions in projects without lat.md/.
 ---
 
 # lat.md Authoring Guide
@@ -226,7 +226,7 @@ Always run `lat check` after editing `lat.md/` files. It validates:
 `lat_locate`, `lat_check`, `lat_expand` and `lat_refs`. Use those tools in
 OpenCode, or run `bun run lat:check` after editing `lat.md/`.
 
-- `bun run pzz:init --yes` or non-interactive `lat init` creates `lat.md/` with
+- `bun run pzz:init` (or non-interactive `lat init`) creates `lat.md/` with
   defaults and does not install agent hooks or the `lat-md` skill. Re-run
   `bun run lat:init` interactively when hooks and `lat-md` are wanted, then run
   `bun run pzz:init` again to replace the OpenCode 1 plugin that `lat init`

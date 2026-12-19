@@ -378,4 +378,13 @@ describe("logo cli", () => {
       "cannot color the badge tile",
     );
   });
+
+  test("rejects a missing value for --style", () => {
+    expect(() => parseArgs(["--style"])).toThrow(
+      "--style requires badge, soft, pixel or both",
+    );
+    expect(() => parseArgs(["--style", "unknown"])).toThrow(
+      'unknown style "unknown"',
+    );
+  });
 });

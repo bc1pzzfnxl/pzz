@@ -1,27 +1,29 @@
 ---
 name: pzz-init
-description: Use to initialize pzz tooling in an existing Bun project (portless, lat.md, env.style, Tear, Wish, deepsec, logos and AGENTS.md) and to run the whole init without asking the user to type commands. Triggers on "pzz init", "pzz setup", "bootstrap pzz", "initialize pzz", "add pzz tooling", "update pzz", "set up portless/lat.md/env.style/tear/deepsec".
+description: Use to add or install pzz in an existing Bun project and run the whole pzz toolbox (portless, lat.md, env.style, Tear, Wish, deepsec, logos and the managed AGENTS.md notice) without asking the user to type commands. Triggers on "pzz init", "pzz setup", "pzz update", "add pzz to this project", "install pzz", "set up the pzz toolbox", "bootstrap pzz", "initialize pzz", "update pzz", "refresh AGENTS.md pzz notice". Not for configuring a single tool when pzz is already initialized (use that tool's skill).
 ---
 
 # pzz init
 
-You run the init. The user should not have to type the commands.
+You run the toolbox. The user should not have to type the commands. `pzz init`
+is the single setup command: it bootstraps pzz, installs the skills,
+dependencies, tools and logos, and writes or refreshes the managed AGENTS.md
+notice.
 
 ## 1. Check the project
 
 - `package.json` must exist at the repo root. If it does not, stop and ask the
   user to scaffold the app first. `pzz init` never scaffolds.
-- If `pzz` is not in `devDependencies`, bootstrap it:
+- Never run `pzz init` on the pzz package repository itself (`pzz` refuses it).
+- If pzz is not installed yet in the target project, run directly:
 
   ```bash
-  bunx @bc1pzzfnxl/pzz setup
+  bunx @bc1pzzfnxl/pzz init
   ```
 
-  This adds `pzz`, the `pzz:*` scripts, the `pzz-*` skills and the Wish kit;
-  Deepsec is scaffolded and `@anomaly/tear@0.4.0` is added by `pzz:init`.
-- After `bun run pzz:update`, run `bun run pzz:init --yes` to apply new
-  dependencies and scaffolds (for example `@anomaly/tear` or `.deepsec/`); the
-  update script only refreshes the pzz dependency, skills and Wish kit.
+  This adds `@bc1pzzfnxl/pzz` to devDependencies, writes the `pzz:*` scripts,
+  and performs the full initialization in one step. `pzz setup` still works as
+  a deprecated alias for old scripts.
 
 ## 2. Preview
 
@@ -31,63 +33,60 @@ bun run pzz:init --dry-run
 
 Read the printed plan and the env.style diff. Ask before editing an existing
 `next.config.*`, `vite.config.*` or `astro.config.*`; pass `--no-write-config`
-to add env.style without touching the config.
+to add env.style without touching the config. The command is non-interactive
+and idempotent; a second run prints no actions.
 
 ## 3. Apply
 
 ```bash
-bun run pzz:init --yes --logo
+bun run pzz:init
 ```
 
-- `--yes` runs `lat init` with defaults; it never hangs and creates `lat.md/`.
-- `--logo` writes `public/favicon.svg` and `public/logo.svg` only when they
-  are missing. Generate typographic exports on demand with
-  `bun run pzz:logo --style soft|pixel`.
+- Adds `portless@0.19.0`, `lat.md@0.13.14`, `env.style@1.0.1` and
+  `@anomaly/tear@0.4.0` as exact devDependencies when missing (existing
+  versions are left alone and mismatches are noted).
+- Installs `.agents/skills/pzz-*/SKILL.md`. `pzz-portless` also ships
+  `references/portless.md`; the installed skill tree is recursive.
+- Writes `pzz:init`, `pzz:logo` and `pzz:update` scripts only when missing or
+  still equal to a known pzz default. A custom script (for example
+  `pzz init --no-lat`) is preserved and is the source of truth for persistent
+  opt-outs. `pzz:update` is
+  `bun add -d @bc1pzzfnxl/pzz@latest && bun run pzz:init`.
+- Wires `dev:portless`, `lat:init`, `lat:check`; runs `lat init` with defaults
+  (run `bun run lat:init` interactively later for agent hooks and the
+  `lat-md` skill); writes the OpenCode 2 plugin with the portable lat CLI
+  resolution and non-blocking idle checks.
+- Generates `public/favicon.svg` and `public/logo.svg` when missing; never
+  overwrites existing files. Use `--no-logo` to disable.
+- Installs the repo-level Wish kit at the root (`.wish.json` with
+  `"viz": true`, `scripts/wish-*`, the GitHub workflow, `.wish/` in
+  `.gitignore`, the `## Wish programming` section, the local `commit-msg` hook
+  when `sh` is available and no foreign hook blocks it) and scaffolds
+  `.deepsec/` with `npx -y deepsec@2.3.16 init --scaffold-only` (no `.deepsec`
+  dependency install, login or AI scan; `npx` failures warn and continue).
+- Writes or refreshes the managed pzz block in `AGENTS.md` / `CLAUDE.md`
+  between `<!-- pzz:begin v1 -->` and `<!-- pzz:end v1 -->`, preserving all
+  user text outside the markers. The block is short and only lists active
+  tools, skills and commands. Existing legacy pzz-generated AGENTS files are
+  migrated; malformed markers are reported and left intact.
 - Opt out with `--no-portless`, `--no-lat`, `--no-opencode`, `--no-env-style`,
-  `--no-write-config` or `--no-agents`. Wish has no opt-out flag.
-- Wish is installed at the repo root: `.agents/skills/pzz-wish/SKILL.md`,
-  `scripts/wish-lock-check.sh`, `scripts/install-wish-lock-hooks.sh`,
-  `scripts/wish-viz.mjs`, `scripts/wish-viz-fonts.mjs`,
-  `.github/workflows/wish-lock.yml`, `.wish/` in `.gitignore`, `.wish.json`
-  with `"viz": true`, the `## Wish programming` section in `AGENTS.md` (skipped
-  by `--no-agents`) and the local `commit-msg` hook when `sh` is available. A
-  `sh` or hook failure is only a warning; the GitHub workflow still enforces
-  the lock. If `bench/` or `tests/locked/` already exists, the plan warns that
-  its files become locked proof paths.
+  `--no-write-config`, `--no-agents` or `--no-logo`. `--yes` and `--logo` are
+  accepted as no-ops for compatibility. Wish, Deepsec and Tear have no opt-out
+  flag.
 - If portless has no `dev` script, the plan warns; add one or leave portless
-  unwired.
-- When `.deepsec/deepsec.config.ts` is missing, `pzz:init` scaffolds `.deepsec/`
-  with `npx -y deepsec init --scaffold-only` (no dependencies, login or paid AI
-  scan; failures warn and continue). It skips Deepsec in a monorepo
-  subdirectory. Onboarding and scans stay user-initiated through the
-  `pzz-deepsec` skill; never run paid `process`/`revalidate` automatically.
-- `pzz:init` adds `@anomaly/tear@0.4.0` as an exact devDependency when missing
-  (no test files or scripts are created). Use the `pzz-tear` skill when a
-  property or model test is requested; follow its pass-1 rule and planted-bug
-  proof.
+  unwired. If `bench/` or `tests/locked/` exists, its files become locked proof
+  paths (see `WISH_LOCKED_PATHS` / `wish-lock: approved`).
 
-## 4. Finish lat.md
-
-`--yes` creates `lat.md/` with defaults. It does not install agent hooks or the
-`lat-md` skill. If the user wants those, they run interactively:
+## 4. Update
 
 ```bash
-bun run lat:init
+bun run pzz:update
 ```
 
-Do not invent the knowledge graph yourself.
-
-`lat init` writes an OpenCode 1 plugin (`@opencode-ai/plugin`) when the user
-selects OpenCode. OpenCode 2 cannot load it and logs
-`Cannot find package '@opencode-ai/plugin'`. `pzz init` replaces that file with
-the OpenCode 2 version, so run it again after every interactive `lat init`:
-
-```bash
-bun run pzz:init --yes
-```
-
-Then confirm the plugin loaded: `opencode api get "/api/plugin?location[directory]=<absolute path>"`
-must list `lat.md` with `"status":"active"`.
+This single command updates `@bc1pzzfnxl/pzz` to latest and re-runs the
+project's `pzz:init` script, so new dependencies, scaffolds, skills and the
+AGENTS notice are applied automatically. A custom `pzz:init` script is
+respected. There is no second `init` step to remember.
 
 ## 5. Verify
 
@@ -96,35 +95,37 @@ git status --short
 bun run lat:check
 ```
 
-Check `package.json` scripts and `@anomaly/tear`, `AGENTS.md`, `lat.md/`, the
-logo files, the Wish files (`.wish.json`, `scripts/wish-*`,
-`.github/workflows/wish-lock.yml`) and `.deepsec/deepsec.config.ts` when the
+Check `package.json`, `.agents/skills/pzz-*`, `AGENTS.md` (managed notice and
+Wish section), `lat.md/`, logo files, `.wish.json`, `scripts/wish-*`,
+`.github/workflows/wish-lock.yml` and `.deepsec/deepsec.config.ts` when the
 scaffold was planned. Report exactly what changed and what was skipped.
 
 ## Monorepos
 
-`--logo` writes to the root `public/`. For a site in `apps/site`, target that
-workspace and skip the root-only tools:
+Run at the target workspace (for example `apps/site`) for app-local tools:
 
 ```bash
-bun run pzz:init apps/site --dry-run --no-portless --no-lat --no-agents --logo
-bun run pzz:init apps/site --yes --no-portless --no-lat --no-agents --logo
+bun run pzz:init apps/site --dry-run
+bun run pzz:init apps/site
 ```
 
-That patches `apps/site/astro.config.mjs` and writes the logos to
-`apps/site/public/`. Do not run `pzz init` blindly at the monorepo root: it
-cannot see workspace configs. Wish is repo-level and is skipped in a workspace
-subdirectory; run `pzz init` at the repo root to install it.
+In a workspace subdirectory, repo-level tools (Wish, Deepsec) and their skills
+are skipped automatically, stale unmodified copies are cleaned up, and the
+local AGENTS notice only lists local tools with a pointer to run pzz init at
+the repository root. Do not add `--no-lat` or `--no-agents` just for a subdir
+unless you really want to skip those local tools. The lat plugin resolves a
+hoisted workspace `lat.md` package.
 
 ## Rules
 
 - Never commit.
-- Never overwrite existing logos or config files without asking.
+- Never overwrite existing logos, configs or custom scripts without asking.
 - Do not add tools the user opted out of.
-- Keep existing scripts; `pzz init` only adds missing ones.
 - Do not hand-edit `scripts/wish-*` or `.github/workflows/wish-lock.yml`:
   pzz rewrites them when they differ from its vendored copy. Use
   `WISH_LOCKED_PATHS` or a human's `wish-lock: approved` to allow a locked
   proof change instead.
+- Never edit inside the pzz managed AGENTS.md markers by hand, and never run
+  paid deepsec scans automatically.
 - Never write a plugin that imports `@opencode-ai/plugin`: OpenCode 2 fails to
   load it and every `lat_*` tool disappears.

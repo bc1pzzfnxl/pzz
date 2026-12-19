@@ -45,3 +45,13 @@ unprefixed `wish` skill and no kit, and there was no pzz-owned lat.md skill
 - pzz now ships eight skills; tests in `tests/wish.test.ts` assert that every
   directory under `skills/` is `pzz-*` and matches its dogfood copy under
   `.agents/skills/`.
+
+## Update - 0.15.0
+
+- `pzz setup` is now a deprecated alias for the single `pzz init` command
+  (ADR 0008); the distinction between setup installing skills and init applying
+  the toolbox no longer exists.
+- Skills are installed per workspace: `pzz-wish` and `pzz-deepsec` are
+  repo-level and omitted (with unmodified stale copies cleaned up) in a
+  workspace subdirectory (ADR 0010). Each skill is installed as a full
+  directory, including references such as `pzz-portless/references/`.
