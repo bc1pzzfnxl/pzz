@@ -39,7 +39,7 @@ afterEach(() => {
 });
 
 describe("pzz skills", () => {
-  test("lists all eight pzz skills", () => {
+  test("lists all seven pzz skills", () => {
     expect([...SKILLS]).toEqual([
       "pzz-deepsec",
       "pzz-env-style",
@@ -47,16 +47,15 @@ describe("pzz skills", () => {
       "pzz-lat",
       "pzz-portless",
       "pzz-tear",
-      "pzz-tla",
       "pzz-wish",
     ]);
   });
 
-  test("installs skill directories recursively including portless references and tla helpers", () => {
+  test("installs skill directories recursively including portless references", () => {
     const dir = temp();
     expect(missingSkills(dir, [...SKILLS])).toEqual([...SKILLS]);
     const result = installSkills(dir, [...SKILLS]);
-    expect(result.written).toBeGreaterThan(10);
+    expect(result.written).toBeGreaterThan(7);
     for (const skill of SKILLS) {
       for (const rel of skillSourceFiles(skill)) {
         expect(existsSync(join(dir, ".agents", "skills", skill, rel))).toBe(
@@ -76,11 +75,6 @@ describe("pzz skills", () => {
         ),
       ),
     ).toBe(true);
-    for (const file of ["draw.ts", "layout.ts", "statechart.ts"]) {
-      expect(existsSync(join(dir, ".agents", "skills", "pzz-tla", file))).toBe(
-        true,
-      );
-    }
     expect(missingSkills(dir, [...SKILLS])).toEqual([]);
   });
 
@@ -129,15 +123,6 @@ describe("pzz skills", () => {
     expect(init).toContain("managed AGENTS.md notice");
     expect(read("pzz-portless")).toContain("Not for bootstrapping pzz");
     expect(read("pzz-lat")).toContain("lat.md/");
-    const tla = read("pzz-tla");
-    expect(tla).toContain("TLA");
-    expect(tla).toContain("tla-ts");
-    expect(tla).toContain("ac89c50789c96eb3b7f2fb815b4ec56ef3789bf4");
-    expect(tla).toContain("assets/tla/LICENSE");
-    expect(tla).toContain("npx --yes tla");
-    for (const file of ["draw.ts", "layout.ts", "statechart.ts"]) {
-      expect(existsSync(join(SKILLS_DIR, "pzz-tla", file))).toBe(true);
-    }
     for (const skill of SKILLS) {
       const body = read(skill);
       expect(body).not.toContain("/tmp/wish-");

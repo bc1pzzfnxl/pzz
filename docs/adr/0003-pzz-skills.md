@@ -43,7 +43,7 @@ unprefixed `wish` skill and no kit, and there was no pzz-owned lat.md skill
   projects; `pzz setup --dry-run` previews it.
 - The vendored Wish skill and agents snippet gain the `pzz-wish` name and path
   as documented deltas in ADR 0002.
-- pzz ships eight skills; tests in `tests/wish.test.ts` and
+- pzz ships seven skills; tests in `tests/wish.test.ts` and
   `tests/skills.test.ts` assert that every directory under `skills/` is `pzz-*`
   and matches its dogfood copy under `.agents/skills/`.
 

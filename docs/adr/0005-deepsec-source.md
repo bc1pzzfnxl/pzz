@@ -34,10 +34,9 @@ Sources checked:
   The only deltas are the frontmatter name `pzz-deepsec`, the provenance
   notice, and the "In pzz projects" section; the runbook body stays upstream.
 - `pzz init` installs `pzz-deepsec` at the repository root like the other pzz
-  skills (eight total after `pzz-logo` was removed and ADR 0011 added
-  `pzz-tla`; ADR 0006 adds `pzz-tear`). In a workspace subdirectory the
-  repo-level skill is omitted and an unmodified stale copy is removed
-  (ADR 0010).
+  skills (seven total after `pzz-logo` was removed in 0.16.0; ADR 0006 adds
+  `pzz-tear`). In a workspace subdirectory the repo-level skill is omitted and
+  an unmodified stale copy is removed (ADR 0010).
 - `pzz init` plans `scaffold-deepsec` until `.deepsec/deepsec.config.ts` exists
   and runs the pinned `npx -y deepsec@2.3.16 init --scaffold-only` from the
   target root. It never installs `.deepsec` dependencies, logs in, or runs paid

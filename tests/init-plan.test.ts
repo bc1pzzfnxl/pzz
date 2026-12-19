@@ -60,7 +60,6 @@ function fullTools(overrides: Partial<AgentsTools> = {}): AgentsTools {
     lat: true,
     envStyle: true,
     tear: true,
-    tla: true,
     wish: true,
     deepsec: true,
     ...overrides,
@@ -373,7 +372,6 @@ describe("createPlan", () => {
       lat: false,
       envStyle: false,
       tear: true,
-      tla: true,
       wish: false,
       deepsec: false,
     });
@@ -390,7 +388,6 @@ describe("createPlan", () => {
     const content = renderToolboxNotice(action?.tools as AgentsTools, "subdir");
     expect(content).toContain("pzz-portless");
     expect(content).toContain("pzz-tear");
-    expect(content).toContain("pzz-tla");
     expect(content).not.toContain("pzz-wish");
     expect(content).not.toContain("pzz-deepsec");
     expect(content).not.toContain("pzz-env-style");
