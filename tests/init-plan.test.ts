@@ -8,6 +8,15 @@ import {
   renderAgentsFile,
 } from "../scripts/lib/init-plan.ts";
 import { renderLatPlugin } from "../scripts/lib/lat-plugin.ts";
+import {
+  appendWishAgents,
+  appendWishGitignore,
+  WISH_FILES,
+  writeWishConfig,
+  writeWishFiles,
+} from "../scripts/lib/wish.ts";
+
+const WISH_TARGETS = WISH_FILES.map((file) => file.target);
 
 const dirs: string[] = [];
 const options = {
@@ -236,11 +245,25 @@ describe("createPlan", () => {
     );
     mkdirSync(join(dir, ".git"));
     writeFileSync(join(dir, "AGENTS.md"), "# AGENTS\n");
+    mkdirSync(join(dir, ".git", "hooks"), { recursive: true });
+    writeFileSync(
+      join(dir, ".git", "hooks", "commit-msg"),
+      "#!/bin/sh\n# wish-lock-check\n",
+    );
+    writeWishFiles(dir, WISH_TARGETS);
+    appendWishAgents(dir, "AGENTS.md");
+    appendWishGitignore(dir);
+    writeWishConfig(dir);
 
     const info = detectProject(dir);
     expect(info.hasEnvStyleConfig).toBe(true);
     expect(info.hasLatPlugin).toBe(true);
     expect(info.latPluginV1).toBe(false);
+    expect(info.wishFilesToWrite).toEqual([]);
+    expect(info.hasWishAgentsSection).toBe(true);
+    expect(info.hasWishIgnore).toBe(true);
+    expect(info.wishConfig).toBe("ok");
+    expect(info.hasWishHook).toBe(true);
     const plan = createPlan(info, options);
     expect(plan.actions).toEqual([]);
     expect(plan.warnings).toEqual([]);
@@ -381,6 +404,171 @@ describe("createPlan", () => {
       name: "pzz-cms",
     });
   });
+
+  test("plans the vendored Wish kit by default", () => {
+    const dir = temp();
+    writePackage(dir, { name: "app" });
+
+    const info = detectProject(dir);
+    expect(info.wishFilesToWrite).toEqual(WISH_TARGETS);
+    expect(info.agentsFile).toBeNull();
+    expect(info.wishConfig).toBe("missing");
+    expect(info.hasWishIgnore).toBe(false);
+    expect(info.hasWishHook).toBe(false);
+    expect(info.canInstallWish).toBe(true);
+
+    const plan = createPlan(info, options);
+    expect(plan.actions).toContainEqual({
+      type: "write-wish-files",
+      files: WISH_TARGETS,
+    });
+    expect(plan.actions).toContainEqual({ type: "write-agents" });
+    expect(plan.actions).not.toContainEqual(
+      expect.objectContaining({ type: "append-wish-agents" }),
+    );
+    expect(plan.actions).toContainEqual({ type: "append-wish-gitignore" });
+    expect(plan.actions).toContainEqual({
+      type: "write-wish-config",
+      mode: "create",
+    });
+    expect(plan.actions).toContainEqual({ type: "install-wish-hook" });
+    const types = plan.actions.map((action) => action.type);
+    expect(types.indexOf("git-init")).toBeLessThan(
+      types.indexOf("install-wish-hook"),
+    );
+    expect(types.indexOf("write-agents")).toBeLessThan(
+      types.indexOf("write-wish-files"),
+    );
+  });
+
+  test("adds the Wish section to an existing AGENTS.md once", () => {
+    const dir = temp();
+    writePackage(dir, { name: "app" });
+    writeFileSync(join(dir, "AGENTS.md"), "# AGENTS\n");
+
+    const plan = createPlan(detectProject(dir), options);
+    expect(plan.actions).toContainEqual({
+      type: "append-wish-agents",
+      file: "AGENTS.md",
+    });
+    expect(plan.actions).not.toContainEqual({ type: "write-agents" });
+
+    appendWishAgents(dir, "AGENTS.md");
+    const next = createPlan(detectProject(dir), options);
+    expect(next.actions).not.toContainEqual(
+      expect.objectContaining({ type: "append-wish-agents" }),
+    );
+  });
+
+  test("adds the Wish section to CLAUDE.md when it is the agent file", () => {
+    const dir = temp();
+    writePackage(dir, { name: "app" });
+    writeFileSync(join(dir, "CLAUDE.md"), "# CLAUDE\n");
+
+    const info = detectProject(dir);
+    expect(info.agentsFile).toBe("CLAUDE.md");
+    const plan = createPlan(info, options);
+    expect(plan.actions).toContainEqual({
+      type: "append-wish-agents",
+      file: "CLAUDE.md",
+    });
+    expect(plan.actions).not.toContainEqual({ type: "write-agents" });
+  });
+
+  test("skips the Wish AGENTS section when agents are off", () => {
+    const dir = temp();
+    writePackage(dir, { name: "app" });
+
+    const plan = createPlan(detectProject(dir), {
+      ...options,
+      agents: false,
+    });
+    expect(plan.actions).not.toContainEqual({ type: "write-agents" });
+    expect(plan.actions).not.toContainEqual(
+      expect.objectContaining({ type: "append-wish-agents" }),
+    );
+    expect(plan.notes.join("\n")).toContain("--no-agents");
+    expect(plan.actions).toContainEqual({
+      type: "write-wish-files",
+      files: WISH_TARGETS,
+    });
+    expect(plan.actions).toContainEqual({ type: "install-wish-hook" });
+  });
+
+  test("rewrites only stale Wish files", () => {
+    const dir = temp();
+    writePackage(dir, { name: "app" });
+    writeWishFiles(dir, WISH_TARGETS);
+    writeFileSync(join(dir, "scripts", "wish-viz.mjs"), "// stale\n");
+
+    const plain = createPlan(detectProject(dir), {
+      ...options,
+      portless: false,
+      lat: false,
+      envStyle: false,
+    });
+    expect(plain.actions).toContainEqual({
+      type: "write-wish-files",
+      files: ["scripts/wish-viz.mjs"],
+    });
+  });
+
+  test("respects .wish.json settings", () => {
+    const dir = temp();
+    writePackage(dir, { name: "app" });
+    writeFileSync(join(dir, ".wish.json"), '{"viz":false}\n');
+
+    let info = detectProject(dir);
+    expect(info.wishConfig).toBe("ok");
+    let plan = createPlan(info, options);
+    expect(plan.actions).not.toContainEqual(
+      expect.objectContaining({ type: "write-wish-config" }),
+    );
+
+    writeFileSync(join(dir, ".wish.json"), '{"budget":25}\n');
+    info = detectProject(dir);
+    expect(info.wishConfig).toBe("no-viz");
+    plan = createPlan(info, options);
+    expect(plan.actions).toContainEqual({
+      type: "write-wish-config",
+      mode: "update",
+    });
+
+    writeFileSync(join(dir, ".wish.json"), "{\n");
+    info = detectProject(dir);
+    expect(info.wishConfig).toBe("invalid");
+    plan = createPlan(info, options);
+    expect(plan.actions).not.toContainEqual(
+      expect.objectContaining({ type: "write-wish-config" }),
+    );
+    expect(plan.warnings.join("\n")).toContain("not valid JSON");
+  });
+
+  test("notes existing locked proof directories", () => {
+    const dir = temp();
+    writePackage(dir, { name: "app" });
+    mkdirSync(join(dir, "bench"));
+
+    const plan = createPlan(detectProject(dir), options);
+    expect(plan.notes.join("\n")).toContain("WISH_LOCKED_PATHS");
+  });
+
+  test("skips Wish in a workspace subdirectory", () => {
+    const parent = temp();
+    mkdirSync(join(parent, ".git"));
+    const dir = join(parent, "apps", "site");
+    mkdirSync(dir, { recursive: true });
+    writePackage(dir, { name: "site" });
+
+    const info = detectProject(dir);
+    expect(info.canInstallWish).toBe(false);
+    const plan = createPlan(info, options);
+    expect(plan.actions).not.toContainEqual(
+      expect.objectContaining({ type: "write-wish-files" }),
+    );
+    expect(plan.actions).not.toContainEqual({ type: "install-wish-hook" });
+    expect(plan.notes.join("\n")).toContain("repo-level");
+  });
 });
 
 test("renderAgentsFile stays a pointer", () => {
@@ -389,5 +577,6 @@ test("renderAgentsFile stays a pointer", () => {
   expect(content).toContain("pzz init");
   expect(content).toContain("Astro");
   expect(content).toContain("vite.plugins");
+  expect(content).toContain("## Wish programming");
   expect(content).not.toContain("## Toolbox");
 });

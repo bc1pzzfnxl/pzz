@@ -1,7 +1,7 @@
 {
   "name": "@bc1pzzfnxl/pzz",
-  "version": "0.8.0",
-  "description": "Initialize portless, lat.md, env.style and pzz logos in a Bun project.",
+  "version": "0.9.0",
+  "description": "Initialize portless, lat.md, env.style, Wish and pzz logos in a Bun project.",
   "type": "module",
   "license": "MIT",
   "author": "bc1pzzfnxl <bc1pzzfnxl@proton.me>",
@@ -21,7 +21,8 @@
     "env.style",
     "logo",
     "svg",
-    "scaffold"
+    "scaffold",
+    "wish"
   ],
   "packageManager": "bun@1.4.4",
   "bin": {

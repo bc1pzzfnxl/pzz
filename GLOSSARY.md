@@ -1,11 +1,11 @@
 # Glossary
 
 - **pzz package**: the `@bc1pzzfnxl/pzz` npm package, installed as a project devDependency or run with `bunx @bc1pzzfnxl/pzz`.
-- **pzz setup**: the command that adds `pzz` to a project's devDependencies, wires the `pzz:*` scripts and installs or refreshes the `pzz-init` and `pzz-logo` skills.
+- **pzz setup**: the command that adds `pzz` to a project's devDependencies, wires the `pzz:*` scripts and installs or refreshes the `pzz-init`, `pzz-logo` and `wish` skills.
 - **pzz update**: `bun run pzz:update`, which runs `bun add -d @bc1pzzfnxl/pzz@latest` then `pzz setup` in the target project, so a minor or major release lands even when the caret range is older and the package-owned skills are refreshed.
-- **pzz init**: the per-repo setup that adds portless, `lat.md`, env.style and project logos to an existing project.
+- **pzz init**: the per-repo setup that adds portless, `lat.md`, env.style, the Wish kit and project logos to an existing project.
 - **Target repo**: the existing project `pzz init` runs in. It must have a `package.json`.
-- **Init plan**: the ordered actions `pzz init` prints before applying: git init, dependencies, scripts, config patch, lat plugin, logos and `AGENTS.md`.
+- **Init plan**: the ordered actions `pzz init` prints before applying: git init, dependencies, scripts, config patch, lat plugin, Wish kit, logos and `AGENTS.md`.
 - **Env.style patch**: the magicast edit of `next.config.*`, `vite.config.*` or `astro.config.*` that adds env.style. When the config is ambiguous or unsupported, `pzz init` prints the snippet instead of writing.
 - **Lat plugin**: the `.opencode/plugins/lat.ts` file `pzz init` writes. It is an OpenCode 2 plugin (`@opencode/plugin`, `Plugin.define`) that exposes the lat.md CLI as six tools, replacing the V1 file `lat init` generates.
 - **Agent skills config**: the `docs/agents/` files read by the Matt Pocock engineering skills: issue tracker, triage labels and domain docs.
@@ -14,5 +14,11 @@
 - **Logo style**: the default badge (double-Z mark on the cobalt tile, full `PZZ` / `PZZ-<project>` name in OpenMono Bold below; tile color per project via `--palette`, default `tile`), or `soft` (Allo Bold) / `pixel` (Geist Pixel Square) with `--style`.
 - **pzz-init skill**: the project-local skill installed by `pzz setup` in `.agents/skills/` that lets an agent run `pzz:init` end to end.
 - **pzz-logo skill**: the project-local skill installed by `pzz setup` in `.agents/skills/` to teach agents `pzz:logo`.
+- **wish skill**: the project-local Wish workflow installed in `.agents/skills/wish/SKILL.md` by `pzz setup` and `pzz init`, vendored from `max-pantom/wish-kit` v0.2.0 with the Bun command deltas recorded in ADR 0002.
+- **Wish kit**: the vendored Wish files `pzz init` writes at the repo root: the skill, `scripts/wish-lock-check.sh`, `scripts/install-wish-lock-hooks.sh`, `scripts/wish-viz.mjs`, `scripts/wish-viz-fonts.mjs`, `.github/workflows/wish-lock.yml`, the `## Wish programming` section in `AGENTS.md`, `.wish/` in `.gitignore`, `.wish.json` (`viz: true`) and the local `commit-msg` hook.
+- **Wish card**: the contract the agent shows before changing code for a `/wish`, `$wish` or `wish:` goal: baseline, targets, proof, allowed/off-limits scope and budget. Nothing changes until the user accepts it.
+- **Locked proof**: the benchmark or test under `bench/` or `tests/locked/` that a Wish locks for agents; existing files there cannot be edited, deleted, renamed or skipped without a human approval.
+- **Wish lock approval**: the `wish-lock: approved` token added by a human to a commit message or PR title/body to allow a change to a locked proof; `WISH_LOCKED_PATHS` overrides the protected paths.
+- **Wish viz report**: `.wish/<slug>/report.html`, rendered from `.wish/<slug>/runs.json` by `bun scripts/wish-viz.mjs <slug>` when `.wish.json` has `"viz": true` (the default `pzz init` writes).
 - **Palette**: the background, mark and project-name colors used by a logo.
 - **Harness**: an agent tool, such as OpenCode, Codex or Cursor, that loads skills.

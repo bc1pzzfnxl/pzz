@@ -1,0 +1,298 @@
+import { afterEach, describe, expect, test } from "bun:test";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import {
+  appendWishAgents,
+  appendWishGitignore,
+  hasWishAgentsSection,
+  hasWishHook,
+  hasWishIgnore,
+  WISH_COMMIT,
+  WISH_FILES,
+  WISH_VERSION,
+  wishAgentsSnippet,
+  wishConfigStatus,
+  wishFilesToWrite,
+  writeWishConfig,
+  writeWishFiles,
+} from "../scripts/lib/wish.ts";
+
+const PACKAGE_ROOT = resolve(import.meta.dir, "..");
+const WISH_TARGETS = WISH_FILES.map((file) => file.target);
+const dirs: string[] = [];
+
+function temp(): string {
+  const dir = mkdtempSync(join(tmpdir(), "pzz-wish-"));
+  dirs.push(dir);
+  return dir;
+}
+
+afterEach(() => {
+  for (const dir of dirs.splice(0)) {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+describe("vendored Wish kit", () => {
+  test("keeps the pin recorded in ADR 0002", () => {
+    const adr = readFileSync(
+      join(PACKAGE_ROOT, "docs", "adr", "0002-wish-skill.md"),
+      "utf8",
+    );
+    expect(WISH_VERSION).toBe("0.2.0");
+    expect(adr).toContain(`v${WISH_VERSION}`);
+    expect(WISH_COMMIT).toMatch(/^[0-9a-f]{40}$/);
+    expect(adr).toContain(WISH_COMMIT);
+  });
+
+  test("ships every source file", () => {
+    for (const file of WISH_FILES) {
+      const source = join(PACKAGE_ROOT, file.source);
+      expect(existsSync(source)).toBe(true);
+      expect(readFileSync(source).length).toBeGreaterThan(0);
+    }
+  });
+
+  test("patches the skill for Bun and pzz", () => {
+    const skill = readFileSync(
+      join(PACKAGE_ROOT, "skills", "wish", "SKILL.md"),
+      "utf8",
+    );
+    expect(skill).toContain("bun scripts/wish-viz.mjs <slug>");
+    expect(skill).not.toContain("node scripts/wish-viz.mjs");
+    expect(skill).not.toContain("npx github:max-pantom/wish-kit --viz");
+    expect(
+      readFileSync(
+        join(PACKAGE_ROOT, ".agents", "skills", "wish", "SKILL.md"),
+        "utf8",
+      ),
+    ).toBe(skill);
+    const snippet = wishAgentsSnippet();
+    expect(snippet).toContain(".agents/skills/wish/SKILL.md");
+    expect(snippet).not.toContain(".claude/skills/wish");
+  });
+});
+
+describe("Wish files", () => {
+  test("detects missing, stale and current files", () => {
+    const dir = temp();
+    expect(wishFilesToWrite(dir)).toEqual(WISH_TARGETS);
+
+    writeWishFiles(dir, WISH_TARGETS);
+    expect(wishFilesToWrite(dir)).toEqual([]);
+
+    writeFileSync(join(dir, "scripts", "wish-viz.mjs"), "// stale\n");
+    expect(wishFilesToWrite(dir)).toEqual(["scripts/wish-viz.mjs"]);
+
+    writeWishFiles(dir, ["scripts/wish-viz.mjs"]);
+    expect(wishFilesToWrite(dir)).toEqual([]);
+
+    const target = join(dir, "scripts", "wish-lock-check.sh");
+    const crlf = readFileSync(target, "utf8").replaceAll("\n", "\r\n");
+    writeFileSync(target, crlf);
+    expect(wishFilesToWrite(dir)).toEqual([]);
+  });
+
+  test("writes the skill, scripts and workflow into the project", () => {
+    const dir = temp();
+    writeWishFiles(dir, WISH_TARGETS);
+    for (const target of WISH_TARGETS) {
+      const file = join(dir, target);
+      expect(existsSync(file)).toBe(true);
+      const entry = WISH_FILES.find((item) => item.target === target);
+      expect(readFileSync(file, "utf8")).toBe(
+        readFileSync(join(PACKAGE_ROOT, entry?.source ?? ""), "utf8"),
+      );
+    }
+  });
+});
+
+describe("Wish AGENTS section", () => {
+  test("appends the section once", () => {
+    const dir = temp();
+    writeFileSync(join(dir, "AGENTS.md"), "# AGENTS");
+
+    expect(hasWishAgentsSection("# AGENTS")).toBe(false);
+    appendWishAgents(dir, "AGENTS.md");
+    const content = readFileSync(join(dir, "AGENTS.md"), "utf8");
+    expect(content).toStartWith("# AGENTS\n\n## Wish programming\n");
+    expect(content).toContain(".agents/skills/wish/SKILL.md");
+    expect(content.endsWith("\n")).toBe(true);
+    expect(hasWishAgentsSection(content)).toBe(true);
+
+    appendWishAgents(dir, "AGENTS.md");
+    expect(readFileSync(join(dir, "AGENTS.md"), "utf8")).toBe(content);
+  });
+});
+
+describe("Wish .gitignore", () => {
+  test("creates and updates .gitignore once", () => {
+    const dir = temp();
+    expect(hasWishIgnore(dir)).toBe(false);
+    appendWishGitignore(dir);
+    expect(readFileSync(join(dir, ".gitignore"), "utf8")).toBe(".wish/\n");
+    expect(hasWishIgnore(dir)).toBe(true);
+
+    const other = temp();
+    writeFileSync(join(other, ".gitignore"), "node_modules/");
+    appendWishGitignore(other);
+    expect(readFileSync(join(other, ".gitignore"), "utf8")).toBe(
+      "node_modules/\n.wish/\n",
+    );
+    appendWishGitignore(other);
+    expect(readFileSync(join(other, ".gitignore"), "utf8")).toBe(
+      "node_modules/\n.wish/\n",
+    );
+  });
+});
+
+describe("Wish .wish.json", () => {
+  test("creates the config with viz on", () => {
+    const dir = temp();
+    expect(wishConfigStatus(dir)).toBe("missing");
+    writeWishConfig(dir);
+    expect(readFileSync(join(dir, ".wish.json"), "utf8")).toBe(
+      '{"viz":true}\n',
+    );
+    expect(wishConfigStatus(dir)).toBe("ok");
+  });
+
+  test("adds viz without dropping existing settings", () => {
+    const dir = temp();
+    writeFileSync(join(dir, ".wish.json"), '{"budget":25}\n');
+    expect(wishConfigStatus(dir)).toBe("no-viz");
+    writeWishConfig(dir);
+    expect(JSON.parse(readFileSync(join(dir, ".wish.json"), "utf8"))).toEqual({
+      budget: 25,
+      viz: true,
+    });
+  });
+
+  test("keeps an explicit viz choice and flags invalid JSON", () => {
+    const dir = temp();
+    writeFileSync(join(dir, ".wish.json"), '{"viz":false}\n');
+    expect(wishConfigStatus(dir)).toBe("ok");
+    writeWishConfig(dir);
+    expect(readFileSync(join(dir, ".wish.json"), "utf8")).toBe(
+      '{"viz":false}\n',
+    );
+
+    writeFileSync(join(dir, ".wish.json"), "{\n");
+    expect(wishConfigStatus(dir)).toBe("invalid");
+    writeFileSync(join(dir, ".wish.json"), "[]\n");
+    expect(wishConfigStatus(dir)).toBe("invalid");
+  });
+});
+
+describe("Wish hook detection", () => {
+  test("finds the installed commit-msg hook", () => {
+    const dir = temp();
+    expect(hasWishHook(dir)).toBe(false);
+
+    mkdirSync(join(dir, ".git", "hooks"), { recursive: true });
+    writeFileSync(join(dir, ".git", "hooks", "commit-msg"), "#!/bin/sh\n");
+    expect(hasWishHook(dir)).toBe(false);
+
+    writeFileSync(
+      join(dir, ".git", "hooks", "commit-msg"),
+      "#!/bin/sh\n# wish-lock-check\nsh scripts/wish-lock-check.sh --staged\n",
+    );
+    expect(hasWishHook(dir)).toBe(true);
+
+    const chained = temp();
+    mkdirSync(join(chained, ".git", "wish-hooks"), { recursive: true });
+    writeFileSync(
+      join(chained, ".git", "wish-hooks", "commit-msg"),
+      "#!/bin/sh\n# wish-lock-chain\nsh scripts/wish-lock-check.sh\n",
+    );
+    expect(hasWishHook(chained)).toBe(true);
+  });
+});
+
+describe("Wish viz", () => {
+  test("renders a self-contained report under Bun", () => {
+    const dir = temp();
+    writeWishFiles(dir, WISH_TARGETS);
+    const slugDir = join(dir, ".wish", "demo");
+    mkdirSync(slugDir, { recursive: true });
+    writeFileSync(
+      join(slugDir, "runs.json"),
+      `${JSON.stringify(
+        {
+          slug: "demo",
+          title: "Faster badge export",
+          metric: "time",
+          unit: "ms",
+          lowerIsBetter: true,
+          baseline: 120,
+          final: 40,
+          lockSha: "abc1234",
+          rungs: [
+            { label: "2x", value: 60 },
+            { label: "3x", value: 40 },
+          ],
+          tries: [
+            {
+              n: 1,
+              idea: "cache glyph paths",
+              kind: "polish",
+              before: 120,
+              after: 70,
+              equivalence: "PASS",
+              kept: true,
+            },
+            {
+              n: 2,
+              idea: "precompute",
+              kind: "polish",
+              before: 70,
+              after: 40,
+              equivalence: "PASS",
+              kept: true,
+            },
+          ],
+          extra: [
+            {
+              name: "memory",
+              unit: "MB",
+              before: 80,
+              after: 60,
+              lowerIsBetter: true,
+            },
+          ],
+        },
+        null,
+        2,
+      )}\n`,
+    );
+    const result = Bun.spawnSync(
+      [process.execPath, "scripts/wish-viz.mjs", "demo"],
+      {
+        cwd: dir,
+        stdin: "ignore",
+        stdout: "pipe",
+        stderr: "pipe",
+      },
+    );
+    expect(result.exitCode).toBe(0);
+    expect(result.stderr.toString()).toBe("");
+    const report = join(slugDir, "report.html");
+    expect(existsSync(report)).toBe(true);
+    const html = readFileSync(report, "utf8");
+    expect(html.startsWith("<!doctype html>")).toBe(true);
+    expect(html).toContain("Faster badge export");
+    expect(html).toContain("120");
+    expect(html).toContain("40");
+    expect(html).not.toContain('src="http');
+    expect(html).not.toContain('href="http');
+    expect(dirname(report)).toBe(slugDir);
+  });
+});

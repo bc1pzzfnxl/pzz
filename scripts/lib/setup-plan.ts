@@ -5,7 +5,7 @@ export const PZZ_PACKAGE = "@bc1pzzfnxl/pzz";
 export const INIT_SCRIPT = "pzz init";
 export const LOGO_SCRIPT = "pzz logo";
 export const UPDATE_SCRIPT = `bun add -d ${PZZ_PACKAGE}@latest && pzz setup`;
-export const SKILLS = ["pzz-init", "pzz-logo"] as const;
+export const SKILLS = ["pzz-init", "pzz-logo", "wish"] as const;
 
 const SKILLS_DIR = resolve(import.meta.dir, "../../skills");
 
