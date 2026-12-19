@@ -26,12 +26,20 @@ bunx @bc1pzzfnxl/pzz setup
 - adds `pzz` to the project's devDependencies;
 - adds the `pzz:init`, `pzz:logo` and `pzz:update` scripts;
 - installs `.agents/skills/pzz-init/SKILL.md`,
-  `.agents/skills/pzz-logo/SKILL.md` and `.agents/skills/wish/SKILL.md` so
-  agents can run the init, generate logos and run Wish goals without external
-  instructions, and refreshes them when their content differs from the package.
+  `.agents/skills/pzz-lat/SKILL.md`, `.agents/skills/pzz-logo/SKILL.md` and
+  `.agents/skills/pzz-wish/SKILL.md` so agents can run the init, maintain the
+  lat.md knowledge graph, generate logos and run Wish goals without external
+  instructions, and refreshes them when their content differs from the package;
+- installs or refreshes the Wish kit at the repo root (`scripts/wish-*`,
+  `.github/workflows/wish-lock.yml`, `.wish.json`, `.wish/` in `.gitignore`,
+  the `## Wish programming` section in `AGENTS.md` and the local `commit-msg`
+  hook when the target is a Git repository);
+- removes the legacy `.agents/skills/wish` folder from pzz 0.9.0 when it is
+  still the pzz-owned copy.
 
-Use `bunx @bc1pzzfnxl/pzz setup --dry-run` to preview. The command is idempotent and needs an
-existing `package.json`; it never touches Git.
+Use `bunx @bc1pzzfnxl/pzz setup --dry-run` to preview. The command is idempotent
+and needs an existing `package.json`; it never commits and skips Wish inside a
+parent Git repository.
 
 ## Use it
 
@@ -57,7 +65,7 @@ bun run pzz:init --logo
 - with `--logo`, writes `public/favicon.svg` and `public/logo.svg` when they
   do not exist;
 - writes a minimal `AGENTS.md` if none exists, including the Wish guidance;
-- installs the vendored Wish kit: `.agents/skills/wish/SKILL.md`,
+- installs the vendored Wish kit: `.agents/skills/pzz-wish/SKILL.md`,
   `scripts/wish-{lock-check,install-wish-lock-hooks}.sh`,
   `scripts/wish-viz{,-fonts}.mjs`, `.github/workflows/wish-lock.yml`, `.wish/`
   in `.gitignore`, `.wish.json` with `"viz": true`, the `## Wish programming`
@@ -100,8 +108,9 @@ bun run pzz:update
 
 This runs `bun add -d @bc1pzzfnxl/pzz@latest` and then `pzz setup`, so a minor
 or major release reaches projects whose `devDependencies` still pins an older
-caret range. The new version is recorded in `bun.lock`, and the package-owned
-skills are refreshed in the same step.
+caret range. The new version is recorded in `bun.lock`; the package-owned
+`pzz-*` skills, the Wish kit and its generated files are refreshed in the same
+step.
 
 ## Logos
 
@@ -141,11 +150,12 @@ overwritten. Generate `logo-soft.svg` / `logo-pixel.svg` on demand with
 
 ## Wish
 
-`pzz:init` installs a pinned copy of the [Wish](https://wish.primitive8.cc) kit
-(v0.2.0, MIT, see `docs/adr/0002-wish-skill.md`) with no Wish-specific flag. The
-skill lives in `.agents/skills/wish/SKILL.md`; the supporting files land in
-`scripts/`: `wish-lock-check.sh`, `install-wish-lock-hooks.sh`, `wish-viz.mjs`
-and `wish-viz-fonts.mjs`.
+`pzz:init` and `pzz setup` install a pinned copy of the
+[Wish](https://wish.primitive8.cc) kit (v0.2.0, MIT, see
+`docs/adr/0002-wish-skill.md`) with no Wish-specific flag. The skill lives in
+`.agents/skills/pzz-wish/SKILL.md`; the supporting files land in `scripts/`:
+`wish-lock-check.sh`, `install-wish-lock-hooks.sh`, `wish-viz.mjs` and
+`wish-viz-fonts.mjs`.
 
 Invoke it with `/wish <goal>`, `$wish <goal>` or `wish: <goal>` (for example
 `/wish make pzz logo --all-palettes 10x faster`). The agent measures the
@@ -173,12 +183,16 @@ The per-repo config for the Matt Pocock engineering skills lives in
 `docs/agents/`: issue tracker, triage labels and domain docs. `pzz:init` does not
 create it; run the `setup-matt-pocock-skills` skill in the target repo.
 
-`pzz setup` also installs three project-local skills in `.agents/skills/`:
+`pzz setup` also installs four project-local skills in `.agents/skills/`, all
+prefixed `pzz-`:
 
 - `pzz-init` teaches an agent to run `pzz:init` end to end (preview, apply,
   verify) without asking you to type the commands;
+- `pzz-lat` grounds work in the lat.md knowledge graph and keeps `lat.md/`
+  current; lat.md's own `lat-md` skill, when `lat init` installs it
+  interactively, stays owned by lat tooling;
 - `pzz-logo` teaches it to generate logos with `pzz:logo`;
-- `wish` is the vendored Wish workflow (see [Wish](#wish)).
+- `pzz-wish` is the vendored Wish workflow (see [Wish](#wish)).
 
 Load `pzz-init` and say "initialize pzz" or "add pzz to this project"; the agent
 handles the dry run, the `--yes --logo` apply, and the final report.
@@ -213,7 +227,7 @@ bun publish
 | --- | --- |
 | `bin/pzz.cjs` | npm bin entrypoint; re-executes Bun with `scripts/cli.ts`. |
 | `scripts/cli.ts` | CLI entrypoint; routes `setup`, `init` and `logo`. |
-| `scripts/setup.ts` | Adds the pzz dependency, scripts and skills to a project. |
+| `scripts/setup.ts` | Adds the pzz dependency, scripts, skills and Wish kit to a project. |
 | `scripts/init.ts` | Init executor: git, dependencies, scripts, config patch and Wish kit. |
 | `scripts/logo.ts` | The `pzz logo` command. |
 | `scripts/lib/init-plan.ts` | Framework detection and init plan. |
@@ -223,8 +237,9 @@ bun publish
 | `scripts/lib/lat-plugin.ts` | Source of the OpenCode 2 plugin that exposes lat.md tools. |
 | `scripts/lib/logo/` | Palette, font, label, layout and SVG rendering. |
 | `skills/pzz-init/SKILL.md` | Agent workflow for running `pzz init` end to end. |
+| `skills/pzz-lat/SKILL.md` | Agent workflow for using and updating the lat.md knowledge graph. |
 | `skills/pzz-logo/SKILL.md` | Agent workflow for generating logos. |
-| `skills/wish/SKILL.md` | Vendored Wish skill (pinned upstream, Bun command delta). |
+| `skills/pzz-wish/SKILL.md` | Vendored Wish skill (pinned upstream, `pzz-wish` deltas). |
 | `assets/wish/` | Vendored Wish scripts, viz report, workflow, AGENTS snippet and MIT licence. |
 | `assets/fonts/` | Allo, Geist Pixel and OpenMono (subset) fonts, with their OFL licences. |
 | `assets/logos/` | Generated reference logos (`pzz`, `pzz-soft`, `pzz-pixel`). |

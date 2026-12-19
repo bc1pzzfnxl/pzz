@@ -17,8 +17,7 @@ You run the init. The user should not have to type the commands.
   bunx @bc1pzzfnxl/pzz setup
   ```
 
-  This adds `pzz`, the `pzz:*` scripts and the `pzz-init` / `pzz-logo` / `wish`
-  skills.
+  This adds `pzz`, the `pzz:*` scripts, the `pzz-*` skills and the Wish kit.
 
 ## 2. Preview
 
@@ -42,7 +41,7 @@ bun run pzz:init --yes --logo
   `bun run pzz:logo --style soft|pixel`.
 - Opt out with `--no-portless`, `--no-lat`, `--no-opencode`, `--no-env-style`,
   `--no-write-config` or `--no-agents`. Wish has no opt-out flag.
-- Wish is installed at the repo root: `.agents/skills/wish/SKILL.md`,
+- Wish is installed at the repo root: `.agents/skills/pzz-wish/SKILL.md`,
   `scripts/wish-lock-check.sh`, `scripts/install-wish-lock-hooks.sh`,
   `scripts/wish-viz.mjs`, `scripts/wish-viz-fonts.mjs`,
   `.github/workflows/wish-lock.yml`, `.wish/` in `.gitignore`, `.wish.json`

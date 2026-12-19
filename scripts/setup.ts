@@ -6,6 +6,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join, resolve } from "node:path";
+import { renderAgentsFile } from "./lib/init-plan.ts";
 import {
   createSetupPlan,
   detectTarget,
@@ -14,6 +15,20 @@ import {
   type SetupVersions,
   SKILLS,
 } from "./lib/setup-plan.ts";
+import {
+  appendWishAgents,
+  appendWishGitignore,
+  findAgentsFile,
+  hasWishAgents,
+  hasWishHook,
+  hasWishIgnore,
+  installWishHook,
+  isGitRoot,
+  removeLegacyWishSkill,
+  wishFilesToWrite,
+  writeWishConfig,
+  writeWishFiles,
+} from "./lib/wish.ts";
 
 type Args = {
   dir: string;
@@ -69,6 +84,8 @@ function actionLabel(action: SetupAction): string {
       return `scripts.${action.name} = "${action.command}"`;
     case "install-skills":
       return `install .agents/skills/{${SKILLS.join(",")}}/SKILL.md`;
+    case "install-wish-kit":
+      return "install the Wish kit (scripts, .wish.json, AGENTS.md, hook)";
   }
 }
 
@@ -108,6 +125,7 @@ function addScripts(dir: string, plan: SetupPlan): void {
 }
 
 function installSkills(dir: string): void {
+  removeLegacyWishSkill(dir);
   for (const skill of SKILLS) {
     const source = resolve(import.meta.dir, `../skills/${skill}/SKILL.md`);
     if (!existsSync(source)) {
@@ -118,6 +136,22 @@ function installSkills(dir: string): void {
     mkdirSync(join(dir, ".agents", "skills", skill), { recursive: true });
     copyFileSync(source, target);
   }
+}
+
+async function installWishKit(dir: string): Promise<void> {
+  removeLegacyWishSkill(dir);
+  const files = wishFilesToWrite(dir);
+  if (files.length > 0) writeWishFiles(dir, files);
+  const agentsFile = findAgentsFile(dir);
+  if (!agentsFile) {
+    writeFileSync(join(dir, "AGENTS.md"), renderAgentsFile(), "utf8");
+    console.log("  wrote AGENTS.md (+ Wish programming)");
+  } else if (!hasWishAgents(dir)) {
+    appendWishAgents(dir, agentsFile);
+  }
+  if (!hasWishIgnore(dir)) appendWishGitignore(dir);
+  writeWishConfig(dir);
+  if (isGitRoot(dir) && !hasWishHook(dir)) await installWishHook(dir);
 }
 
 async function applyPlan(dir: string, plan: SetupPlan): Promise<void> {
@@ -132,6 +166,9 @@ async function applyPlan(dir: string, plan: SetupPlan): Promise<void> {
         break;
       case "install-skills":
         installSkills(dir);
+        break;
+      case "install-wish-kit":
+        await installWishKit(dir);
         break;
     }
   }

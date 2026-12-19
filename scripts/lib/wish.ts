@@ -4,6 +4,7 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -25,8 +26,8 @@ type WishFile = {
 
 export const WISH_FILES: readonly WishFile[] = [
   {
-    target: ".agents/skills/wish/SKILL.md",
-    source: "skills/wish/SKILL.md",
+    target: ".agents/skills/pzz-wish/SKILL.md",
+    source: "skills/pzz-wish/SKILL.md",
     executable: false,
   },
   {
@@ -123,7 +124,7 @@ export function wishConfigStatus(dir: string): WishConfigStatus {
   }
 }
 
-export function findGitRoot(dir: string): string | null {
+function findGitRoot(dir: string): string | null {
   let current = resolve(dir);
   while (true) {
     if (existsSync(join(current, ".git"))) return current;
@@ -131,6 +132,66 @@ export function findGitRoot(dir: string): string | null {
     if (parent === current) return null;
     current = parent;
   }
+}
+
+export function canInstallWish(dir: string): boolean {
+  const root = findGitRoot(dir);
+  return root === null || resolve(root) === resolve(dir);
+}
+
+export function isGitRoot(dir: string): boolean {
+  const root = findGitRoot(dir);
+  return root !== null && resolve(root) === resolve(dir);
+}
+
+export function hasLockedProofDirs(dir: string): boolean {
+  return (
+    existsSync(join(dir, "bench")) || existsSync(join(dir, "tests", "locked"))
+  );
+}
+
+export function hasWishAgents(dir: string): boolean {
+  const file = findAgentsFile(dir);
+  if (!file) return false;
+  try {
+    return hasWishAgentsSection(readFileSync(join(dir, file), "utf8"));
+  } catch {
+    return false;
+  }
+}
+
+export function hasLegacyWishSkill(dir: string): boolean {
+  const file = join(dir, ".agents", "skills", "wish", "SKILL.md");
+  if (!existsSync(file)) return false;
+  try {
+    const content = normalize(readFileSync(file, "utf8"));
+    return (
+      /^---\nname: wish\n/.test(content) &&
+      content.includes("bun scripts/wish-viz.mjs")
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function removeLegacyWishSkill(dir: string): void {
+  if (!hasLegacyWishSkill(dir)) return;
+  rmSync(join(dir, ".agents", "skills", "wish"), {
+    recursive: true,
+    force: true,
+  });
+  console.log("  removed .agents/skills/wish (renamed pzz-wish)");
+}
+
+export function wishKitIsCurrent(dir: string): boolean {
+  if (hasLegacyWishSkill(dir)) return false;
+  if (wishFilesToWrite(dir).length > 0) return false;
+  if (!hasWishAgents(dir)) return false;
+  if (!hasWishIgnore(dir)) return false;
+  const config = wishConfigStatus(dir);
+  if (config === "missing" || config === "no-viz") return false;
+  if (isGitRoot(dir) && !hasWishHook(dir)) return false;
+  return true;
 }
 
 export function hasWishHook(dir: string): boolean {

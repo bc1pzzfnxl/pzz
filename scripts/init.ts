@@ -27,6 +27,7 @@ import {
   appendWishAgents,
   appendWishGitignore,
   installWishHook,
+  removeLegacyWishSkill,
   writeWishConfig,
   writeWishFiles,
 } from "./lib/wish.ts";
@@ -143,6 +144,8 @@ function actionLabel(action: InitAction): string {
       return `patch ${action.file} (env.style)`;
     case "write-agents":
       return "write AGENTS.md";
+    case "remove-legacy-wish-skill":
+      return "remove .agents/skills/wish (renamed pzz-wish)";
     case "write-wish-files":
       return `write ${action.files.join(", ")}`;
     case "append-wish-agents":
@@ -338,6 +341,9 @@ async function applyPlan(
       }
       case "write-agents":
         writeAgents(dir);
+        break;
+      case "remove-legacy-wish-skill":
+        removeLegacyWishSkill(dir);
         break;
       case "write-wish-files":
         writeWishFiles(dir, action.files);

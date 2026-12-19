@@ -1,11 +1,18 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import {
+  canInstallWish as canInstallWishKit,
+  hasLegacyWishSkill,
+  hasLockedProofDirs,
+  wishConfigStatus,
+  wishKitIsCurrent,
+} from "./wish.ts";
 
 export const PZZ_PACKAGE = "@bc1pzzfnxl/pzz";
 export const INIT_SCRIPT = "pzz init";
 export const LOGO_SCRIPT = "pzz logo";
 export const UPDATE_SCRIPT = `bun add -d ${PZZ_PACKAGE}@latest && pzz setup`;
-export const SKILLS = ["pzz-init", "pzz-logo", "wish"] as const;
+export const SKILLS = ["pzz-init", "pzz-lat", "pzz-logo", "pzz-wish"] as const;
 
 const SKILLS_DIR = resolve(import.meta.dir, "../../skills");
 
@@ -43,6 +50,11 @@ export type TargetInfo = {
   hasLogoScript: boolean;
   hasUpdateScript: boolean;
   hasSkills: boolean;
+  hasWishKit: boolean;
+  canInstallWish: boolean;
+  hasLegacyWishSkill: boolean;
+  hasLockedProofDirs: boolean;
+  wishConfigInvalid: boolean;
 };
 
 export type SetupVersions = {
@@ -52,7 +64,8 @@ export type SetupVersions = {
 export type SetupAction =
   | { type: "add-dependency"; dependency: string }
   | { type: "add-script"; name: string; command: string }
-  | { type: "install-skills" };
+  | { type: "install-skills" }
+  | { type: "install-wish-kit" };
 
 export type SetupPlan = {
   actions: SetupAction[];
@@ -85,6 +98,11 @@ export function detectTarget(dir: string): TargetInfo {
     hasLogoScript: scripts["pzz:logo"] === LOGO_SCRIPT,
     hasUpdateScript: scripts["pzz:update"] === UPDATE_SCRIPT,
     hasSkills: SKILLS.every((skill) => skillIsCurrent(dir, skill)),
+    hasWishKit: wishKitIsCurrent(dir),
+    canInstallWish: canInstallWishKit(dir),
+    hasLegacyWishSkill: hasLegacyWishSkill(dir),
+    hasLockedProofDirs: hasLockedProofDirs(dir),
+    wishConfigInvalid: wishConfigStatus(dir) === "invalid",
   };
 }
 
@@ -99,6 +117,7 @@ export function createSetupPlan(
   }
 
   const actions: SetupAction[] = [];
+  const notes: string[] = [];
   if (!info.hasPzzDependency) {
     actions.push({
       type: "add-dependency",
@@ -126,13 +145,33 @@ export function createSetupPlan(
       command: UPDATE_SCRIPT,
     });
   }
-  if (!info.hasSkills) actions.push({ type: "install-skills" });
+  if (!info.hasSkills || info.hasLegacyWishSkill) {
+    actions.push({ type: "install-skills" });
+  }
+  if (info.canInstallWish) {
+    if (!info.hasWishKit) actions.push({ type: "install-wish-kit" });
+    if (info.hasLockedProofDirs) {
+      notes.push(
+        "`bench/` or `tests/locked/` already exists: the Wish lock protects existing files there. Set `WISH_LOCKED_PATHS` to change the paths, or add `wish-lock: approved` to a commit or PR to allow a change.",
+      );
+    }
+  } else {
+    notes.push(
+      "Wish is repo-level and was skipped here: this directory is inside a parent Git repository. Run `pzz setup` at the repo root to install it.",
+    );
+  }
+  if (info.wishConfigInvalid) {
+    notes.push(
+      '`.wish.json` is not valid JSON; left alone. Add `{"viz": true}` by hand to enable the Wish visual report.',
+    );
+  }
 
   return {
     actions,
     notes: [
+      ...notes,
       "Run `bun run pzz:init --logo` to initialize the project.",
-      "`bun run pzz:update` updates the pzz dependency and refreshes the package-owned skills.",
+      "`bun run pzz:update` updates the pzz dependency, refreshes the package-owned skills and reinstalls the Wish kit.",
     ],
   };
 }
