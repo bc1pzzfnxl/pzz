@@ -1,0 +1,60 @@
+# 0004 - Toolbox skill sources audit
+
+- Status: accepted
+- Date: 2026-12-19
+
+## Context
+
+pzz initializes a per-project toolbox: portless, lat.md, env.style, Wish and
+pzz logos. `pzz setup` installs one `pzz-*` skill per toolbox concern in
+`.agents/skills/`. A skill must come from an authoritative source: the official
+upstream skill (vendored), an official `llms.txt`/docs reference, or, only when
+neither exists, a skill written manually from the official documentation.
+
+The 0.10.0 audit checked each upstream repository tree, website `llms.txt` and
+the pzz integration code:
+
+| Tool | Upstream version / commit | Official skill? | `llms.txt`? | Decision |
+| --- | --- | --- | --- | --- |
+| portless | v0.19.0 `c67c4220f8e0442144f8f52470b79ed675e16d31` | `skills/portless/SKILL.md` (Apache-2.0) | `https://portless.sh/llms.txt` (200) | Vendor official skill as `pzz-portless`, add pzz section, keep `assets/portless/LICENSE`. |
+| lat.md | v0.13.14 `af04d0afaf6c5573df460044ce12eb8936c0b2af` | `templates/skill/SKILL.md` (MIT, generated as `lat-md` by `lat init`) | none (404) | Replace the hand-written `pzz-lat` with the official template, add pzz section, keep `assets/lat/LICENSE`; `lat-md` stays lat.md-owned. |
+| env.style | v1.0.1 `6eec0bdc8fa293cac50fcfd1e4e46c64dbda5235` | none in repo | none (404) | Write `pzz-env-style` manually from the official README and cite it; no upstream code vendored. |
+| Wish | v0.2.0 `36554dda86ea5e5c6ee8ea32b17491dfec805b32` | `skills/wish/SKILL.md` (MIT) | `https://wish.primitive8.cc/llms.txt` (200) | Already vendored as `pzz-wish` (ADR 0002); keep it. |
+| pzz init / logo | this repository | pzz's own commands | n/a | Keep `pzz-init` and `pzz-logo`; verify against CLI help and README. |
+
+## Decision
+
+- `pzz-portless` is the official portless skill v0.19.0 renamed `pzz-portless`,
+  with a vendoring notice and an "In pzz projects" section (`portless` exact
+  devDependency, `bun run dev:portless`, no global install needed).
+- `pzz-lat` is the official lat.md template v0.13.14 renamed `pzz-lat`, with a
+  vendoring notice and an "In pzz projects" section (pzz commands, OpenCode 2
+  plugin, offline `lat search` default, interactive `lat init` caveat).
+- `pzz-env-style` is manual, based on the official env.style v1.0.1 README. It
+  documents the options, detection order, `public/__envstyle/` self-ignored
+  output and known limits, plus pzz's Next/Vite/Astro patches. Upstream only
+  names Next.js and Vite; pzz's Astro support is the Vite plugin in
+  `astro.config.*` because Astro runs on Vite.
+- `pzz-wish` remains the vendored official Wish skill; the official site also
+  publishes `llms.txt`, but the skill is the stronger source.
+- `pzz-init` and `pzz-logo` remain pzz's own documentation-derived skills.
+- Any future skill addition follows the same order: official skill, then
+  `llms.txt`/docs, then manual from official docs, recording the source,
+  version/commit and delta here. Include the upstream licence under
+  `assets/<tool>/` whenever upstream content is vendored.
+
+## Consequences
+
+- `pzz setup` installs six skills: `pzz-env-style`, `pzz-init`, `pzz-lat`,
+  `pzz-logo`, `pzz-portless`, `pzz-wish`.
+- Upstream ambiguity is explicit: env.style has no official skill or `llms.txt`
+  so its skill is pzz-authored; lat.md has an official template but no
+  `llms.txt`; portless and Wish have both and use their official skills.
+- `pzz-lat` now carries the authoritative lat.md authoring rules and corrects
+  the earlier note about semantic search requiring a key (`lat search` works
+  offline by default in v0.13.14).
+- `skills/pzz-portless/SKILL.md` is about 68 KB; the package grows by that
+  vendored skill and two licence files.
+- Tests in `tests/wish.test.ts` assert every `skills/pzz-*` directory matches
+  its dogfood copy under `.agents/skills/`; `tests/setup-plan.test.ts` asserts
+  the six-skill install list.

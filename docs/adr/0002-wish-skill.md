@@ -22,10 +22,11 @@ package keeps installs offline and reproducible.
   `36554dda86ea5e5c6ee8ea32b17491dfec805b32`, under `assets/wish/` and
   `skills/pzz-wish/SKILL.md`, with the upstream MIT licence in
   `assets/wish/LICENSE`.
-- `pzz setup` installs `pzz-wish` alongside `pzz-init`, `pzz-lat` and
-  `pzz-logo` in `.agents/skills/` only. No `.claude`, `.cursor`, `.windsurf` or
-  Copilot copies. ADR 0003 records the `pzz-*` naming rule and the setup/update
-  installation.
+- `pzz setup` installs `pzz-wish` alongside `pzz-env-style`, `pzz-init`,
+  `pzz-lat`, `pzz-logo` and `pzz-portless` in `.agents/skills/` only. No
+  `.claude`, `.cursor`, `.windsurf` or Copilot copies. ADR 0003 records the
+  `pzz-*` naming rule and the setup/update installation; ADR 0004 records the
+  skill sources audit.
 - `pzz setup` and `pzz init` install or refresh the rest with no Wish-specific
   flag: `.agents/skills/pzz-wish/SKILL.md`, `scripts/wish-lock-check.sh`,
   `scripts/install-wish-lock-hooks.sh`, `scripts/wish-viz.mjs`,

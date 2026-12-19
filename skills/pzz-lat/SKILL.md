@@ -1,52 +1,237 @@
 ---
 name: pzz-lat
-description: Use when working in a project initialized by pzz that uses lat.md (lat.md/, `lat check`, or the OpenCode lat_* tools), to ground changes in the knowledge graph and keep it current. Triggers on "lat.md", "lat check", "lat search", "update the knowledge graph".
+description: >-
+  Writing and maintaining lat.md documentation files — structured markdown that
+  describes a project's architecture, design decisions, and test specs. Use when
+  creating, editing, or reviewing files in the lat.md/ directory.
 ---
 
-# pzz-lat
+# lat.md Authoring Guide
 
-`pzz init` adds **lat.md** to the project and exposes its knowledge graph in
-`lat.md/`. Use the graph as the project's source of truth for architecture,
-domain rules and test specs before changing code.
+> Vendored from `vercel-labs/lat.md` v0.13.14 `templates/skill/SKILL.md` (MIT,
+> see `assets/lat/LICENSE`), renamed `pzz-lat` and extended with the pzz
+> integration section at the end. lat.md's own `lat init` may still generate
+> `.agents/skills/lat-md/SKILL.md`; that copy stays owned by lat tooling.
 
-## Ground first
+This skill covers the syntax, structure rules, and conventions for writing `lat.md/` files. Load it whenever you need to create or edit sections in the `lat.md/` directory.
 
-- Read `.agents/skills/lat-md/SKILL.md` when it exists: it is lat.md's own
-  generated authoring guide (owned by lat tooling; do not edit it).
-- In OpenCode, use the pzz plugin tools when available: `lat_search`,
-  `lat_section`, `lat_locate`, `lat_check`, `lat_expand`, `lat_refs`.
-- On the CLI: `bun run lat:init` adds missing `lat.md/`; `bun run lat:check`
-  validates the graph; `bunx lat search "<task>"` (or `lat locate` /
-  `lat section`) finds the sections that matter. If semantic search needs a
-  key, explain `LAT_LLM_KEY`, `LAT_LLM_KEY_FILE` or `LAT_LLM_KEY_HELPER`, or
-  fall back to `lat locate` and `lat section`.
-- Read the relevant sections before changing code. Never invent the graph
-  when `lat.md/` is missing: run `bun run pzz:init --yes` (creates `lat.md/`
-  with defaults) or `bun run lat:init` interactively when hooks/skills are
-  wanted, then `bun run pzz:init` again to restore the OpenCode 2 plugin.
+Project-specific lat documentation belongs in `lat.md/`. Do not modify this generated skill or a generated `AGENTS.md` to record project guidance: both are owned by lat tooling and may be replaced by a later `lat init`.
 
-## Update after the change
+## What belongs in lat.md
 
-- If implemented behavior, architecture, tests or invariants changed, update
-  the matching `lat.md/` section in the same change. Keep it a focused
-  snapshot of current behavior, not a changelog, journal or plan.
-- Sections need a one-sentence leading paragraph right after the heading
-  before child headings or block content; `lat check` enforces this.
-- Use wiki links `[[section-id]]`; link source symbols with
-  `[[src/file.ts#symbol]]` and tie code back with `// @lat: [[section#Heading]]`
-  comments where appropriate.
-- Test specs live in `lat.md/`; optional frontmatter
-  `lat: { require-code-mention: true }` requires each leaf section to be
-  referenced by an `@lat:` comment in test code.
-- Run `bun run lat:check` after edits. Fix validation errors; do not weaken
-  checks or delete sections just to make `lat check` pass.
+`lat.md/` files describe **what** the project does and **why** — domain concepts, key design decisions, business logic, and test specifications. They do NOT duplicate source code. Think of each section as an anchor that source code references back to.
 
-## Plugins and generated files
+Treat `lat.md/` as a focused snapshot of the current implemented state. Plans may be drafted in `lat.md/` alongside implementation, with the intent that by commit time they describe what was implemented. Otherwise, keep proposals, hypothetical designs, and future work outside `lat.md/` unless the user explicitly requests them there. A planning-only task does not require a knowledge-graph update. Do not use it as a journal or changelog, and do not grow it just to record insignificant implementation details.
 
-- Do not write a plugin that imports `@opencode-ai/plugin`: OpenCode 2 rejects
-  it and every `lat_*` tool disappears. pzz writes
-  `.opencode/plugins/lat.ts` using `@opencode/plugin` + `Plugin.define`;
-  `pzz init` replaces the OpenCode 1 plugin that `lat init` generates.
-- Do not edit generated `lat-md` skill files or lat's generated block in
-  `AGENTS.md`; it is owned by lat tooling and may be replaced by a later
-  `lat init`. Project guidance belongs in `lat.md/`.
+Good candidates for sections:
+- Architecture decisions and their rationale
+- Domain concepts and business rules
+- API contracts and protocols
+- Test specifications (what is tested and why)
+- Non-obvious constraints or invariants
+
+Bad candidates:
+- Step-by-step code walkthroughs (the code itself is the walkthrough)
+- Auto-generated API docs (use tools for that)
+- Journal/changelog entries for each change
+- Proposals, planned features, hypothetical designs, or promises of future behavior, unless explicitly requested by the user or drafted alongside implementation to describe implemented behavior by commit time
+- Temporary notes or TODOs
+- Insignificant implementation details that do not change the current-state model
+
+## Section structure
+
+Every section **must** have a leading paragraph — at least one sentence immediately after the heading, before any child headings or other block content.
+
+The first paragraph must be ≤250 characters (excluding `[[wiki link]]` content). This paragraph is the section's identity — it appears in search results, command output, and RAG context.
+
+```markdown
+# Good Section
+
+Brief overview of what this section documents and why it matters.
+
+More detail can go in subsequent paragraphs, code blocks, or lists.
+
+## Child heading
+
+Details about this child topic.
+```
+
+```markdown
+# Bad Section
+
+## Child heading
+
+This is invalid — "Bad Section" has no leading paragraph.
+```
+
+`lat check` enforces this rule.
+
+## Diagrams
+
+Default to prose. Reserve Mermaid diagrams for concepts involving more than seven interacting subjects (such as components, states, or stages) with complex sequencing, branching, or dependencies that prose alone makes hard to follow.
+
+The subject count alone does not justify a diagram; omit diagrams for simple sequences or relationships that a short paragraph or list explains clearly. A diagram should give users and later agents an overview of the interactions.
+
+Keep each diagram focused on one process, use readable labels, and explain the important decisions in surrounding prose with precise source-symbol links. Prefer a small overview or several focused diagrams over one dense diagram. Use fenced `mermaid` blocks and run `lat check` to validate syntax and readability.
+
+## Section IDs
+
+Sections are addressed by file path and heading chain:
+
+- **Full form**: `lat.md/path/to/file#Heading#SubHeading`
+- **Short form**: `file#Heading#SubHeading` (when the file stem is unique)
+
+Examples: `lat.md/tests/search#RAG Replay Tests`, `cli#init`, `parser#Wiki Links`.
+
+Configured external sources use `[[handle:path/to/file.md#Heading]]` for
+Markdown headings and `[[handle:path/to/file.ts#symbol]]` for supported code
+symbols. Run `lat external show <handle>` before cloning an external source;
+its output includes the pinned commit and safe checkout suggestions.
+
+## Wiki links
+
+Cross-reference other sections or source code with `[[target]]` or `[[target|alias]]`.
+
+When documenting implemented behavior, prefer the narrowest relevant source-symbol link over a whole-file link. Use whole-file or directory links when discussing the module or resource as a whole, or when no supported symbol represents the target. If prose names a symbol, link that symbol directly.
+
+### Section links
+
+Section links connect related concepts while keeping their stable graph identities explicit.
+
+```markdown
+See [[cli#init]] for setup details.
+The parser validates [[parser#Wiki Links|wiki link syntax]].
+```
+
+### Repository path links
+
+Reference any existing file or directory beneath the project root without a fragment:
+
+```markdown
+[[schema.sql]]
+[[CHANGELOG]]
+[[src/components]]
+```
+
+Unsupported formats validate as references but cannot be opened by Lat. A `#fragment` requires a `lat.md/` section or a supported source file.
+
+### Source code links
+
+Reference functions, classes, constants, and methods in source files:
+
+```markdown
+[[src/config.ts#getConfigDir]]          — function
+[[src/server.ts#App#listen]]            — class method
+[[lib/utils.py#parse_args]]             — Python function
+[[src/lib.rs#Greeter#greet]]            — Rust impl method
+[[src/app.go#Greeter#Greet]]            — Go method
+[[src/app.h#Greeter]]                   — C struct
+```
+
+When prose names an implementation symbol or a behavior governed by one, link the symbol instead of using a bare code span or copying its literal value. Prefer `[[src/config.ts#DEFAULT_TIMEOUT]]` (or `[[src/config.ts#DEFAULT_TIMEOUT|the default timeout]]`) over a bare identifier or copied value. Keep the behavioral explanation in prose; the link makes its implementation binding navigable and validated.
+
+`lat check` validates that all targets exist.
+
+## Code refs
+
+Tie source code back to `lat.md/` sections with `@lat:` comments:
+
+```typescript
+// @lat: [[cli#init]]
+export function init() { ... }
+```
+
+```python
+# @lat: [[cli#init]]
+def init():
+    ...
+```
+
+Supported comment styles: `//` (JS/TS/Rust/Go/C/PHP) and `#` (Python/PHP).
+
+Place one `@lat:` comment per section, at the relevant code — not at the top of the file.
+
+## Test specs
+
+Describe tests as sections in `lat.md/` files. Add frontmatter to require that every leaf section has a matching `@lat:` comment in test code:
+
+```markdown
+---
+lat:
+  require-code-mention: true
+---
+# Tests
+
+Authentication test specifications.
+
+## User login
+
+Verify credential validation and error handling.
+
+### Rejects expired tokens
+
+Tokens past their expiry timestamp are rejected with 401, even if otherwise valid.
+
+### Handles missing password
+
+Login request without a password field returns 400 with a descriptive error.
+```
+
+Each test references its spec:
+
+```python
+# @lat: [[tests#User login#Rejects expired tokens]]
+def test_rejects_expired_tokens():
+    ...
+```
+
+Rules:
+- Every leaf section under `require-code-mention: true` must be referenced by exactly one `@lat:` comment
+- Every section MUST have a description — at least one sentence explaining what the test verifies and why
+- `lat check` flags unreferenced specs and dangling code refs
+
+## Frontmatter
+
+Optional YAML frontmatter at the top of `lat.md/` files:
+
+```yaml
+---
+lat:
+  require-code-mention: true
+---
+```
+
+Currently the only supported field is `require-code-mention` for test spec enforcement.
+
+## Validation
+
+Always run `lat check` after editing `lat.md/` files. It validates:
+- All wiki links point to existing sections, repository paths, or source code symbols
+- All relative markdown links point to existing files
+- Full and collapsed reference-style links have definitions
+- All `@lat:` code refs point to existing sections
+- Every section has a leading paragraph (≤250 chars)
+- All `require-code-mention` leaf sections are referenced in code
+- Every `lat.md/` directory has an accurate index
+
+## In pzz projects
+
+`pzz init` adds `lat.md` as an exact devDependency, wires `lat:init` and
+`lat:check`, and writes `.opencode/plugins/lat.ts` with the OpenCode 2 API
+(`@opencode/plugin`, `Plugin.define`) exposing `lat_search`, `lat_section`,
+`lat_locate`, `lat_check`, `lat_expand` and `lat_refs`. Use those tools in
+OpenCode, or run `bun run lat:check` after editing `lat.md/`.
+
+- `bun run pzz:init --yes` or non-interactive `lat init` creates `lat.md/` with
+  defaults and does not install agent hooks or the `lat-md` skill. Re-run
+  `bun run lat:init` interactively when hooks and `lat-md` are wanted, then run
+  `bun run pzz:init` again to replace the OpenCode 1 plugin that `lat init`
+  writes.
+- Never write a plugin that imports `@opencode-ai/plugin`: OpenCode 2 rejects it
+  and every `lat_*` tool disappears.
+- `lat search` works offline by default with a bundled local embedding model.
+  Optional hosted embeddings use `LAT_LLM_KEY`, `LAT_LLM_KEY_FILE` or
+  `LAT_LLM_KEY_HELPER`; `lat locate` and `lat section` work without embeddings.
+- Official docs: [lat.md](https://www.lat.md) and
+  [vercel-labs/lat.md](https://github.com/vercel-labs/lat.md). There is no
+  upstream `llms.txt`; this skill is the official lat.md template.

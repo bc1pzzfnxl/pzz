@@ -25,11 +25,13 @@ bunx @bc1pzzfnxl/pzz setup
 
 - adds `pzz` to the project's devDependencies;
 - adds the `pzz:init`, `pzz:logo` and `pzz:update` scripts;
-- installs `.agents/skills/pzz-init/SKILL.md`,
-  `.agents/skills/pzz-lat/SKILL.md`, `.agents/skills/pzz-logo/SKILL.md` and
-  `.agents/skills/pzz-wish/SKILL.md` so agents can run the init, maintain the
-  lat.md knowledge graph, generate logos and run Wish goals without external
-  instructions, and refreshes them when their content differs from the package;
+- installs `.agents/skills/pzz-env-style/SKILL.md`,
+  `.agents/skills/pzz-init/SKILL.md`, `.agents/skills/pzz-lat/SKILL.md`,
+  `.agents/skills/pzz-logo/SKILL.md`, `.agents/skills/pzz-portless/SKILL.md`
+  and `.agents/skills/pzz-wish/SKILL.md` so agents can run the init, configure
+  env.style and portless, maintain the lat.md knowledge graph, generate logos
+  and run Wish goals without external instructions, and refreshes them when
+  their content differs from the package;
 - installs or refreshes the Wish kit at the repo root (`scripts/wish-*`,
   `.github/workflows/wish-lock.yml`, `.wish.json`, `.wish/` in `.gitignore`,
   the `## Wish programming` section in `AGENTS.md` and the local `commit-msg`
@@ -183,16 +185,33 @@ The per-repo config for the Matt Pocock engineering skills lives in
 `docs/agents/`: issue tracker, triage labels and domain docs. `pzz:init` does not
 create it; run the `setup-matt-pocock-skills` skill in the target repo.
 
-`pzz setup` also installs four project-local skills in `.agents/skills/`, all
+`pzz setup` also installs six project-local skills in `.agents/skills/`, all
 prefixed `pzz-`:
 
+- `pzz-env-style` documents environment-tinted favicons and the Next/Vite/Astro
+  config patches (manual from the official env.style README; no upstream skill
+  or `llms.txt` exists);
 - `pzz-init` teaches an agent to run `pzz:init` end to end (preview, apply,
   verify) without asking you to type the commands;
-- `pzz-lat` grounds work in the lat.md knowledge graph and keeps `lat.md/`
-  current; lat.md's own `lat-md` skill, when `lat init` installs it
-  interactively, stays owned by lat tooling;
+- `pzz-lat` is the official lat.md authoring skill template, extended with pzz
+  commands and the OpenCode plugin notes; lat.md's own `lat-md` skill, when
+  `lat init` installs it interactively, stays owned by lat tooling;
 - `pzz-logo` teaches it to generate logos with `pzz:logo`;
+- `pzz-portless` is the official portless skill, extended with the pzz
+  devDependency and `dev:portless` notes;
 - `pzz-wish` is the vendored Wish workflow (see [Wish](#wish)).
+
+### Toolbox skill sources
+
+The audit is recorded in `docs/adr/0004-toolbox-skill-sources.md`.
+
+| Tool | Official source | pzz skill |
+| --- | --- | --- |
+| portless | [official skill](https://github.com/vercel-labs/portless/blob/v0.19.0/skills/portless/SKILL.md) and [llms.txt](https://portless.sh/llms.txt) | `pzz-portless` (vendored official, Apache-2.0) |
+| lat.md | [official skill template](https://github.com/vercel-labs/lat.md/blob/v0.13.14/templates/skill/SKILL.md) and [docs](https://www.lat.md) (no `llms.txt`) | `pzz-lat` (vendored official, MIT) |
+| env.style | [official README](https://github.com/QuadDepo/env.style/blob/v1.0.1/packages/env.style/README.md) (no official skill or `llms.txt`) | `pzz-env-style` (manual, MIT docs) |
+| Wish | [official skill](https://github.com/max-pantom/wish-kit/blob/v0.2.0/skills/wish/SKILL.md) and [llms.txt](https://wish.primitive8.cc/llms.txt) | `pzz-wish` (vendored official, MIT) |
+| pzz init / logo | this repository | `pzz-init`, `pzz-logo` |
 
 Load `pzz-init` and say "initialize pzz" or "add pzz to this project"; the agent
 handles the dry run, the `--yes --logo` apply, and the final report.
@@ -236,11 +255,15 @@ bun publish
 | `scripts/lib/env-style.ts` | magicast patches for Next/Vite/Astro configs. |
 | `scripts/lib/lat-plugin.ts` | Source of the OpenCode 2 plugin that exposes lat.md tools. |
 | `scripts/lib/logo/` | Palette, font, label, layout and SVG rendering. |
+| `skills/pzz-env-style/SKILL.md` | Manual env.style skill based on the official README (no upstream skill or `llms.txt`). |
 | `skills/pzz-init/SKILL.md` | Agent workflow for running `pzz init` end to end. |
-| `skills/pzz-lat/SKILL.md` | Agent workflow for using and updating the lat.md knowledge graph. |
+| `skills/pzz-lat/SKILL.md` | Official lat.md skill template (v0.13.14), extended with pzz integration notes. |
 | `skills/pzz-logo/SKILL.md` | Agent workflow for generating logos. |
+| `skills/pzz-portless/SKILL.md` | Official portless skill (v0.19.0), extended with pzz integration notes. |
 | `skills/pzz-wish/SKILL.md` | Vendored Wish skill (pinned upstream, `pzz-wish` deltas). |
 | `assets/wish/` | Vendored Wish scripts, viz report, workflow, AGENTS snippet and MIT licence. |
+| `assets/portless/LICENSE` | Apache-2.0 licence for the vendored portless skill. |
+| `assets/lat/LICENSE` | MIT licence for the vendored lat.md skill template. |
 | `assets/fonts/` | Allo, Geist Pixel and OpenMono (subset) fonts, with their OFL licences. |
 | `assets/logos/` | Generated reference logos (`pzz`, `pzz-soft`, `pzz-pixel`). |
 | `tests/` | Unit tests for setup, init, env.style, Wish and logos. |
