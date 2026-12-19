@@ -60,6 +60,7 @@ export type ProjectInfo = {
   canInstallWish: boolean;
   hasDeepsecScaffold: boolean;
   canInstallDeepsec: boolean;
+  hasTear: boolean;
 };
 
 export type InitOptions = {
@@ -165,6 +166,7 @@ export function detectProject(dir: string): ProjectInfo {
       canInstallWish: false,
       hasDeepsecScaffold: false,
       canInstallDeepsec: false,
+      hasTear: false,
     };
   }
 
@@ -260,6 +262,7 @@ export function detectProject(dir: string): ProjectInfo {
     canInstallWish: canInstallWishHere(dir),
     hasDeepsecScaffold: hasDeepsecScaffold(dir),
     canInstallDeepsec: canInstallWishHere(dir),
+    hasTear: hasDependency(pkg, "@anomaly/tear"),
   };
 }
 
@@ -351,6 +354,8 @@ export function createPlan(info: ProjectInfo, options: InitOptions): InitPlan {
       );
     }
   }
+
+  if (!info.hasTear) dependencies.push("@anomaly/tear");
 
   if (options.agents && !info.hasAgentsFile) {
     actions.push({ type: "write-agents" });
@@ -455,9 +460,10 @@ export function renderAgentsFile(): string {
     "",
     "Repository-level guidance for agents. It adds to the global `AGENTS.md`.",
     "",
-    "- This repo uses the tools set up by `pzz init`: portless, lat.md, env.style, Wish and deepsec.",
+    "- This repo uses the tools set up by `pzz init`: portless, lat.md, env.style, Wish, deepsec and Tear.",
     "- env.style supports Next.js, Vite and Astro. Astro is Vite-based: keep `envStyle()` in `vite.plugins` in `astro.config.*`; never skip it as unsupported.",
     "- Deepsec lives in its own `.deepsec/` workspace; use the `pzz-deepsec` skill to onboard or scan. Never run paid AI scans automatically.",
+    "- Tear is installed for property and model tests; use the `pzz-tear` skill and only write a Tear test when asked or when the risk calls for it.",
     "- When `docs/agents/` exists, it configures the issue tracker, triage labels and domain docs.",
     "- Run the project's checks before finishing.",
     "",

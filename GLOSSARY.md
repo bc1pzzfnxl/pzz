@@ -1,11 +1,11 @@
 # Glossary
 
 - **pzz package**: the `@bc1pzzfnxl/pzz` npm package, installed as a project devDependency or run with `bunx @bc1pzzfnxl/pzz`.
-- **pzz setup**: the command that adds `pzz` to a project's devDependencies, wires the `pzz:*` scripts, installs or refreshes the seven `pzz-*` skills, and installs or refreshes the Wish kit at the repo root.
+- **pzz setup**: the command that adds `pzz` to a project's devDependencies, wires the `pzz:*` scripts, installs or refreshes the eight `pzz-*` skills, and installs or refreshes the Wish kit at the repo root.
 - **pzz update**: `bun run pzz:update`, which runs `bun add -d @bc1pzzfnxl/pzz@latest` then `pzz setup` in the target project, so a minor or major release lands even when the caret range is older and the package-owned skills and Wish kit are refreshed.
-- **pzz init**: the per-repo setup that adds portless, `lat.md`, env.style, the Wish kit, the Deepsec scaffold and project logos to an existing project.
-- **pzz-prefixed skill**: any skill owned by pzz, installed under `.agents/skills/pzz-*` (`pzz-deepsec`, `pzz-env-style`, `pzz-init`, `pzz-lat`, `pzz-logo`, `pzz-portless`, `pzz-wish`). Upstream `lat-md` belongs to lat.md when `lat init` generates it.
-- **Toolbox skill source**: for each toolbox tool, the upstream official skill (vendored with its licence and renamed `pzz-*`), else the upstream `llms.txt`/docs, else a skill written manually from the official docs; recorded in ADR 0004 and ADR 0005.
+- **pzz init**: the per-repo setup that adds portless, `lat.md`, env.style, `@anomaly/tear`, the Wish kit, the Deepsec scaffold and project logos to an existing project.
+- **pzz-prefixed skill**: any skill owned by pzz, installed under `.agents/skills/pzz-*` (`pzz-deepsec`, `pzz-env-style`, `pzz-init`, `pzz-lat`, `pzz-logo`, `pzz-portless`, `pzz-tear`, `pzz-wish`). Upstream `lat-md` belongs to lat.md when `lat init` generates it.
+- **Toolbox skill source**: for each toolbox tool, the upstream official skill (vendored with its licence and renamed `pzz-*`), else the upstream `llms.txt`/docs, else a skill written manually from the official docs; recorded in ADR 0004, ADR 0005 and ADR 0006.
 - **Target repo**: the existing project `pzz init` runs in. It must have a `package.json`.
 - **Init plan**: the ordered actions `pzz init` prints before applying: git init, dependencies, scripts, config patch, lat plugin, Wish kit, Deepsec scaffold, logos and `AGENTS.md`.
 - **Env.style patch**: the magicast edit of `next.config.*`, `vite.config.*` or `astro.config.*` that adds env.style. When the config is ambiguous or unsupported, `pzz init` prints the snippet instead of writing.
@@ -21,6 +21,8 @@
 - **pzz-lat skill**: the official lat.md skill template (v0.13.14) vendored in `.agents/skills/pzz-lat/SKILL.md`, extended with pzz commands and OpenCode plugin notes.
 - **pzz-logo skill**: the project-local skill installed by `pzz setup` in `.agents/skills/` to teach agents `pzz:logo`.
 - **pzz-portless skill**: the official portless skill (v0.19.0) vendored in `.agents/skills/pzz-portless/SKILL.md`, extended with pzz devDependency and `dev:portless` notes.
+- **Tear dependency**: `@anomaly/tear` (v0.4.0), added as an exact devDependency by `pzz init` when missing; property tests use the Bun/Vitest/Jest/node adapter and model tests use `tear test` (`*.tear.ts`). `pzz init` never writes tests or test scripts.
+- **pzz-tear skill**: the official Tear skill v0.4.0 vendored in `.agents/skills/pzz-tear/SKILL.md`, extended with pzz Bun/dependency notes.
 - **pzz-wish skill**: the vendored Wish workflow installed in `.agents/skills/pzz-wish/SKILL.md` by `pzz setup` and `pzz init`, from `max-pantom/wish-kit` v0.2.0 with the Bun and `pzz-wish` deltas recorded in ADRs 0002 and 0003. The legacy `.agents/skills/wish` folder from pzz 0.9.0 is removed when pzz owns it.
 - **Wish kit**: the vendored Wish files `pzz setup` and `pzz init` write at the repo root: the `pzz-wish` skill, `scripts/wish-lock-check.sh`, `scripts/install-wish-lock-hooks.sh`, `scripts/wish-viz.mjs`, `scripts/wish-viz-fonts.mjs`, `.github/workflows/wish-lock.yml`, the `## Wish programming` section in `AGENTS.md`, `.wish/` in `.gitignore`, `.wish.json` (`viz: true`) and the local `commit-msg` hook.
 - **Wish card**: the contract the agent shows before changing code for a `/wish`, `$wish` or `wish:` goal: baseline, targets, proof, allowed/off-limits scope and budget. Nothing changes until the user accepts it.

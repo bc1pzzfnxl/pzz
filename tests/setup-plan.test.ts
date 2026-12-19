@@ -152,6 +152,7 @@ describe("setup plan", () => {
       "pzz-lat",
       "pzz-logo",
       "pzz-portless",
+      "pzz-tear",
       "pzz-wish",
     ]);
   });

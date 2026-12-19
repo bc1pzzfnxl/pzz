@@ -19,6 +19,7 @@ export const SKILLS = [
   "pzz-lat",
   "pzz-logo",
   "pzz-portless",
+  "pzz-tear",
   "pzz-wish",
 ] as const;
 

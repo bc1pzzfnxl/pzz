@@ -119,7 +119,7 @@ describe("createPlan", () => {
     const plan = createPlan(detectProject(dir), options);
     expect(plan.actions).toContainEqual({
       type: "add-dependencies",
-      dependencies: ["portless", "lat.md", "env.style"],
+      dependencies: ["portless", "lat.md", "env.style", "@anomaly/tear"],
     });
     expect(plan.actions).toContainEqual({
       type: "add-script",
@@ -133,6 +133,36 @@ describe("createPlan", () => {
     });
     expect(plan.actions).toContainEqual({ type: "write-agents" });
     expect(plan.notes.join("\n")).toContain("setup-matt-pocock-skills");
+  });
+
+  test("plans the Tear dependency when missing and skips it when present", () => {
+    const dir = temp();
+    writePackage(dir, { name: "app" });
+    const onlyTear = {
+      ...options,
+      portless: false,
+      lat: false,
+      envStyle: false,
+    };
+
+    let info = detectProject(dir);
+    expect(info.hasTear).toBe(false);
+    let plan = createPlan(info, onlyTear);
+    expect(plan.actions).toContainEqual({
+      type: "add-dependencies",
+      dependencies: ["@anomaly/tear"],
+    });
+
+    writePackage(dir, {
+      name: "app",
+      devDependencies: { "@anomaly/tear": "0.4.0" },
+    });
+    info = detectProject(dir);
+    expect(info.hasTear).toBe(true);
+    plan = createPlan(info, onlyTear);
+    expect(plan.actions).not.toContainEqual(
+      expect.objectContaining({ type: "add-dependencies" }),
+    );
   });
 
   test("warns when there is no dev script", () => {
@@ -226,6 +256,7 @@ describe("createPlan", () => {
         portless: "1",
         "lat.md": "1",
         "env.style": "1",
+        "@anomaly/tear": "0.4.0",
       },
     });
     writeFileSync(
@@ -636,5 +667,6 @@ test("renderAgentsFile stays a pointer", () => {
   expect(content).toContain("vite.plugins");
   expect(content).toContain("## Wish programming");
   expect(content).toContain("deepsec");
+  expect(content).toContain("Tear");
   expect(content).not.toContain("## Toolbox");
 });
