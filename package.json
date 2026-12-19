@@ -1,7 +1,7 @@
 {
   "name": "@bc1pzzfnxl/pzz",
-  "version": "0.11.0",
-  "description": "Initialize portless, lat.md, env.style, Wish and pzz logos in a Bun project.",
+  "version": "0.12.0",
+  "description": "Initialize portless, lat.md, env.style, Wish, deepsec and pzz logos in a Bun project.",
   "type": "module",
   "license": "MIT",
   "author": "bc1pzzfnxl <bc1pzzfnxl@proton.me>",
@@ -22,7 +22,8 @@
     "logo",
     "svg",
     "scaffold",
-    "wish"
+    "wish",
+    "deepsec"
   ],
   "packageManager": "bun@1.4.4",
   "bin": {

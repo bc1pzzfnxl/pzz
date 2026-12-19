@@ -146,6 +146,7 @@ describe("setup plan", () => {
 
   test("installs the pzz-prefixed skills", () => {
     expect(SKILLS).toEqual([
+      "pzz-deepsec",
       "pzz-env-style",
       "pzz-init",
       "pzz-lat",

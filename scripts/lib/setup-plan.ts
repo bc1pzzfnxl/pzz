@@ -13,6 +13,7 @@ export const INIT_SCRIPT = "pzz init";
 export const LOGO_SCRIPT = "pzz logo";
 export const UPDATE_SCRIPT = `bun add -d ${PZZ_PACKAGE}@latest && pzz setup`;
 export const SKILLS = [
+  "pzz-deepsec",
   "pzz-env-style",
   "pzz-init",
   "pzz-lat",
