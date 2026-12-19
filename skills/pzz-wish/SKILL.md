@@ -14,7 +14,7 @@ The first word after `/wish` may pick a run mode: `quick`, `full` or `dry` (see 
 
 ## Hard rules
 
-1. **No repo changes before Accept.** Explore and measure read-only. Probes and scratch files go in `/tmp/wish-<slug>/`.
+1. **No repo changes before Accept.** Explore and measure read-only. Probes and scratch files go in a temporary directory outside the repo (`<tmp>/wish-<slug>/`, using `$TMPDIR`, `%TEMP%` or `os.tmpdir()`).
 2. **Never edit locked files after the lock commit.** Locked means anything under `bench/` or `tests/locked/`. If the proof looks wrong, stop and tell the user. Do not fix it yourself.
 3. **Never special-case test inputs** and **never weaken checks** (see Anti-gaming).
 4. **Equivalence runs on every try.** Output that differs from the baseline is a failed try, however fast.
@@ -25,7 +25,7 @@ The first word after `/wish` may pick a run mode: `quick`, `full` or `dry` (see 
 
 1. Find entry points, build and run commands, existing tests and benchmarks, and the git state (branch, clean or dirty). Read `.wish.json` at the repo root if it exists (see Repo config).
 2. Pick the metric. Speed: wall time, median of at least 5 runs after a warmup. Correctness or reliability: passing scenarios out of N, error rate, flake rate. Size: bytes.
-3. Write a quick probe in `/tmp/wish-<slug>/` and run it on the **unmodified** code. Record the median and spread. If the spread is above 10% of the median, reduce noise (fixed inputs, warmup, more runs) or say plainly that the metric is noisy.
+3. Write a quick probe in `<tmp>/wish-<slug>/` (outside the repo) and run it on the **unmodified** code. Record the median and spread. If the spread is above 10% of the median, reduce noise (fixed inputs, warmup, more runs) or say plainly that the metric is noisy.
 4. Capture reference outputs from the unmodified code. They become the equivalence baseline.
 5. **Hunt measurement artifacts.** Time the same work two ways: the cheapest way, and the way the proof will do it (reading response bodies instead of only headers, parsing JSON, logging on, cold versus warm cache, a debug build, a VPN or proxy). If the two differ by more than 10%, write the difference down as a **measurement note**, for example "reading response bodies alone changed timings by about 2x". These notes go on the card, into the proof's header comment and into `.wish/<slug>/wish.md`, so the next agent doesn't rediscover them. Say "none found" if none.
 6. **Vague ask** ("feels slow", "make it snappier"): measure 2 to 4 candidates, then propose 2 or 3 concrete wishes, each with its measured number, for example "Export 500 icons: 41 s now". Let the user pick one with a selection box (see Phase 3). Do not write a card until they pick or reword.
@@ -129,7 +129,7 @@ The first word after `/wish` picks how the card is run. No mode word means the r
 
 - **quick** (`/wish quick <ask>`): Phase 1 is unchanged. In Phase 2 show a card of 8 lines or fewer: the title, Now → Target (the top reachable rung, with the doubt note), Proof, Off-limits, then the Accept / Edit / Cancel box. Allowed and Budget take the defaults and are saved to `.wish/<slug>/wish.md`, not shown. Quick never skips the equivalence check, the held-out set or the lock: the proof is identical to full and only the card is shorter, and the Proof line says so. Edit can still change any field and then shows the full card.
 - **full** (`/wish full <ask>`): the default; with no repo default set, a bare `/wish <ask>` runs full. Typing `full` also overrides a repo default of quick. Phases 1 to 6 exactly as written above.
-- **dry** (`/wish dry <ask>`): Phase 1 and Phase 2 only, with the full card. Then print "Dry run: nothing locked, nothing changed. Re-run without `dry` to go ahead." and stop. Dry never enters Phase 4, shows no selection box, creates no branch, and writes only to `/tmp/wish-<slug>/`.
+- **dry** (`/wish dry <ask>`): Phase 1 and Phase 2 only, with the full card. Then print "Dry run: nothing locked, nothing changed. Re-run without `dry` to go ahead." and stop. Dry never enters Phase 4, shows no selection box, creates no branch, and writes only to `<tmp>/wish-<slug>/` outside the repo.
 
 In every mode Phase 1 stays read-only, the Hard rules and Anti-gaming sections apply unchanged, and once you Accept, Phase 4 onward is identical.
 

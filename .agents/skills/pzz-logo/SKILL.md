@@ -1,6 +1,6 @@
 ---
 name: pzz-logo
-description: Use to generate or update a project's square pzz logo, when the task mentions pzz logo, project logo, favicon, palette, logo style, or brand mark.
+description: Use to generate or update a project's square pzz logo (double-Z badge / brand mark) with pzz:logo, when the task mentions pzz logo, project logo, badge, favicon generation, palette, logo style, or brand mark. Not for environment-tinted favicons (use pzz-env-style) or generic UI icons.
 ---
 
 # pzz logo
@@ -27,9 +27,10 @@ bun run pzz:logo "pzz cms" --out public --force
   `ember`, `slate`. `paper`/`mono` are rejected for the badge.
 - Default output: `public/`.
 - Without `--force`, existing files are skipped.
-- `bun run pzz:init --logo` writes `favicon.svg` (badge mark only) and
-  `logo.svg` when they do not exist. Generate the typographic exports with
-  `--style soft` / `--style pixel` when a project needs them.
+- A normal `bun run pzz:init` writes `favicon.svg` (badge mark only) and
+  `logo.svg` when they do not exist (disable with `--no-logo`). Generate the
+  typographic exports with `--style soft` / `--style pixel` when a project
+  needs them.
 
 ## Site assets
 

@@ -69,3 +69,13 @@ skill trigger regression:
 - Tests cover config-only/script-only dependency cases, scoped `AGENTS.md`
   content, pinned Tear dependency and the existing 112-test suite; the e2e
   check re-runs pinned Deepsec scaffolding and Tear installation.
+
+## Update - 0.15.0
+
+- The separate setup/init flow and the old `AGENTS.md` renderer described here
+  are superseded by the single-command flow (ADR 0008) and the managed AGENTS
+  notice (ADR 0009). All tool versions are pinned in `scripts/lib/versions.ts`.
+- `pzz:update` now runs `bun add -d @bc1pzzfnxl/pzz@latest && bun run pzz:init`
+  in a single command; `pzz setup` remains only as a deprecated alias.
+- Skill triggers and context budgets were refined in ADR 0010, and
+  `pzz-portless` was split into a short skill plus `references/portless.md`.

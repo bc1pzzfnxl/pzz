@@ -1,6 +1,6 @@
 ---
 name: pzz-env-style
-description: Use when working in a pzz project with env.style: configuring environment-tinted favicons, patching Next.js, Vite or Astro configs, changing env.style options, or debugging why a favicon is not tinted. Triggers on "env.style", "envStyle", "withEnvStyles", "tinted favicon".
+description: Use when working in a pzz project with env.style: configuring environment-tinted favicons, patching Next.js, Vite or Astro configs, changing env.style options, or debugging why a favicon is not tinted. Triggers on "env.style", "envStyle", "withEnvStyles", "tinted favicon". Not for generating a new project logo (use pzz-logo).
 ---
 
 # pzz-env-style
@@ -16,8 +16,7 @@ upstream skill or `llms.txt`; this pzz skill is written from that documentation.
 
 ## In pzz projects
 
-`pzz init` adds `env.style` as an exact devDependency and patches the project
-config when the framework is Next.js, Vite or Astro:
+`pzz init` adds `env.style@1.0.1` as an exact devDependency and patches the project config when the framework is Next.js, Vite or Astro:
 
 - **Next.js**: imports `withEnvStyles` from `env.style` and wraps the default
   config: `export default withEnvStyles(nextConfig)`.
@@ -25,12 +24,13 @@ config when the framework is Next.js, Vite or Astro:
 - **Astro**: adds `envStyle()` from `env.style/vite` to `vite.plugins` in
   `astro.config.*`. Never skip Astro as unsupported; Astro runs on Vite.
 
-`pzz init --dry-run` shows the config diff without writing. `--no-env-style`
-skips the dependency and patch; `--no-write-config` adds `env.style` but leaves
-the config alone and prints the snippet. When the config is ambiguous, has a
-function/identifier export, or cannot be patched safely, pzz prints the snippet
-to apply manually. Existing `withEnvStyles` or `envStyle(` calls are detected
-and left untouched.
+`pzz init` never overwrites configs or existing `withEnvStyles`/`envStyle()`
+calls. `--no-env-style` skips the dependency and patch; `--no-write-config`
+adds `env.style` but leaves the config alone and prints the snippet. When the
+config is ambiguous, has a function/identifier export, or cannot be patched
+safely, pzz prints the snippet to apply manually. Detection parses the config
+AST, so comments mentioning `envStyle()` do not count. On an unknown framework,
+`env.style` is still added with a warning and no config is written.
 
 ## Options
 

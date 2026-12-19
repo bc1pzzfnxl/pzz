@@ -20,8 +20,18 @@ describe("renderLatPlugin", () => {
     expect(source).toContain("process.execPath");
     expect(source).toContain("node_modules");
     expect(source).toContain("lat.md");
+    expect(source).toContain('Bun.resolveSync("lat.md/package.json", root)');
+    expect(source).toContain("const parent = dirname(current)");
     expect(source).not.toMatch(/[A-Za-z]:\\/);
     expect(source).not.toContain("scoop");
+  });
+
+  test("does not block the event loop with synchronous child processes", () => {
+    expect(source).not.toContain("execFileSync");
+    expect(source).not.toContain("sync: (args");
+    expect(source).not.toContain("lat.sync(");
+    expect(source).toContain('await lat.spawn(["check"])');
+    expect(source).toContain("await execFileAsync(");
   });
 
   test("runs from the project location", () => {

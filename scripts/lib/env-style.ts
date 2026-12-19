@@ -172,6 +172,50 @@ export function patchAstroConfig(code: string): PatchResult {
   }
 }
 
+function containsCall(
+  node: unknown,
+  names: Set<string>,
+  seen: WeakSet<object>,
+): boolean {
+  if (!node || typeof node !== "object") return false;
+  if (seen.has(node)) return false;
+  seen.add(node);
+  if (Array.isArray(node)) {
+    return node.some((item) => containsCall(item, names, seen));
+  }
+  const record = node as Record<string, unknown>;
+  if (
+    record.type === "CallExpression" &&
+    record.callee &&
+    typeof record.callee === "object"
+  ) {
+    const callee = record.callee as { type?: string; name?: string };
+    if (callee.type === "Identifier" && callee.name && names.has(callee.name)) {
+      return true;
+    }
+  }
+  for (const [key, value] of Object.entries(record)) {
+    if (key === "loc" || key === "start" || key === "end") continue;
+    if (containsCall(value, names, seen)) return true;
+  }
+  return false;
+}
+
+/** True when the config AST actually calls env.style, not just mentions it. */
+export function configUsesEnvStyle(
+  code: string,
+  framework: "next" | "vite" | "astro",
+): boolean {
+  try {
+    const mod = parseModule(code);
+    const names =
+      framework === "next" ? new Set(["withEnvStyles"]) : new Set(["envStyle"]);
+    return containsCall(mod.$ast, names, new WeakSet<object>());
+  } catch {
+    return false;
+  }
+}
+
 export function envStyleSnippet(framework: "next" | "vite" | "astro"): string {
   if (framework === "next") {
     return [

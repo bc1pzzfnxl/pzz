@@ -8,9 +8,9 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { WISH_COMMIT, WISH_VERSION } from "./versions.ts";
 
-export const WISH_VERSION = "0.2.0";
-export const WISH_COMMIT = "36554dda86ea5e5c6ee8ea32b17491dfec805b32";
+export { WISH_COMMIT, WISH_VERSION };
 
 const PACKAGE_ROOT = resolve(import.meta.dir, "../..");
 
@@ -25,11 +25,6 @@ type WishFile = {
 };
 
 export const WISH_FILES: readonly WishFile[] = [
-  {
-    target: ".agents/skills/pzz-wish/SKILL.md",
-    source: "skills/pzz-wish/SKILL.md",
-    executable: false,
-  },
   {
     target: "scripts/wish-lock-check.sh",
     source: "assets/wish/wish-lock-check.sh",
@@ -139,7 +134,7 @@ export function canInstallWish(dir: string): boolean {
   return root === null || resolve(root) === resolve(dir);
 }
 
-export function isGitRoot(dir: string): boolean {
+function isGitRoot(dir: string): boolean {
   const root = findGitRoot(dir);
   return root !== null && resolve(root) === resolve(dir);
 }
@@ -150,14 +145,20 @@ export function hasLockedProofDirs(dir: string): boolean {
   );
 }
 
-export function hasWishAgents(dir: string): boolean {
-  const file = findAgentsFile(dir);
-  if (!file) return false;
+export function hasWishAgentsInFile(dir: string, file: AgentFile): boolean {
+  const target = join(dir, file);
+  if (!existsSync(target)) return false;
   try {
-    return hasWishAgentsSection(readFileSync(join(dir, file), "utf8"));
+    return hasWishAgentsSection(readFileSync(target, "utf8"));
   } catch {
     return false;
   }
+}
+
+function hasWishAgents(dir: string): boolean {
+  const file = findAgentsFile(dir);
+  if (!file) return false;
+  return hasWishAgentsInFile(dir, file);
 }
 
 export function hasLegacyWishSkill(dir: string): boolean {
@@ -194,22 +195,73 @@ export function wishKitIsCurrent(dir: string): boolean {
   return true;
 }
 
-export function hasWishHook(dir: string): boolean {
+function gitPath(dir: string, args: string[]): string | null {
+  try {
+    const proc = Bun.spawnSync(["git", ...args], {
+      cwd: dir,
+      stdin: "ignore",
+      stdout: "pipe",
+      stderr: "ignore",
+    });
+    if (proc.exitCode !== 0) return null;
+    const value = proc.stdout.toString().trim();
+    return value.length > 0 ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Resolve the commit-msg hook paths for this repo (worktrees included). */
+function commitMsgHookCandidates(dir: string): string[] {
   const root = findGitRoot(dir);
-  if (!root) return false;
-  const gitDir = join(root, ".git");
-  const candidates = [
-    join(gitDir, "hooks", "commit-msg"),
-    join(gitDir, "wish-hooks", "commit-msg"),
-  ];
-  return candidates.some((file) => {
-    if (!existsSync(file)) return false;
+  if (!root) return [];
+  const candidates = new Set<string>();
+  const hooksDir = gitPath(root, [
+    "rev-parse",
+    "--path-format=absolute",
+    "--git-path",
+    "hooks",
+  ]);
+  if (hooksDir) candidates.add(join(hooksDir, "commit-msg"));
+  const commonDir = gitPath(root, [
+    "rev-parse",
+    "--path-format=absolute",
+    "--git-common-dir",
+  ]);
+  if (commonDir) {
+    candidates.add(join(commonDir, "hooks", "commit-msg"));
+    candidates.add(join(commonDir, "wish-hooks", "commit-msg"));
+  }
+  candidates.add(join(root, ".git", "hooks", "commit-msg"));
+  candidates.add(join(root, ".git", "wish-hooks", "commit-msg"));
+  return [...candidates];
+}
+
+export function hasWishHook(dir: string): boolean {
+  for (const file of commitMsgHookCandidates(dir)) {
+    if (!existsSync(file)) continue;
     try {
-      return readFileSync(file, "utf8").includes("wish-lock-check");
+      if (readFileSync(file, "utf8").includes("wish-lock-check")) return true;
     } catch {
-      return false;
+      // Keep checking other candidates.
     }
-  });
+  }
+  return false;
+}
+
+/** A foreign commit-msg hook blocks automatic installation. */
+export function foreignCommitMsgHook(dir: string): string | null {
+  if (hasWishHook(dir)) return null;
+  for (const file of commitMsgHookCandidates(dir)) {
+    if (!existsSync(file)) continue;
+    try {
+      const content = readFileSync(file, "utf8");
+      if (!content.includes("wish-lock-check")) return file;
+    } catch {
+      // Ignore unreadable hooks.
+    }
+  }
+  return null;
 }
 
 export function writeWishFiles(dir: string, targets: string[]): void {

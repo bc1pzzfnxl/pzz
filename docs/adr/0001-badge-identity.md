@@ -23,8 +23,9 @@ tile color gives the distinction without redrawing the mark.
   the mark and name take the palette tints.
 - `soft` (Allo) and `pixel` (Geist Pixel Square) remain **export variants**,
   generated with `--style`; they are never the site identity.
-- `pzz init --logo` writes only `public/favicon.svg` (badge mark) and
-  `public/logo.svg` (full badge). Typographic exports are generated on demand.
+- A normal `bun run pzz:init` (or `pzz init`) writes only `public/favicon.svg`
+  (badge mark) and `public/logo.svg` (full badge) when they are missing
+  (`--no-logo` opts out). Typographic exports are generated on demand.
 - Badge palettes are the dark tiles: `tile`, `cobalt`, `ink`, `forest`, `plum`,
   `ember`, `slate`. `paper` and `mono` are rejected because they cannot color
   the tile with enough contrast.
@@ -39,5 +40,7 @@ tile color gives the distinction without redrawing the mark.
   the badge and its favicon with the same palette.
 - The badge geometry in `scripts/lib/logo/layout.ts` is fixed; only the palette
   changes per project, plus the one-or-two-line name fallback.
-- `pzz:update` runs `pzz setup` after updating the dependency, so the
-  package-owned skills are refreshed without a separate command.
+- `pzz:update` runs the project's `pzz:init` after updating the dependency
+  (since 0.15.0, ADR 0008), so new dependencies, scaffolds, the package-owned
+  skills and the managed AGENTS notice are refreshed without a separate
+  command.

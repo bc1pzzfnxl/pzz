@@ -59,6 +59,9 @@ export function parseArgs(argv: string[]): Args {
     switch (arg) {
       case "--style": {
         const value = argv[++index];
+        if (!value) {
+          throw new Error("--style requires badge, soft, pixel or both");
+        }
         if (value === "badge") args.styles = ["badge"];
         else if (value === "soft") args.styles = ["soft"];
         else if (value === "pixel") args.styles = ["pixel"];
@@ -144,14 +147,23 @@ export async function runLogo(argv: string[]): Promise<void> {
     }
   }
 
-  const result = generateLogos({
-    name: args.name,
-    outDir: args.outDir,
-    styles: args.styles,
-    palettes: args.palettes,
-    variant: args.variant,
-    force: args.force,
-  });
+  let result: ReturnType<typeof generateLogos>;
+  try {
+    result = generateLogos({
+      name: args.name,
+      outDir: args.outDir,
+      styles: args.styles,
+      palettes: args.palettes,
+      variant: args.variant,
+      force: args.force,
+    });
+  } catch (error) {
+    console.error(
+      `pzz logo: ${error instanceof Error ? error.message : String(error)}`,
+    );
+    process.exitCode = 1;
+    return;
+  }
 
   console.log(`pzz logo ${args.name}`);
   for (const file of result.written) console.log(`  wrote ${file}`);

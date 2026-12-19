@@ -1,7 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-
-const DEEPSEC_VERSION = "2.3.16";
+import { DEEPSEC_VERSION } from "./versions.ts";
 
 export function hasDeepsecScaffold(dir: string): boolean {
   return existsSync(join(dir, ".deepsec", "deepsec.config.ts"));
