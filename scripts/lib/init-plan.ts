@@ -2,8 +2,20 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { envStyleSnippet } from "./env-style.ts";
 import { LAT_PLUGIN_PATH, V1_PLUGIN_MARKER } from "./lat-plugin.ts";
+import {
+  type AgentFile,
+  findAgentsFile,
+  findGitRoot,
+  hasWishAgentsSection,
+  hasWishHook,
+  hasWishIgnore,
+  type WishConfigStatus,
+  wishAgentsSnippet,
+  wishConfigStatus,
+  wishFilesToWrite,
+} from "./wish.ts";
 
-export type Framework = "next" | "vite" | "astro" | "unknown";
+type Framework = "next" | "vite" | "astro" | "unknown";
 
 type PackageJson = {
   name?: string;
@@ -34,6 +46,14 @@ export type ProjectInfo = {
   hasAgentsFile: boolean;
   hasDocsAgents: boolean;
   hasLogo: boolean;
+  wishFilesToWrite: string[];
+  agentsFile: AgentFile | null;
+  hasWishAgentsSection: boolean;
+  hasWishIgnore: boolean;
+  wishConfig: WishConfigStatus;
+  hasWishHook: boolean;
+  hasLockedProofDirs: boolean;
+  canInstallWish: boolean;
 };
 
 export type InitOptions = {
@@ -58,6 +78,11 @@ export type InitAction =
       file: string;
     }
   | { type: "write-agents" }
+  | { type: "write-wish-files"; files: string[] }
+  | { type: "append-wish-agents"; file: AgentFile }
+  | { type: "append-wish-gitignore" }
+  | { type: "write-wish-config"; mode: "create" | "update" }
+  | { type: "install-wish-hook" }
   | { type: "logo"; name: string };
 
 export type InitPlan = {
@@ -121,6 +146,14 @@ export function detectProject(dir: string): ProjectInfo {
       hasAgentsFile: false,
       hasDocsAgents: false,
       hasLogo: false,
+      wishFilesToWrite: [],
+      agentsFile: null,
+      hasWishAgentsSection: false,
+      hasWishIgnore: false,
+      wishConfig: "missing",
+      hasWishHook: false,
+      hasLockedProofDirs: false,
+      canInstallWish: false,
     };
   }
 
@@ -175,6 +208,19 @@ export function detectProject(dir: string): ProjectInfo {
       hasEnvStyleConfig = false;
     }
   }
+  const agentsFile = findAgentsFile(dir);
+  const gitRoot = findGitRoot(dir);
+  const canInstallWish = gitRoot === null || resolve(gitRoot) === resolve(dir);
+  let hasAgentsWishSection = false;
+  if (agentsFile) {
+    try {
+      hasAgentsWishSection = hasWishAgentsSection(
+        readFileSync(join(dir, agentsFile), "utf8"),
+      );
+    } catch {
+      hasAgentsWishSection = false;
+    }
+  }
   return {
     dir,
     packageName: pkg.name ?? null,
@@ -198,13 +244,22 @@ export function detectProject(dir: string): ProjectInfo {
     latPluginV1,
     hasEnvStyle: hasDependency(pkg, "env.style"),
     hasEnvStyleConfig,
-    hasAgentsFile:
-      existsSync(join(dir, "AGENTS.md")) || existsSync(join(dir, "CLAUDE.md")),
+    hasAgentsFile: agentsFile !== null,
     hasDocsAgents: existsSync(join(dir, "docs", "agents")),
     hasLogo:
       ["favicon.svg", "favicon.ico", "favicon.png"].some((file) =>
         existsSync(join(dir, "public", file)),
       ) && existsSync(join(dir, "public", "logo.svg")),
+    wishFilesToWrite: wishFilesToWrite(dir),
+    agentsFile,
+    hasWishAgentsSection: hasAgentsWishSection,
+    hasWishIgnore: hasWishIgnore(dir),
+    wishConfig: wishConfigStatus(dir),
+    hasWishHook: hasWishHook(dir),
+    hasLockedProofDirs:
+      existsSync(join(dir, "bench")) ||
+      existsSync(join(dir, "tests", "locked")),
+    canInstallWish,
   };
 }
 
@@ -301,6 +356,45 @@ export function createPlan(info: ProjectInfo, options: InitOptions): InitPlan {
     actions.push({ type: "write-agents" });
   }
 
+  if (!info.canInstallWish) {
+    notes.push(
+      "Wish is repo-level and was skipped here: this directory is inside a parent Git repository. Run `pzz init` at the repo root to install it.",
+    );
+  } else {
+    if (info.wishFilesToWrite.length > 0) {
+      actions.push({ type: "write-wish-files", files: info.wishFilesToWrite });
+    }
+    if (options.agents) {
+      if (info.agentsFile && !info.hasWishAgentsSection) {
+        actions.push({ type: "append-wish-agents", file: info.agentsFile });
+      }
+    } else if (!info.hasWishAgentsSection) {
+      notes.push(
+        `\`--no-agents\`: skipped the \`## Wish programming\` section in ${info.agentsFile ?? "AGENTS.md"}.`,
+      );
+    }
+    if (!info.hasWishIgnore) {
+      actions.push({ type: "append-wish-gitignore" });
+    }
+    if (info.wishConfig === "missing") {
+      actions.push({ type: "write-wish-config", mode: "create" });
+    } else if (info.wishConfig === "no-viz") {
+      actions.push({ type: "write-wish-config", mode: "update" });
+    } else if (info.wishConfig === "invalid") {
+      warnings.push(
+        '`.wish.json` is not valid JSON; left alone. Add `{"viz": true}` by hand to enable the Wish visual report.',
+      );
+    }
+    if (!info.hasWishHook) {
+      actions.push({ type: "install-wish-hook" });
+    }
+    if (info.hasLockedProofDirs) {
+      notes.push(
+        "`bench/` or `tests/locked/` already exists: the Wish lock protects existing files there. Set `WISH_LOCKED_PATHS` to change the paths, or add `wish-lock: approved` to a commit or PR to allow a change.",
+      );
+    }
+  }
+
   if (options.logo) {
     if (!info.hasLogo) {
       actions.push({
@@ -348,10 +442,12 @@ export function renderAgentsFile(): string {
     "",
     "Repository-level guidance for agents. It adds to the global `AGENTS.md`.",
     "",
-    "- This repo uses the tools set up by `pzz init`: portless, lat.md and env.style.",
+    "- This repo uses the tools set up by `pzz init`: portless, lat.md, env.style and Wish.",
     "- env.style supports Next.js, Vite and Astro. Astro is Vite-based: keep `envStyle()` in `vite.plugins` in `astro.config.*`; never skip it as unsupported.",
     "- When `docs/agents/` exists, it configures the issue tracker, triage labels and domain docs.",
     "- Run the project's checks before finishing.",
+    "",
+    wishAgentsSnippet().trimEnd(),
     "",
   ].join("\n");
 }

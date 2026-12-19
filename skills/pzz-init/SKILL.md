@@ -1,6 +1,6 @@
 ---
 name: pzz-init
-description: Use to initialize pzz tooling in an existing Bun project (portless, lat.md, env.style, logos and AGENTS.md) and to run the whole init without asking the user to type commands. Triggers on "pzz init", "initialize pzz", "add pzz tooling", "set up portless/lat.md/env.style".
+description: Use to initialize pzz tooling in an existing Bun project (portless, lat.md, env.style, Wish, logos and AGENTS.md) and to run the whole init without asking the user to type commands. Triggers on "pzz init", "initialize pzz", "add pzz tooling", "set up portless/lat.md/env.style".
 ---
 
 # pzz init
@@ -17,7 +17,8 @@ You run the init. The user should not have to type the commands.
   bunx @bc1pzzfnxl/pzz setup
   ```
 
-  This adds `pzz`, the `pzz:*` scripts and the `pzz-init` / `pzz-logo` skills.
+  This adds `pzz`, the `pzz:*` scripts and the `pzz-init` / `pzz-logo` / `wish`
+  skills.
 
 ## 2. Preview
 
@@ -40,7 +41,16 @@ bun run pzz:init --yes --logo
   are missing. Generate typographic exports on demand with
   `bun run pzz:logo --style soft|pixel`.
 - Opt out with `--no-portless`, `--no-lat`, `--no-opencode`, `--no-env-style`,
-  `--no-write-config` or `--no-agents`.
+  `--no-write-config` or `--no-agents`. Wish has no opt-out flag.
+- Wish is installed at the repo root: `.agents/skills/wish/SKILL.md`,
+  `scripts/wish-lock-check.sh`, `scripts/install-wish-lock-hooks.sh`,
+  `scripts/wish-viz.mjs`, `scripts/wish-viz-fonts.mjs`,
+  `.github/workflows/wish-lock.yml`, `.wish/` in `.gitignore`, `.wish.json`
+  with `"viz": true`, the `## Wish programming` section in `AGENTS.md` (skipped
+  by `--no-agents`) and the local `commit-msg` hook when `sh` is available. A
+  `sh` or hook failure is only a warning; the GitHub workflow still enforces
+  the lock. If `bench/` or `tests/locked/` already exists, the plan warns that
+  its files become locked proof paths.
 - If portless has no `dev` script, the plan warns; add one or leave portless
   unwired.
 
@@ -74,8 +84,9 @@ git status --short
 bun run lat:check
 ```
 
-Check `package.json` scripts, `AGENTS.md`, `lat.md/` and the logo files. Report
-exactly what changed and what was skipped.
+Check `package.json` scripts, `AGENTS.md`, `lat.md/`, the logo files and the
+Wish files (`.wish.json`, `scripts/wish-*`, `.github/workflows/wish-lock.yml`).
+Report exactly what changed and what was skipped.
 
 ## Monorepos
 
@@ -89,7 +100,8 @@ bun run pzz:init apps/site --yes --no-portless --no-lat --no-agents --logo
 
 That patches `apps/site/astro.config.mjs` and writes the logos to
 `apps/site/public/`. Do not run `pzz init` blindly at the monorepo root: it
-cannot see workspace configs.
+cannot see workspace configs. Wish is repo-level and is skipped in a workspace
+subdirectory; run `pzz init` at the repo root to install it.
 
 ## Rules
 
@@ -97,5 +109,9 @@ cannot see workspace configs.
 - Never overwrite existing logos or config files without asking.
 - Do not add tools the user opted out of.
 - Keep existing scripts; `pzz init` only adds missing ones.
+- Do not hand-edit `scripts/wish-*` or `.github/workflows/wish-lock.yml`:
+  pzz rewrites them when they differ from its vendored copy. Use
+  `WISH_LOCKED_PATHS` or a human's `wish-lock: approved` to allow a locked
+  proof change instead.
 - Never write a plugin that imports `@opencode-ai/plugin`: OpenCode 2 fails to
   load it and every `lat_*` tool disappears.

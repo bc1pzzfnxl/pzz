@@ -23,6 +23,13 @@ import {
   renderAgentsFile,
 } from "./lib/init-plan.ts";
 import { LAT_PLUGIN_PATH, renderLatPlugin } from "./lib/lat-plugin.ts";
+import {
+  appendWishAgents,
+  appendWishGitignore,
+  installWishHook,
+  writeWishConfig,
+  writeWishFiles,
+} from "./lib/wish.ts";
 
 type Args = InitOptions & {
   dir: string;
@@ -53,7 +60,7 @@ Options:
   --no-opencode        Do not write the OpenCode lat plugin
   --no-env-style       Do not add env.style
   --no-write-config    Add env.style but do not edit next/vite/astro config
-  --no-agents          Do not write AGENTS.md
+  --no-agents          Do not write AGENTS.md or its Wish section
   --logo               Generate pzz logos in public/ when none exist
   --help, -h           Show this help`;
 
@@ -136,6 +143,16 @@ function actionLabel(action: InitAction): string {
       return `patch ${action.file} (env.style)`;
     case "write-agents":
       return "write AGENTS.md";
+    case "write-wish-files":
+      return `write ${action.files.join(", ")}`;
+    case "append-wish-agents":
+      return `add the Wish programming section to ${action.file}`;
+    case "append-wish-gitignore":
+      return "add .wish/ to .gitignore";
+    case "write-wish-config":
+      return `${action.mode === "create" ? "write" : "update"} .wish.json (viz: true)`;
+    case "install-wish-hook":
+      return "install the Wish lock git hook (commit-msg)";
     case "logo":
       return "generate logo files in public/";
   }
@@ -321,6 +338,21 @@ async function applyPlan(
       }
       case "write-agents":
         writeAgents(dir);
+        break;
+      case "write-wish-files":
+        writeWishFiles(dir, action.files);
+        break;
+      case "append-wish-agents":
+        appendWishAgents(dir, action.file);
+        break;
+      case "append-wish-gitignore":
+        appendWishGitignore(dir);
+        break;
+      case "write-wish-config":
+        writeWishConfig(dir);
+        break;
+      case "install-wish-hook":
+        await installWishHook(dir);
         break;
       case "logo": {
         const { generateInitLogos } = await import("./lib/logo/files.ts");

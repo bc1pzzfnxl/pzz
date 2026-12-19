@@ -120,6 +120,10 @@ describe("setup plan", () => {
     expect(plan.actions).toContainEqual({ type: "install-skills" });
   });
 
+  test("installs the pzz and wish skills", () => {
+    expect(SKILLS).toEqual(["pzz-init", "pzz-logo", "wish"]);
+  });
+
   test("refreshes a stale skill", () => {
     const dir = temp();
     writePackage(dir, {
