@@ -14,9 +14,9 @@ export { WISH_COMMIT, WISH_VERSION };
 
 const PACKAGE_ROOT = resolve(import.meta.dir, "../..");
 
-export type AgentFile = "AGENTS.md" | "CLAUDE.md";
-
 export type WishConfigStatus = "missing" | "no-viz" | "ok" | "invalid";
+
+const AGENTS_FILE = "AGENTS.md";
 
 type WishFile = {
   target: string;
@@ -62,12 +62,6 @@ function sourcePath(source: string): string {
 
 export function wishAgentsSnippet(): string {
   return readFileSync(sourcePath("assets/wish/agents-snippet.md"), "utf8");
-}
-
-export function findAgentsFile(dir: string): AgentFile | null {
-  if (existsSync(join(dir, "AGENTS.md"))) return "AGENTS.md";
-  if (existsSync(join(dir, "CLAUDE.md"))) return "CLAUDE.md";
-  return null;
 }
 
 export function hasWishAgentsSection(content: string): boolean {
@@ -129,11 +123,6 @@ function findGitRoot(dir: string): string | null {
   }
 }
 
-export function canInstallWish(dir: string): boolean {
-  const root = findGitRoot(dir);
-  return root === null || resolve(root) === resolve(dir);
-}
-
 function isGitRoot(dir: string): boolean {
   const root = findGitRoot(dir);
   return root !== null && resolve(root) === resolve(dir);
@@ -145,20 +134,14 @@ export function hasLockedProofDirs(dir: string): boolean {
   );
 }
 
-export function hasWishAgentsInFile(dir: string, file: AgentFile): boolean {
-  const target = join(dir, file);
+export function hasWishAgents(dir: string): boolean {
+  const target = join(dir, AGENTS_FILE);
   if (!existsSync(target)) return false;
   try {
     return hasWishAgentsSection(readFileSync(target, "utf8"));
   } catch {
     return false;
   }
-}
-
-function hasWishAgents(dir: string): boolean {
-  const file = findAgentsFile(dir);
-  if (!file) return false;
-  return hasWishAgentsInFile(dir, file);
 }
 
 export function hasLegacyWishSkill(dir: string): boolean {
@@ -283,8 +266,8 @@ export function writeWishFiles(dir: string, targets: string[]): void {
   }
 }
 
-export function appendWishAgents(dir: string, file: AgentFile): void {
-  const target = join(dir, file);
+export function appendWishAgents(dir: string): void {
+  const target = join(dir, AGENTS_FILE);
   const existing = existsSync(target) ? readFileSync(target, "utf8") : "";
   if (hasWishAgentsSection(existing)) return;
   const snippet = wishAgentsSnippet();
@@ -295,7 +278,7 @@ export function appendWishAgents(dir: string, file: AgentFile): void {
         ? "\n"
         : "";
   writeFileSync(target, `${existing}${prefix}${snippet}`, "utf8");
-  console.log(`  updated ${file} (+ Wish programming)`);
+  console.log(`  updated ${AGENTS_FILE} (+ Wish programming)`);
 }
 
 export function appendWishGitignore(dir: string): void {

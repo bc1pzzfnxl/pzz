@@ -11,6 +11,25 @@ export const LEGACY_UPDATE_SCRIPTS = [
   `bun add -d ${PZZ_PACKAGE}@latest && pzz init`,
 ] as const;
 
+/** Removed tool-selection flags that an old pzz:init script may still carry. */
+const LEGACY_INIT_FLAGS = new Set([
+  "--no-portless",
+  "--no-lat",
+  "--no-opencode",
+  "--no-env-style",
+  "--no-write-config",
+  "--no-agents",
+  "--yes",
+  "-y",
+]);
+
+function isLegacyInitScript(value: string): boolean {
+  const parts = value.trim().split(/\s+/);
+  if (parts[0] !== "pzz" || parts[1] !== "init") return false;
+  if (parts.length === 2) return false;
+  return parts.slice(2).every((part) => LEGACY_INIT_FLAGS.has(part));
+}
+
 type ScriptName = "pzz:init" | "pzz:update";
 
 export type ScriptDefault = {
@@ -70,7 +89,10 @@ export function planScripts(
       continue;
     }
     if (current === entry.command) continue;
-    if (entry.name === "pzz:update" && isLegacyUpdateScript(current)) {
+    if (
+      (entry.name === "pzz:init" && isLegacyInitScript(current)) ||
+      (entry.name === "pzz:update" && isLegacyUpdateScript(current))
+    ) {
       actions.push({
         type: "add-script",
         name: entry.name,

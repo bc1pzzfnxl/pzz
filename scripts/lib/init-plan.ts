@@ -1,21 +1,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import {
-  managedBlockStatus,
-  type NoticeTools,
-  type NoticeWorkspace,
-  renderToolboxNotice,
-} from "./agents-notice.ts";
+import { managedBlockStatus, renderToolboxNotice } from "./agents-notice.ts";
 import { hasDeepsecScaffold } from "./deepsec.ts";
 import { configUsesEnvStyle, envStyleSnippet } from "./env-style.ts";
-import { LAT_PLUGIN_PATH, V1_PLUGIN_MARKER } from "./lat-plugin.ts";
 import { planScripts } from "./scripts.ts";
-import {
-  hasLegacyLogoSkill as hasLegacyLogoSkillHere,
-  missingSkills,
-  skillsForWorkspace,
-  staleRepoLevelSkills,
-} from "./skills.ts";
+import { hasLegacyLogoSkill, missingSkills } from "./skills.ts";
 import {
   ENV_STYLE_VERSION,
   LAT_VERSION,
@@ -24,16 +13,14 @@ import {
   pzzVersion,
   TEAR_DEPENDENCY,
   TEAR_VERSION,
+  TLA_VERSION,
   TOOL_DEPENDENCIES,
 } from "./versions.ts";
 import {
-  type AgentFile,
-  canInstallWish as canInstallWishHere,
-  findAgentsFile,
   foreignCommitMsgHook,
-  hasLegacyWishSkill as hasLegacyWishSkillHere,
-  hasLockedProofDirs as hasLockedProofDirsHere,
-  hasWishAgentsInFile,
+  hasLegacyWishSkill,
+  hasLockedProofDirs,
+  hasWishAgents,
   hasWishHook,
   hasWishIgnore,
   type WishConfigStatus,
@@ -42,15 +29,6 @@ import {
 } from "./wish.ts";
 
 export { TEAR_DEPENDENCY };
-
-export type AgentsTools = {
-  portless: boolean;
-  lat: boolean;
-  envStyle: boolean;
-  wish: boolean;
-  deepsec: boolean;
-  tear: boolean;
-};
 
 type Framework = "next" | "vite" | "astro" | "unknown";
 
@@ -66,6 +44,7 @@ type DependencyVersions = {
   lat: string | null;
   envStyle: string | null;
   tear: string | null;
+  tla: string | null;
 };
 
 export type ProjectInfo = {
@@ -86,15 +65,11 @@ export type ProjectInfo = {
   hasLatDir: boolean;
   hasLatInitScript: boolean;
   hasLatCheckScript: boolean;
-  hasLatPlugin: boolean;
-  latPluginV1: boolean;
   hasEnvStyle: boolean;
   hasEnvStyleConfig: boolean;
   hasAgentsFile: boolean;
-  agentFiles: AgentFile[];
   hasDocsAgents: boolean;
   wishFilesToWrite: string[];
-  agentsFile: AgentFile | null;
   hasWishAgentsSection: boolean;
   hasWishIgnore: boolean;
   wishConfig: WishConfigStatus;
@@ -103,19 +78,9 @@ export type ProjectInfo = {
   hasLockedProofDirs: boolean;
   hasLegacyWishSkill: boolean;
   hasLegacyLogoSkill: boolean;
-  canInstallWish: boolean;
   hasDeepsecScaffold: boolean;
-  canInstallDeepsec: boolean;
   hasTear: boolean;
-};
-
-export type InitOptions = {
-  portless: boolean;
-  lat: boolean;
-  opencode: boolean;
-  envStyle: boolean;
-  writeConfig: boolean;
-  agents: boolean;
+  hasTla: boolean;
 };
 
 export type InitAction =
@@ -130,23 +95,17 @@ export type InitAction =
     }
   | { type: "remove-script"; name: string; previous: string }
   | { type: "install-skills"; skills: string[] }
-  | { type: "remove-stale-skills"; skills: string[] }
   | { type: "lat-init" }
-  | { type: "write-lat-plugin" }
   | {
       type: "patch-env-style";
       framework: "next" | "vite" | "astro";
       file: string;
     }
-  | {
-      type: "upsert-agents";
-      tools: AgentsTools;
-      workspace: NoticeWorkspace;
-    }
+  | { type: "upsert-agents" }
   | { type: "remove-legacy-wish-skill" }
   | { type: "remove-legacy-logo-skill" }
   | { type: "write-wish-files"; files: string[] }
-  | { type: "append-wish-agents"; file: AgentFile }
+  | { type: "append-wish-agents" }
   | { type: "append-wish-gitignore" }
   | { type: "write-wish-config"; mode: "create" | "update" }
   | { type: "install-wish-hook" }
@@ -214,6 +173,7 @@ export function detectProject(dir: string): ProjectInfo {
         lat: null,
         envStyle: null,
         tear: null,
+        tla: null,
       },
       hasPortless: false,
       hasPortlessScript: false,
@@ -221,15 +181,11 @@ export function detectProject(dir: string): ProjectInfo {
       hasLatDir: false,
       hasLatInitScript: false,
       hasLatCheckScript: false,
-      hasLatPlugin: false,
-      latPluginV1: false,
       hasEnvStyle: false,
       hasEnvStyleConfig: false,
       hasAgentsFile: false,
-      agentFiles: [],
       hasDocsAgents: false,
       wishFilesToWrite: [],
-      agentsFile: null,
       hasWishAgentsSection: false,
       hasWishIgnore: false,
       wishConfig: "missing",
@@ -238,10 +194,9 @@ export function detectProject(dir: string): ProjectInfo {
       hasLockedProofDirs: false,
       hasLegacyWishSkill: false,
       hasLegacyLogoSkill: false,
-      canInstallWish: false,
       hasDeepsecScaffold: false,
-      canInstallDeepsec: false,
       hasTear: false,
+      hasTla: false,
     };
   }
 
@@ -268,18 +223,6 @@ export function detectProject(dir: string): ProjectInfo {
   const scripts = pkg.scripts ?? {};
   const hasPortlessScript = scripts["dev:portless"] !== undefined;
   const hasLatDir = existsSync(join(dir, "lat.md"));
-  const latPluginFile = join(dir, LAT_PLUGIN_PATH);
-  const hasLatPlugin = existsSync(latPluginFile);
-  let latPluginV1 = false;
-  if (hasLatPlugin) {
-    try {
-      latPluginV1 = readFileSync(latPluginFile, "utf8").includes(
-        V1_PLUGIN_MARKER,
-      );
-    } catch {
-      latPluginV1 = false;
-    }
-  }
   const configFile =
     configFiles.length === 1 && configFamilies.length === 1
       ? (configFiles[0] ?? null)
@@ -295,11 +238,6 @@ export function detectProject(dir: string): ProjectInfo {
       hasEnvStyleConfig = false;
     }
   }
-  const agentFiles: AgentFile[] = [];
-  if (existsSync(join(dir, "AGENTS.md"))) agentFiles.push("AGENTS.md");
-  if (existsSync(join(dir, "CLAUDE.md"))) agentFiles.push("CLAUDE.md");
-  const agentsFile = findAgentsFile(dir);
-  const canInstallWish = canInstallWishHere(dir);
   return {
     dir,
     packageName: pkg.name ?? null,
@@ -317,6 +255,7 @@ export function detectProject(dir: string): ProjectInfo {
       lat: dependencyVersion(pkg, "lat.md"),
       envStyle: dependencyVersion(pkg, "env.style"),
       tear: dependencyVersion(pkg, "@anomaly/tear"),
+      tla: dependencyVersion(pkg, "tla"),
     },
     hasPortless: hasDependency(pkg, "portless"),
     hasPortlessScript,
@@ -324,29 +263,22 @@ export function detectProject(dir: string): ProjectInfo {
     hasLatDir,
     hasLatInitScript: scripts["lat:init"] !== undefined,
     hasLatCheckScript: scripts["lat:check"] !== undefined,
-    hasLatPlugin,
-    latPluginV1,
     hasEnvStyle: hasDependency(pkg, "env.style"),
     hasEnvStyleConfig,
-    hasAgentsFile: agentsFile !== null,
-    agentFiles,
+    hasAgentsFile: existsSync(join(dir, "AGENTS.md")),
     hasDocsAgents: existsSync(join(dir, "docs", "agents")),
     wishFilesToWrite: wishFilesToWrite(dir),
-    agentsFile,
-    hasWishAgentsSection: agentsFile
-      ? hasWishAgentsInFile(dir, agentsFile)
-      : false,
+    hasWishAgentsSection: hasWishAgents(dir),
     hasWishIgnore: hasWishIgnore(dir),
     wishConfig: wishConfigStatus(dir),
     hasWishHook: hasWishHook(dir),
     foreignWishHook: foreignCommitMsgHook(dir),
-    hasLockedProofDirs: hasLockedProofDirsHere(dir),
-    hasLegacyWishSkill: hasLegacyWishSkillHere(dir),
-    hasLegacyLogoSkill: hasLegacyLogoSkillHere(dir),
-    canInstallWish,
+    hasLockedProofDirs: hasLockedProofDirs(dir),
+    hasLegacyWishSkill: hasLegacyWishSkill(dir),
+    hasLegacyLogoSkill: hasLegacyLogoSkill(dir),
     hasDeepsecScaffold: hasDeepsecScaffold(dir),
-    canInstallDeepsec: canInstallWish,
     hasTear: hasDependency(pkg, "@anomaly/tear"),
+    hasTla: hasDependency(pkg, "tla"),
   };
 }
 
@@ -363,18 +295,7 @@ function noteVersionMismatch(
   }
 }
 
-function noticeFor(
-  info: ProjectInfo,
-  tools: AgentsTools,
-): { notice: string; workspace: NoticeWorkspace } {
-  const workspace: NoticeWorkspace = info.canInstallWish ? "root" : "subdir";
-  return {
-    notice: renderToolboxNotice(tools satisfies NoticeTools, workspace),
-    workspace,
-  };
-}
-
-export function createPlan(info: ProjectInfo, options: InitOptions): InitPlan {
+export function createPlan(info: ProjectInfo): InitPlan {
   if (!info.hasPackageJson) {
     throw new Error(
       `No package.json in ${info.dir}. Scaffold the app first, then run pzz init.`,
@@ -393,33 +314,27 @@ export function createPlan(info: ProjectInfo, options: InitOptions): InitPlan {
     });
   }
 
-  if (options.portless) {
-    if (!info.hasPortless) dependencies.push(TOOL_DEPENDENCIES.portless);
-    noteVersionMismatch(
-      notes,
-      "portless",
-      info.dependencyVersions.portless,
-      PORTLESS_VERSION,
-    );
-  }
-  if (options.lat) {
-    if (!info.hasLat) dependencies.push(TOOL_DEPENDENCIES.lat);
-    noteVersionMismatch(
-      notes,
-      "lat.md",
-      info.dependencyVersions.lat,
-      LAT_VERSION,
-    );
-  }
-  if (options.envStyle) {
-    if (!info.hasEnvStyle) dependencies.push(TOOL_DEPENDENCIES.envStyle);
-    noteVersionMismatch(
-      notes,
-      "env.style",
-      info.dependencyVersions.envStyle,
-      ENV_STYLE_VERSION,
-    );
-  }
+  if (!info.hasPortless) dependencies.push(TOOL_DEPENDENCIES.portless);
+  noteVersionMismatch(
+    notes,
+    "portless",
+    info.dependencyVersions.portless,
+    PORTLESS_VERSION,
+  );
+  if (!info.hasLat) dependencies.push(TOOL_DEPENDENCIES.lat);
+  noteVersionMismatch(
+    notes,
+    "lat.md",
+    info.dependencyVersions.lat,
+    LAT_VERSION,
+  );
+  if (!info.hasEnvStyle) dependencies.push(TOOL_DEPENDENCIES.envStyle);
+  noteVersionMismatch(
+    notes,
+    "env.style",
+    info.dependencyVersions.envStyle,
+    ENV_STYLE_VERSION,
+  );
   if (!info.hasTear) dependencies.push(TEAR_DEPENDENCY);
   noteVersionMismatch(
     notes,
@@ -427,6 +342,8 @@ export function createPlan(info: ProjectInfo, options: InitOptions): InitPlan {
     info.dependencyVersions.tear,
     TEAR_VERSION,
   );
+  if (!info.hasTla) dependencies.push(TOOL_DEPENDENCIES.tla);
+  noteVersionMismatch(notes, "tla", info.dependencyVersions.tla, TLA_VERSION);
   if (dependencies.length > 0) {
     actions.push({ type: "add-dependencies", dependencies });
   }
@@ -441,152 +358,102 @@ export function createPlan(info: ProjectInfo, options: InitOptions): InitPlan {
     );
   }
 
-  const activeSkills = skillsForWorkspace(
-    info.canInstallWish,
-    info.canInstallDeepsec,
-  );
   if (info.hasLegacyWishSkill) {
     actions.push({ type: "remove-legacy-wish-skill" });
   }
   if (info.hasLegacyLogoSkill) {
     actions.push({ type: "remove-legacy-logo-skill" });
   }
-  const missing = missingSkills(info.dir, activeSkills);
+  const missing = missingSkills(info.dir);
   if (missing.length > 0) {
     actions.push({ type: "install-skills", skills: missing });
   }
-  const staleSkills = staleRepoLevelSkills(info.dir, activeSkills);
-  if (staleSkills.removable.length > 0) {
+
+  if (!info.hasPortlessScript && info.hasDevScript) {
     actions.push({
-      type: "remove-stale-skills",
-      skills: staleSkills.removable,
+      type: "add-script",
+      name: "dev:portless",
+      command: "portless",
+    });
+  } else if (!info.hasDevScript) {
+    warnings.push(
+      "No `dev` script found: portless is added but not wired. Add a dev script, then run `portless`.",
+    );
+  }
+
+  if (!info.hasLatInitScript) {
+    actions.push({
+      type: "add-script",
+      name: "lat:init",
+      command: "lat init",
     });
   }
-  if (staleSkills.modified.length > 0) {
-    warnings.push(
-      `Repo-level skill(s) ${staleSkills.modified.map((skill) => `\`${skill}\``).join(", ")} have local changes in this workspace subdirectory; left in place. Run pzz init at the repository root.`,
-    );
+  if (!info.hasLatCheckScript) {
+    actions.push({
+      type: "add-script",
+      name: "lat:check",
+      command: "lat check",
+    });
   }
+  if (!info.hasLatDir) actions.push({ type: "lat-init" });
 
-  if (options.portless) {
-    if (!info.hasPortlessScript && info.hasDevScript) {
+  const envAdded = !info.hasEnvStyle;
+  if (
+    info.framework === "next" ||
+    info.framework === "vite" ||
+    info.framework === "astro"
+  ) {
+    if (info.hasEnvStyleConfig) {
+      // Already configured: nothing to do.
+    } else if (info.configFile && !info.ambiguousConfigs) {
       actions.push({
-        type: "add-script",
-        name: "dev:portless",
-        command: "portless",
+        type: "patch-env-style",
+        framework: info.framework,
+        file: info.configFile,
       });
-    } else if (!info.hasDevScript) {
-      warnings.push(
-        "No `dev` script found: portless is added but not wired. Add a dev script, then run `portless`.",
-      );
-    }
-  }
-
-  if (options.lat) {
-    if (!info.hasLatInitScript) {
-      actions.push({
-        type: "add-script",
-        name: "lat:init",
-        command: "lat init",
-      });
-    }
-    if (!info.hasLatCheckScript) {
-      actions.push({
-        type: "add-script",
-        name: "lat:check",
-        command: "lat check",
-      });
-    }
-    if (!info.hasLatDir) actions.push({ type: "lat-init" });
-    if (options.opencode && (!info.hasLatPlugin || info.latPluginV1)) {
-      actions.push({ type: "write-lat-plugin" });
-      if (info.latPluginV1) {
-        notes.push(
-          "Replaced the OpenCode 1 plugin in `.opencode/plugins/lat.ts`: OpenCode 2 only loads `@opencode/plugin` plugins.",
-        );
-      }
-    }
-  } else if (options.opencode && info.latPluginV1) {
-    notes.push(
-      "`.opencode/plugins/lat.ts` targets OpenCode 1 and does not load in OpenCode 2. Run `pzz init` without `--no-lat`, or delete the file.",
-    );
-  }
-
-  if (options.envStyle) {
-    const envAdded = !info.hasEnvStyle;
-    if (
-      info.framework === "next" ||
-      info.framework === "vite" ||
-      info.framework === "astro"
-    ) {
-      if (info.hasEnvStyleConfig) {
-        // Already configured: nothing to do.
-      } else if (
-        info.configFile &&
-        !info.ambiguousConfigs &&
-        options.writeConfig
-      ) {
-        actions.push({
-          type: "patch-env-style",
-          framework: info.framework,
-          file: info.configFile,
-        });
-      } else {
-        notes.push(
-          `${envAdded ? "env.style added." : "env.style is installed."} Configure it manually:\n${envStyleSnippet(info.framework)}`,
-        );
-      }
     } else {
-      warnings.push(
-        "env.style supports Next.js, Vite and Astro only; no env.style config was written.",
+      notes.push(
+        `${envAdded ? "env.style added." : "env.style is installed."} Configure it manually:\n${envStyleSnippet(info.framework)}`,
       );
     }
+  } else {
+    warnings.push(
+      "env.style supports Next.js, Vite and Astro only; no env.style config was written.",
+    );
   }
 
-  if (!info.canInstallWish) {
-    notes.push(
-      "Wish is repo-level and was skipped here: this directory is inside a parent Git repository. Run `pzz init` at the repo root to install it.",
+  if (info.wishFilesToWrite.length > 0) {
+    actions.push({ type: "write-wish-files", files: info.wishFilesToWrite });
+  }
+  if (!info.hasWishIgnore) {
+    actions.push({ type: "append-wish-gitignore" });
+  }
+  if (info.wishConfig === "missing") {
+    actions.push({ type: "write-wish-config", mode: "create" });
+  } else if (info.wishConfig === "no-viz") {
+    actions.push({ type: "write-wish-config", mode: "update" });
+  } else if (info.wishConfig === "invalid") {
+    warnings.push(
+      '`.wish.json` is not valid JSON; left alone. Add `{"viz": true}` by hand to enable the Wish visual report.',
     );
-  } else {
-    if (info.wishFilesToWrite.length > 0) {
-      actions.push({ type: "write-wish-files", files: info.wishFilesToWrite });
-    }
-    if (!info.hasWishIgnore) {
-      actions.push({ type: "append-wish-gitignore" });
-    }
-    if (info.wishConfig === "missing") {
-      actions.push({ type: "write-wish-config", mode: "create" });
-    } else if (info.wishConfig === "no-viz") {
-      actions.push({ type: "write-wish-config", mode: "update" });
-    } else if (info.wishConfig === "invalid") {
+  }
+  if (!info.hasWishHook) {
+    if (info.foreignWishHook) {
       warnings.push(
-        '`.wish.json` is not valid JSON; left alone. Add `{"viz": true}` by hand to enable the Wish visual report.',
+        `A foreign commit-msg hook exists at ${info.foreignWishHook}; add the wish-lock-check line manually (see scripts/install-wish-lock-hooks.sh).`,
       );
+    } else {
+      actions.push({ type: "install-wish-hook" });
     }
-    if (!info.hasWishHook) {
-      if (info.foreignWishHook) {
-        warnings.push(
-          `A foreign commit-msg hook exists at ${info.foreignWishHook}; add the wish-lock-check line manually (see scripts/install-wish-lock-hooks.sh).`,
-        );
-      } else {
-        actions.push({ type: "install-wish-hook" });
-      }
-    }
-    if (info.hasLockedProofDirs) {
-      notes.push(
-        "`bench/` or `tests/locked/` already exists: the Wish lock protects existing files there. Set `WISH_LOCKED_PATHS` to change the paths, or add `wish-lock: approved` to a commit or PR to allow a change.",
-      );
-    }
+  }
+  if (info.hasLockedProofDirs) {
+    notes.push(
+      "`bench/` or `tests/locked/` already exists: the Wish lock protects existing files there. Set `WISH_LOCKED_PATHS` to change the paths, or add `wish-lock: approved` to a commit or PR to allow a change.",
+    );
   }
 
   if (!info.hasDeepsecScaffold) {
-    if (info.canInstallDeepsec) {
-      actions.push({ type: "scaffold-deepsec" });
-    } else {
-      notes.push(
-        "Deepsec is repo-level and was skipped here: this directory is inside a parent Git repository. Run `pzz init` at the repo root to scaffold `.deepsec/`.",
-      );
-    }
+    actions.push({ type: "scaffold-deepsec" });
   }
 
   if (!info.hasDocsAgents) {
@@ -595,66 +462,34 @@ export function createPlan(info: ProjectInfo, options: InitOptions): InitPlan {
     );
   }
 
-  if (options.portless && !info.hasDevScript) {
+  if (!info.hasDevScript) {
     notes.push(
       "portless runs the `dev` script; add one before `bun run dev:portless`.",
     );
   }
 
-  if (options.lat && !info.hasLatDir) {
+  if (!info.hasLatDir) {
     notes.push(
       "`lat init` runs with defaults when non-interactive. Re-run `bun run lat:init` interactively to add agent hooks and skills.",
     );
   }
 
-  const agentsTools: AgentsTools = {
-    portless: options.portless,
-    lat: options.lat,
-    envStyle: options.envStyle,
-    tear: true,
-    wish: info.canInstallWish,
-    deepsec: info.canInstallDeepsec,
-  };
-
-  if (options.agents) {
-    const { notice, workspace } = noticeFor(info, agentsTools);
-    const files: AgentFile[] =
-      info.agentFiles.length > 0 ? info.agentFiles : ["AGENTS.md"];
-    let noticeNeeded = false;
-    for (const file of files) {
-      const target = join(info.dir, file);
-      const existing = existsSync(target) ? readFileSync(target, "utf8") : null;
-      const status = managedBlockStatus(existing, notice, { title: file });
-      if (status === "conflict") {
-        warnings.push(
-          `Left ${file} unchanged: pzz managed markers are malformed or duplicated. Fix them, then run pzz init again.`,
-        );
-      } else if (status !== "unchanged") {
-        noticeNeeded = true;
-      }
-    }
-    if (noticeNeeded) {
-      actions.push({ type: "upsert-agents", tools: agentsTools, workspace });
-    }
+  const notice = renderToolboxNotice();
+  const agentsFile = join(info.dir, "AGENTS.md");
+  const existing = existsSync(agentsFile)
+    ? readFileSync(agentsFile, "utf8")
+    : null;
+  const status = managedBlockStatus(existing, notice, { title: "AGENTS.md" });
+  if (status === "conflict") {
+    warnings.push(
+      "Left AGENTS.md unchanged: pzz managed markers are malformed or duplicated. Fix them, then run pzz init again.",
+    );
+  } else if (status !== "unchanged") {
+    actions.push({ type: "upsert-agents" });
   }
 
-  if (info.canInstallWish) {
-    const wishTargets: AgentFile[] =
-      info.agentFiles.length > 0 ? info.agentFiles : ["AGENTS.md"];
-    if (options.agents) {
-      for (const file of wishTargets) {
-        const exists = existsSync(join(info.dir, file));
-        if (!exists || !hasWishAgentsInFile(info.dir, file)) {
-          actions.push({ type: "append-wish-agents", file });
-        }
-      }
-    } else if (
-      info.agentFiles.some((file) => !hasWishAgentsInFile(info.dir, file))
-    ) {
-      notes.push(
-        `\`--no-agents\`: skipped the \`## Wish programming\` section in ${info.agentFiles.join(" / ")}.`,
-      );
-    }
+  if (!info.hasWishAgentsSection) {
+    actions.push({ type: "append-wish-agents" });
   }
 
   return { actions, notes, warnings };

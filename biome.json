@@ -1,7 +1,14 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.5.15/schema.json",
   "files": {
-    "includes": ["**", "!assets/wish"]
+    "includes": [
+      "**",
+      "!assets/wish",
+      "!skills/pzz-tla",
+      "!.agents/skills/pzz-tla",
+      "!skills/pzz-glyph-kit",
+      "!.agents/skills/pzz-glyph-kit"
+    ]
   },
   "vcs": {
     "enabled": true,

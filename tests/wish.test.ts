@@ -97,6 +97,8 @@ describe("vendored Wish kit", () => {
       "assets/deepsec/LICENSE",
       "assets/deepsec/NOTICE",
       "assets/tear/LICENSE",
+      "assets/tla/LICENSE",
+      "assets/glyph-kit/LICENSE",
     ]) {
       expect(existsSync(join(PACKAGE_ROOT, file))).toBe(true);
     }
@@ -150,6 +152,43 @@ describe("vendored Wish kit", () => {
     expect(tear).toContain("anomalyco/tear` v0.4.0");
     expect(tear).toContain("MIT");
     expect(tear).toContain("## In pzz projects");
+    const tla = readFileSync(
+      join(PACKAGE_ROOT, "skills", "pzz-tla", "SKILL.md"),
+      "utf8",
+    );
+    expect(tla).toContain("name: pzz-tla");
+    expect(tla).toContain("aidenybai/tla-ts");
+    expect(tla).toContain("ab47137575b5b09e072f958f225ced60b7d86086");
+    expect(tla).toContain("tla@0.0.24");
+    expect(tla).toContain("## In pzz projects");
+    expect(tla).not.toContain("bc1pzzfnxl/tla-ts");
+    expect(tla).not.toContain("fix-windows-paths");
+    for (const file of ["draw.ts", "layout.ts", "statechart.ts"]) {
+      expect(existsSync(join(PACKAGE_ROOT, "skills", "pzz-tla", file))).toBe(
+        true,
+      );
+    }
+    const glyph = readFileSync(
+      join(PACKAGE_ROOT, "skills", "pzz-glyph-kit", "SKILL.md"),
+      "utf8",
+    );
+    expect(glyph).toContain("name: pzz-glyph-kit");
+    expect(glyph).toContain("alextraykov/glyph-kit");
+    expect(glyph).toContain("8385085d61036f5175c7b9379a7410f8f670406a");
+    expect(glyph).toContain("## In pzz projects");
+    expect(glyph).not.toContain("name: glyph-kit");
+    const glyphRoot = join(PACKAGE_ROOT, "skills", "pzz-glyph-kit");
+    for (const file of [
+      "LICENSE",
+      "README.md",
+      "agents/openai.yaml",
+      "assets/icon.svg",
+      "reference/spec.md",
+      "scripts/glyph-kit.mjs",
+      "templates/mdx/Glyph.jsx",
+    ]) {
+      expect(existsSync(join(glyphRoot, file))).toBe(true);
+    }
   });
 
   test("prefixes every pzz skill and ships a pzz-lat skill", () => {
@@ -161,10 +200,12 @@ describe("vendored Wish kit", () => {
     expect(sources).toEqual([
       "pzz-deepsec",
       "pzz-env-style",
+      "pzz-glyph-kit",
       "pzz-init",
       "pzz-lat",
       "pzz-portless",
       "pzz-tear",
+      "pzz-tla",
       "pzz-wish",
     ]);
     for (const skill of sources) {
@@ -222,7 +263,7 @@ describe("Wish files", () => {
     expect(wishKitIsCurrent(dir)).toBe(false);
     writeWishFiles(dir, WISH_TARGETS);
     writeFileSync(join(dir, "AGENTS.md"), "# AGENTS\n");
-    appendWishAgents(dir, "AGENTS.md");
+    appendWishAgents(dir);
     appendWishGitignore(dir);
     writeWishConfig(dir);
     expect(wishKitIsCurrent(dir)).toBe(true);
@@ -238,14 +279,14 @@ describe("Wish AGENTS section", () => {
     writeFileSync(join(dir, "AGENTS.md"), "# AGENTS");
 
     expect(hasWishAgentsSection("# AGENTS")).toBe(false);
-    appendWishAgents(dir, "AGENTS.md");
+    appendWishAgents(dir);
     const content = readFileSync(join(dir, "AGENTS.md"), "utf8");
     expect(content).toStartWith("# AGENTS\n\n## Wish programming\n");
     expect(content).toContain(".agents/skills/pzz-wish/SKILL.md");
     expect(content.endsWith("\n")).toBe(true);
     expect(hasWishAgentsSection(content)).toBe(true);
 
-    appendWishAgents(dir, "AGENTS.md");
+    appendWishAgents(dir);
     expect(readFileSync(join(dir, "AGENTS.md"), "utf8")).toBe(content);
   });
 });

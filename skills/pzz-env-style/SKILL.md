@@ -25,12 +25,11 @@ upstream skill or `llms.txt`; this pzz skill is written from that documentation.
   `astro.config.*`. Never skip Astro as unsupported; Astro runs on Vite.
 
 `pzz init` never overwrites configs or existing `withEnvStyles`/`envStyle()`
-calls. `--no-env-style` skips the dependency and patch; `--no-write-config`
-adds `env.style` but leaves the config alone and prints the snippet. When the
-config is ambiguous, has a function/identifier export, or cannot be patched
-safely, pzz prints the snippet to apply manually. Detection parses the config
-AST, so comments mentioning `envStyle()` do not count. On an unknown framework,
-`env.style` is still added with a warning and no config is written.
+calls. When the config is ambiguous, has a function/identifier export, or
+cannot be patched safely, pzz prints the snippet to apply manually. Detection
+parses the config AST, so comments mentioning `envStyle()` do not count. On an
+unknown framework, `env.style` is still added with a warning and no config is
+written.
 
 ## Options
 

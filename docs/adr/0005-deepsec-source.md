@@ -65,3 +65,7 @@ Sources checked:
 - Tests cover the skill list/layout/licences and the Deepsec scaffold plan and
   skip rule; the end-to-end check runs the real `--scaffold-only` in a temp
   repo.
+
+## Update - 0.19.0
+
+Deepsec and its skill are always installed by `pzz init`, including from workspace subdirectories; there is no repo-level skip (ADR 0012).

@@ -83,8 +83,9 @@ describe("pzz cli", () => {
     expect(result.exitCode).toBe(0);
     const out = result.stdout.toString();
     expect(out).toContain("bun add -d @bc1pzzfnxl/pzz@^");
-    expect(out).toContain("bun add -d -E portless@0.19.0 lat.md@0.13.14");
-    expect(out).toContain("env.style@1.0.1 @anomaly/tear@0.4.0");
+    expect(out).toContain(
+      "bun add -d -E portless@0.19.0 lat.md@0.13.14 env.style@1.0.1 @anomaly/tear@0.4.0 tla@0.0.24",
+    );
     expect(out).toContain("scripts.pzz:init");
     expect(out).toContain("scripts.pzz:update");
     expect(out).toContain("bun run dev:portless");
@@ -136,13 +137,23 @@ describe("pzz cli", () => {
     expect(result.stderr.toString()).toContain('unknown command "logo"');
   });
 
-  test("removed logo flags are rejected by init", () => {
+  test("removed tool-selection and logo flags are rejected by init", () => {
     const dir = temp();
     writeFileSync(
       join(dir, "package.json"),
       JSON.stringify({ name: "demo", private: true }, null, 2),
     );
-    for (const flag of ["--logo", "--no-logo"]) {
+    for (const flag of [
+      "--logo",
+      "--no-logo",
+      "--no-portless",
+      "--no-lat",
+      "--no-opencode",
+      "--no-env-style",
+      "--no-write-config",
+      "--no-agents",
+      "--yes",
+    ]) {
       const result = cli(["init", dir, flag, "--dry-run"]);
       expect(result.exitCode).toBe(1);
       expect(result.stderr.toString()).toContain(`unknown option ${flag}`);

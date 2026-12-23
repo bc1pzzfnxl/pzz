@@ -5,27 +5,22 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
-  statSync,
 } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 
 export const SKILLS = [
   "pzz-deepsec",
   "pzz-env-style",
+  "pzz-glyph-kit",
   "pzz-init",
   "pzz-lat",
   "pzz-portless",
   "pzz-tear",
+  "pzz-tla",
   "pzz-wish",
 ] as const;
 
 export type SkillName = (typeof SKILLS)[number];
-
-/** Skills that only make sense at the repository root (repo-level tools). */
-export const REPO_LEVEL_SKILLS: readonly SkillName[] = [
-  "pzz-deepsec",
-  "pzz-wish",
-];
 
 /**
  * The pzz-logo skill was removed in 0.16.0. Detect the former pzz-owned copy
@@ -85,52 +80,34 @@ function skillIsCurrent(dir: string, skill: string): boolean {
   const root = join(SKILLS_DIR, skill);
   const files = skillSourceFiles(skill);
   if (files.length === 0) return false;
-  let current = true;
   for (const rel of files) {
     const source = join(root, rel);
     const target = join(skillTargetDir(dir, skill), rel);
-    if (!existsSync(target)) {
-      current = false;
-      break;
-    }
+    if (!existsSync(target)) return false;
     try {
       if (
         normalize(readFileSync(source, "utf8")) !==
         normalize(readFileSync(target, "utf8"))
       ) {
-        current = false;
-        break;
+        return false;
       }
     } catch {
-      current = false;
-      break;
+      return false;
     }
   }
-  return current;
+  return true;
 }
 
 export function missingSkills(
   dir: string,
-  skills: readonly string[],
+  skills: readonly string[] = SKILLS,
 ): string[] {
   return skills.filter((skill) => !skillIsCurrent(dir, skill));
 }
 
-/** Skills that apply to the current target workspace and tool options. */
-export function skillsForWorkspace(
-  canInstallWish: boolean,
-  canInstallDeepsec: boolean,
-): SkillName[] {
-  return SKILLS.filter((skill) => {
-    if (skill === "pzz-wish") return canInstallWish;
-    if (skill === "pzz-deepsec") return canInstallDeepsec;
-    return true;
-  });
-}
-
 export function installSkills(
   dir: string,
-  skills: readonly string[],
+  skills: readonly string[] = SKILLS,
 ): { written: number } {
   let written = 0;
   for (const skill of skills) {
@@ -144,53 +121,6 @@ export function installSkills(
     }
   }
   return { written };
-}
-
-/** True when the local skill directory is an unmodified package copy. */
-export function isExactPackageSkillCopy(dir: string, skill: string): boolean {
-  const target = skillTargetDir(dir, skill);
-  if (!existsSync(target) || !statSync(target).isDirectory()) return false;
-  const expected = skillSourceFiles(skill);
-  if (expected.length === 0) return false;
-  const actual = walkFiles(target)
-    .map((file) => relative(target, file).replaceAll("\\", "/"))
-    .sort();
-  if (
-    actual.length !== expected.length ||
-    actual.some((file, index) => file !== expected[index])
-  ) {
-    return false;
-  }
-  return expected.every((rel) => {
-    try {
-      return (
-        normalize(readFileSync(join(SKILLS_DIR, skill, rel), "utf8")) ===
-        normalize(readFileSync(join(target, rel), "utf8"))
-      );
-    } catch {
-      return false;
-    }
-  });
-}
-
-/**
- * Repo-level skills installed locally in a workspace subdirectory by older
- * versions. Only exact package copies are safe to remove.
- */
-export function staleRepoLevelSkills(
-  dir: string,
-  activeSkills: readonly string[],
-): { removable: SkillName[]; modified: SkillName[] } {
-  const removable: SkillName[] = [];
-  const modified: SkillName[] = [];
-  for (const skill of REPO_LEVEL_SKILLS) {
-    if (activeSkills.includes(skill)) continue;
-    const target = skillTargetDir(dir, skill);
-    if (!existsSync(target)) continue;
-    if (isExactPackageSkillCopy(dir, skill)) removable.push(skill);
-    else modified.push(skill);
-  }
-  return { removable, modified };
 }
 
 export function removeSkill(dir: string, skill: string): void {

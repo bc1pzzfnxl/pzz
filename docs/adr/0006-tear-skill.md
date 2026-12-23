@@ -59,3 +59,7 @@ Sources checked:
   Tear dependency plan (added when missing, skipped when present); the optional
   network e2e verifies a fresh project flow and `bunx --bun tear` availability
   in a temp project.
+
+## Update - 0.19.0
+
+There are eight skills including `pzz-tla` (ADR 0011), all always installed (ADR 0012).

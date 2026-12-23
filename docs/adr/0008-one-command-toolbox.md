@@ -73,3 +73,7 @@ recurrent friction:
   plan (`tests/init-plan.test.ts`), CLI routing/root guard/dry-run
   (`tests/cli.test.ts`), and the optional published network flow
   (`tests/e2e.test.ts`).
+
+## Update - 0.19.0
+
+The only tool-specific options left are `--dry-run` and `--help`; `--yes` and every `--no-*` flag were removed. The full toolbox is always applied, and workspace-subdir skipping is gone. See ADR 0012 and ADR 0011 (TLA-ts).

@@ -77,3 +77,7 @@ but found concrete robustness and agent-experience issues:
   `tests/lat-plugin.test.ts`, `tests/wish.test.ts` and
   `tests/init-plan.test.ts` cover these changes; the logo test was removed in
   0.16.0 with the feature.
+
+## Update - 0.19.0
+
+The OpenCode plugin was removed entirely and workspace-scoped skill filtering was dropped; all eight skills are always installed. The `AGENTS.md` router defines triggers for every skill (ADR 0012).

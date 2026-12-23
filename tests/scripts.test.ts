@@ -79,9 +79,31 @@ describe("pzz script reconciliation", () => {
     expect(plan.actions).toEqual([]);
   });
 
+  test("migrates legacy pzz:init scripts that only used removed flags", () => {
+    for (const previous of [
+      "pzz init --no-env-style",
+      "pzz init --no-lat",
+      "pzz init --no-opencode --yes",
+    ]) {
+      const plan = planScripts({
+        "pzz:init": previous,
+        "pzz:update": UPDATE_SCRIPT,
+      });
+      expect(plan.actions).toEqual([
+        {
+          type: "add-script",
+          name: "pzz:init",
+          command: INIT_SCRIPT,
+          previous,
+        },
+      ]);
+      expect(plan.custom).toEqual([]);
+    }
+  });
+
   test("never overwrites custom pzz scripts", () => {
     const plan = planScripts({
-      "pzz:init": "pzz init --no-env-style",
+      "pzz:init": "pzz init --custom",
       "pzz:update": "echo custom",
     });
     expect(plan.actions).toEqual([]);
@@ -91,7 +113,7 @@ describe("pzz script reconciliation", () => {
   test("adds missing defaults while preserving unrelated scripts", () => {
     const plan = planScripts({
       dev: "next dev",
-      "pzz:init": "pzz init --no-lat",
+      "pzz:init": "node scripts/setup.mjs",
     });
     expect(plan.custom).toEqual(["pzz:init"]);
     expect(plan.actions.map((action) => action.name)).toEqual(["pzz:update"]);

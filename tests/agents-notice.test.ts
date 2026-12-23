@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import {
   hasManagedBlock,
   isLegacyPzzFile,
@@ -6,62 +8,54 @@ import {
   migrateLegacyAgents,
   NOTICE_BEGIN,
   NOTICE_END,
-  type NoticeTools,
   renderToolboxNotice,
   upsertManagedBlock,
 } from "../scripts/lib/agents-notice.ts";
-
-const tools: NoticeTools = {
-  portless: true,
-  lat: true,
-  envStyle: true,
-  tear: true,
-  wish: true,
-  deepsec: true,
-};
+import { SKILLS } from "../scripts/lib/skills.ts";
 
 describe("renderToolboxNotice", () => {
-  test("renders a short managed block with active tools only", () => {
-    const notice = renderToolboxNotice(tools, "root");
+  test("renders a short managed block routing every skill", () => {
+    const notice = renderToolboxNotice();
     expect(notice.startsWith(NOTICE_BEGIN)).toBe(true);
     expect(notice.endsWith(NOTICE_END)).toBe(true);
     expect(notice).toContain("bunx @bc1pzzfnxl/pzz init");
     expect(notice).toContain("bun run pzz:update");
-    expect(notice).toContain("pzz-portless");
-    expect(notice).toContain("pzz-lat");
-    expect(notice).toContain("pzz-env-style");
-    expect(notice).toContain("pzz-tear");
-    expect(notice).toContain("pzz-wish");
-    expect(notice).toContain("pzz-deepsec");
+    for (const skill of SKILLS) {
+      expect(notice).toContain(`.agents/skills/${skill}/SKILL.md`);
+    }
+    expect(notice).toContain("TLA+");
+    expect(notice).toContain("ASCII/Unicode diagram");
+    expect(notice).toContain(".agents/skills/pzz-glyph-kit/SKILL.md");
+    expect(notice).toContain("Wish");
+    expect(notice).toContain("Make faster/smaller/simpler");
+    expect(notice).toContain(
+      "load `pzz-wish` and measure before changing code",
+    );
+    expect(notice).toContain("do not hand-roll what a skill covers");
+    expect(notice).toContain("deepsec");
     expect(notice).not.toContain("pzz-logo");
     expect(notice).not.toContain("workspace subdirectory");
+    expect(notice).not.toContain("CLAUDE.md");
     expect(Buffer.byteLength(notice, "utf8")).toBeLessThan(4096);
   });
+});
 
-  test("omits disabled tools and mentions skipped repo-level tools in a subdir", () => {
-    const notice = renderToolboxNotice(
-      {
-        ...tools,
-        lat: false,
-        envStyle: false,
-        wish: false,
-        deepsec: false,
-      },
-      "subdir",
+describe("repo AGENTS.md routing", () => {
+  test("routes to every installed skill", () => {
+    const agents = readFileSync(
+      resolve(import.meta.dir, "..", "AGENTS.md"),
+      "utf8",
     );
-    expect(notice).toContain("pzz-portless");
-    expect(notice).toContain("pzz-tear");
-    expect(notice).not.toContain("pzz-lat");
-    expect(notice).not.toContain("pzz-env-style");
-    expect(notice).not.toContain("pzz-wish");
-    expect(notice).not.toContain("pzz-deepsec");
-    expect(notice).toContain("workspace subdirectory");
-    expect(notice).toContain("repository root");
+    expect(agents).toContain("### Toolbox routing");
+    for (const skill of SKILLS) {
+      expect(agents).toContain(`.agents/skills/${skill}/SKILL.md`);
+    }
+    expect(agents).toContain("Make faster/smaller/simpler");
   });
 });
 
 describe("upsertManagedBlock", () => {
-  const notice = renderToolboxNotice(tools, "root");
+  const notice = renderToolboxNotice();
 
   test("creates a new AGENTS.md with the notice", () => {
     const result = upsertManagedBlock(null, notice, { title: "AGENTS.md" });
@@ -85,7 +79,7 @@ describe("upsertManagedBlock", () => {
       notice,
       `${NOTICE_BEGIN}\nold\n${NOTICE_END}`,
     );
-    const newer = renderToolboxNotice({ ...tools, deepsec: false }, "root");
+    const newer = `${NOTICE_BEGIN}\nnew\n${NOTICE_END}`;
     const result = upsertManagedBlock(updated, newer);
     expect(result.status).toBe("updated");
     expect(result.content).toContain("Top user text.");
@@ -127,7 +121,7 @@ describe("legacy AGENTS.md migration", () => {
     "Wish snippet.",
     "",
   ].join("\n");
-  const notice = renderToolboxNotice(tools, "root");
+  const notice = renderToolboxNotice();
 
   test("recognizes and migrates the clean 0.14 template", () => {
     expect(isLegacyPzzFile(oldTemplate)).toBe(true);
