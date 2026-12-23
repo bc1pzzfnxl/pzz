@@ -1,6 +1,5 @@
 import {
   existsSync,
-  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -11,11 +10,10 @@ import { join, resolve } from "node:path";
 import {
   isLegacyPzzFile,
   migrateLegacyAgents,
-  type NoticeTools,
   renderToolboxNotice,
   upsertManagedBlock,
 } from "./lib/agents-notice.ts";
-import { hasDeepsecScaffold, scaffoldDeepsec } from "./lib/deepsec.ts";
+import { scaffoldDeepsec } from "./lib/deepsec.ts";
 import {
   envStyleSnippet,
   patchAstroConfig,
@@ -26,17 +24,13 @@ import {
   createPlan,
   detectProject,
   type InitAction,
-  type InitOptions,
   type InitPlan,
 } from "./lib/init-plan.ts";
-import { LAT_PLUGIN_PATH, renderLatPlugin } from "./lib/lat-plugin.ts";
 import {
   installSkills as installSkillFiles,
   removeLegacyLogoSkill,
-  removeSkill,
 } from "./lib/skills.ts";
 import {
-  type AgentFile,
   appendWishAgents,
   appendWishGitignore,
   installWishHook,
@@ -45,7 +39,7 @@ import {
   writeWishFiles,
 } from "./lib/wish.ts";
 
-type Args = InitOptions & {
+type Args = {
   dir: string;
   dryRun: boolean;
   help: boolean;
@@ -73,26 +67,12 @@ skills, dependencies, tools and the managed AGENTS.md notice.
 
 Options:
   --dry-run            Show what would change, do not write
-  --no-portless        Do not add portless
-  --no-lat             Do not add lat.md
-  --no-opencode        Do not write the OpenCode lat plugin
-  --no-env-style       Do not add env.style
-  --no-write-config    Add env.style but do not edit next/vite/astro config
-  --no-agents          Do not write AGENTS.md/CLAUDE.md or the Wish section
-  --help, -h           Show this help
-
-Compatibility: --yes, -y is accepted as a no-op.`;
+  --help, -h           Show this help`;
 
 function parseArgs(argv: string[]): Args {
   const args: Args = {
     dir: ".",
     dryRun: false,
-    portless: true,
-    lat: true,
-    opencode: true,
-    envStyle: true,
-    writeConfig: true,
-    agents: true,
     help: false,
   };
   let target = "";
@@ -101,28 +81,6 @@ function parseArgs(argv: string[]): Args {
     switch (arg) {
       case "--dry-run":
         args.dryRun = true;
-        break;
-      case "--yes":
-      case "-y":
-        // Kept for compatibility: init is always non-interactive.
-        break;
-      case "--no-portless":
-        args.portless = false;
-        break;
-      case "--no-lat":
-        args.lat = false;
-        break;
-      case "--no-opencode":
-        args.opencode = false;
-        break;
-      case "--no-env-style":
-        args.envStyle = false;
-        break;
-      case "--no-write-config":
-        args.writeConfig = false;
-        break;
-      case "--no-agents":
-        args.agents = false;
         break;
       case "--help":
       case "-h":
@@ -157,16 +115,12 @@ function actionLabel(action: InitAction): string {
       return `remove scripts.${action.name} (was "${action.previous}")`;
     case "install-skills":
       return `install .agents/skills/{${action.skills.join(",")}}`;
-    case "remove-stale-skills":
-      return `remove local repo-level skills {${action.skills.join(",")}}`;
     case "lat-init":
       return "bun run lat:init";
-    case "write-lat-plugin":
-      return `write ${LAT_PLUGIN_PATH} (OpenCode 2)`;
     case "patch-env-style":
       return `patch ${action.file} (env.style)`;
     case "upsert-agents":
-      return `update the managed pzz notice in ${action.workspace === "subdir" ? "the local AGENTS.md/CLAUDE.md" : "AGENTS.md/CLAUDE.md"}`;
+      return "update the managed pzz notice in AGENTS.md";
     case "remove-legacy-wish-skill":
       return "remove .agents/skills/wish (renamed pzz-wish)";
     case "remove-legacy-logo-skill":
@@ -174,7 +128,7 @@ function actionLabel(action: InitAction): string {
     case "write-wish-files":
       return `write ${action.files.join(", ")}`;
     case "append-wish-agents":
-      return `add the Wish programming section to ${action.file}`;
+      return "add the Wish programming section to AGENTS.md";
     case "append-wish-gitignore":
       return "add .wish/ to .gitignore";
     case "write-wish-config":
@@ -306,46 +260,33 @@ function removeScript(dir: string, name: string, previous: string): void {
   writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`, "utf8");
 }
 
-function upsertAgentsNotice(
-  dir: string,
-  action: Extract<InitAction, { type: "upsert-agents" }>,
-): void {
-  const tools: NoticeTools = {
-    ...action.tools,
-    deepsec: action.tools.deepsec && hasDeepsecScaffold(dir),
-  };
-  const notice = renderToolboxNotice(tools, action.workspace);
-  const files: AgentFile[] = [];
-  if (existsSync(join(dir, "AGENTS.md"))) files.push("AGENTS.md");
-  if (existsSync(join(dir, "CLAUDE.md"))) files.push("CLAUDE.md");
-  if (files.length === 0) files.push("AGENTS.md");
-
-  for (const file of files) {
-    const target = join(dir, file);
-    const existed = existsSync(target);
-    const existing = existed ? readFileSync(target, "utf8") : null;
-    if (existing !== null) {
-      const migration = migrateLegacyAgents(existing, notice);
-      if (migration.matched && migration.clean) {
-        writeFileSync(target, migration.content, "utf8");
-        console.log(`  migrated ${file} to the managed pzz notice`);
-        continue;
-      }
+function upsertAgentsNotice(dir: string): void {
+  const notice = renderToolboxNotice();
+  const file = "AGENTS.md";
+  const target = join(dir, file);
+  const existed = existsSync(target);
+  const existing = existed ? readFileSync(target, "utf8") : null;
+  if (existing !== null) {
+    const migration = migrateLegacyAgents(existing, notice);
+    if (migration.matched && migration.clean) {
+      writeFileSync(target, migration.content, "utf8");
+      console.log(`  migrated ${file} to the managed pzz notice`);
+      return;
     }
-    const result = upsertManagedBlock(existing, notice, { title: file });
-    if (result.status === "conflict") {
-      console.warn(`  warning: left ${file} unchanged (${result.conflict}).`);
-      continue;
-    }
-    if (result.status === "unchanged") continue;
-    if (existing !== null && isLegacyPzzFile(existing)) {
-      console.warn(
-        `  warning: legacy pzz guidance in ${file} was kept; remove the old pzz lines above the managed block.`,
-      );
-    }
-    writeFileSync(target, result.content, "utf8");
-    console.log(`  ${existed ? "updated" : "wrote"} ${file} (+ pzz notice)`);
   }
+  const result = upsertManagedBlock(existing, notice, { title: file });
+  if (result.status === "conflict") {
+    console.warn(`  warning: left ${file} unchanged (${result.conflict}).`);
+    return;
+  }
+  if (result.status === "unchanged") return;
+  if (existing !== null && isLegacyPzzFile(existing)) {
+    console.warn(
+      `  warning: legacy pzz guidance in ${file} was kept; remove the old pzz lines above the managed block.`,
+    );
+  }
+  writeFileSync(target, result.content, "utf8");
+  console.log(`  ${existed ? "updated" : "wrote"} ${file} (+ pzz notice)`);
 }
 
 async function applyPlan(dir: string, plan: InitPlan): Promise<void> {
@@ -382,12 +323,6 @@ async function applyPlan(dir: string, plan: InitPlan): Promise<void> {
         }
         break;
       }
-      case "remove-stale-skills":
-        for (const skill of action.skills) removeSkill(dir, skill);
-        console.log(
-          `  removed local repo-level skills: ${action.skills.join(", ")}`,
-        );
-        break;
       case "lat-init": {
         const code = await runNonInteractive(["bun", "run", "lat:init"], dir);
         if (code !== 0) {
@@ -397,13 +332,6 @@ async function applyPlan(dir: string, plan: InitPlan): Promise<void> {
             "  note: lat.md created with defaults; re-run `bun run lat:init` interactively to add agent hooks.",
           );
         }
-        break;
-      }
-      case "write-lat-plugin": {
-        const file = join(dir, LAT_PLUGIN_PATH);
-        mkdirSync(join(dir, ".opencode", "plugins"), { recursive: true });
-        writeFileSync(file, renderLatPlugin(), "utf8");
-        console.log(`  wrote ${file}`);
         break;
       }
       case "patch-env-style": {
@@ -428,7 +356,7 @@ async function applyPlan(dir: string, plan: InitPlan): Promise<void> {
         break;
       }
       case "upsert-agents":
-        upsertAgentsNotice(dir, action);
+        upsertAgentsNotice(dir);
         break;
       case "remove-legacy-wish-skill":
         removeLegacyWishSkill(dir);
@@ -440,7 +368,7 @@ async function applyPlan(dir: string, plan: InitPlan): Promise<void> {
         writeWishFiles(dir, action.files);
         break;
       case "append-wish-agents":
-        appendWishAgents(dir, action.file);
+        appendWishAgents(dir);
         break;
       case "append-wish-gitignore":
         appendWishGitignore(dir);
@@ -497,7 +425,7 @@ export async function runInit(
 
   try {
     const info = detectProject(dir);
-    const plan = createPlan(info, args);
+    const plan = createPlan(info);
     printPlan(plan);
 
     if (args.dryRun) {

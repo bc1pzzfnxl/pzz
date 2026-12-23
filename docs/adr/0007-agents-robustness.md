@@ -79,3 +79,7 @@ skill trigger regression:
   in a single command; `pzz setup` remains only as a deprecated alias.
 - Skill triggers and context budgets were refined in ADR 0010, and
   `pzz-portless` was split into a short skill plus `references/portless.md`.
+
+## Update - 0.19.0
+
+The tool-selection flags and conditional notice described here were removed: `pzz init` always installs the whole toolbox and the single `AGENTS.md` always lists every tool. TLA-ts is pinned to `tla@0.0.24` from the official repository; version pins stay centralized in `scripts/lib/versions.ts`. See ADR 0012.

@@ -5,7 +5,7 @@ description: >-
   describes a project's architecture, design decisions, and test specs. Use
   only when the project has a lat.md/ directory (or when creating or editing
   files in it): ground a coding task before editing code, search or locate
-  sections (lat search, lat section, OpenCode lat_* tools), update implemented
+  sections (lat search, lat section, lat locate), update implemented
   behavior and test specs, and run lat check. Do not use for generic
   architecture questions in projects without lat.md/.
 ---
@@ -220,19 +220,15 @@ Always run `lat check` after editing `lat.md/` files. It validates:
 
 ## In pzz projects
 
-`pzz init` adds `lat.md` as an exact devDependency, wires `lat:init` and
-`lat:check`, and writes `.opencode/plugins/lat.ts` with the OpenCode 2 API
-(`@opencode/plugin`, `Plugin.define`) exposing `lat_search`, `lat_section`,
-`lat_locate`, `lat_check`, `lat_expand` and `lat_refs`. Use those tools in
-OpenCode, or run `bun run lat:check` after editing `lat.md/`.
+`pzz init` adds `lat.md` as an exact devDependency and wires `lat:init` and
+`lat:check`. Use the lat.md CLI directly from any agent harness:
+`bunx lat search <query>`, `bunx lat section <id>`, `bunx lat locate <name>`,
+`bunx lat expand <text>`, `bunx lat refs <id>` and `bun run lat:check` after
+editing `lat.md/`.
 
 - `bun run pzz:init` (or non-interactive `lat init`) creates `lat.md/` with
   defaults and does not install agent hooks or the `lat-md` skill. Re-run
-  `bun run lat:init` interactively when hooks and `lat-md` are wanted, then run
-  `bun run pzz:init` again to replace the OpenCode 1 plugin that `lat init`
-  writes.
-- Never write a plugin that imports `@opencode-ai/plugin`: OpenCode 2 rejects it
-  and every `lat_*` tool disappears.
+  `bun run lat:init` interactively when hooks and `lat-md` are wanted.
 - `lat search` works offline by default with a bundled local embedding model.
   Optional hosted embeddings use `LAT_LLM_KEY`, `LAT_LLM_KEY_FILE` or
   `LAT_LLM_KEY_HELPER`; `lat locate` and `lat section` work without embeddings.

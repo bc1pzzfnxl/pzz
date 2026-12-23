@@ -12,16 +12,12 @@ import { join } from "node:path";
 import {
   hasLegacyLogoSkill,
   installSkills,
-  isExactPackageSkillCopy,
   missingSkills,
-  REPO_LEVEL_SKILLS,
   removeLegacyLogoSkill,
   removeSkill,
   SKILLS,
   SKILLS_DIR,
   skillSourceFiles,
-  skillsForWorkspace,
-  staleRepoLevelSkills,
 } from "../scripts/lib/skills.ts";
 
 const dirs: string[] = [];
@@ -39,23 +35,25 @@ afterEach(() => {
 });
 
 describe("pzz skills", () => {
-  test("lists all seven pzz skills", () => {
+  test("lists all nine pzz skills", () => {
     expect([...SKILLS]).toEqual([
       "pzz-deepsec",
       "pzz-env-style",
+      "pzz-glyph-kit",
       "pzz-init",
       "pzz-lat",
       "pzz-portless",
       "pzz-tear",
+      "pzz-tla",
       "pzz-wish",
     ]);
   });
 
-  test("installs skill directories recursively including portless references", () => {
+  test("installs skill directories recursively including references and TLA helpers", () => {
     const dir = temp();
-    expect(missingSkills(dir, [...SKILLS])).toEqual([...SKILLS]);
-    const result = installSkills(dir, [...SKILLS]);
-    expect(result.written).toBeGreaterThan(7);
+    expect(missingSkills(dir)).toEqual([...SKILLS]);
+    const result = installSkills(dir);
+    expect(result.written).toBeGreaterThan(10);
     for (const skill of SKILLS) {
       for (const rel of skillSourceFiles(skill)) {
         expect(existsSync(join(dir, ".agents", "skills", skill, rel))).toBe(
@@ -75,7 +73,24 @@ describe("pzz skills", () => {
         ),
       ),
     ).toBe(true);
-    expect(missingSkills(dir, [...SKILLS])).toEqual([]);
+    for (const file of ["draw.ts", "layout.ts", "statechart.ts"]) {
+      expect(existsSync(join(dir, ".agents", "skills", "pzz-tla", file))).toBe(
+        true,
+      );
+    }
+    expect(
+      existsSync(
+        join(
+          dir,
+          ".agents",
+          "skills",
+          "pzz-glyph-kit",
+          "scripts",
+          "glyph-kit.mjs",
+        ),
+      ),
+    ).toBe(true);
+    expect(missingSkills(dir)).toEqual([]);
   });
 
   test("detects a stale reference file and refreshes the whole skill", () => {
@@ -123,6 +138,20 @@ describe("pzz skills", () => {
     expect(init).toContain("managed AGENTS.md notice");
     expect(read("pzz-portless")).toContain("Not for bootstrapping pzz");
     expect(read("pzz-lat")).toContain("lat.md/");
+    const tla = read("pzz-tla");
+    expect(tla).toContain("TLA");
+    expect(tla).toContain("tla-ts");
+    expect(tla).toContain("ab47137575b5b09e072f958f225ced60b7d86086");
+    expect(tla).toContain("assets/tla/LICENSE");
+    expect(tla).toContain("npx tla");
+    const glyph = read("pzz-glyph-kit");
+    expect(glyph).toContain("name: pzz-glyph-kit\n");
+    expect(glyph).toContain("alextraykov/glyph-kit");
+    expect(glyph).toContain("8385085d61036f5175c7b9379a7410f8f670406a");
+    expect(glyph).toContain("assets/glyph-kit/LICENSE");
+    expect(glyph).toContain("glyph-kit.mjs");
+    expect(glyph).toContain("## In pzz projects");
+    expect(glyph).not.toContain("node scripts/glyph-kit.mjs");
     for (const skill of SKILLS) {
       const body = read(skill);
       expect(body).not.toContain("/tmp/wish-");
@@ -131,44 +160,12 @@ describe("pzz skills", () => {
       expect(body).not.toContain("pzz-logo");
       expect(body).not.toContain("bun run pzz:logo");
       expect(body).not.toContain("generate logo files");
+      expect(body).not.toContain("@opencode/plugin");
+      expect(body).not.toContain("@opencode-ai/plugin");
+      expect(body).not.toContain("--no-portless");
+      expect(body).not.toContain("--no-lat");
+      expect(body).not.toContain("--no-opencode");
     }
-  });
-
-  test("omits repo-level skills in a workspace subdirectory", () => {
-    expect(skillsForWorkspace(true, true)).toEqual([...SKILLS]);
-    expect(skillsForWorkspace(false, false)).toEqual(
-      SKILLS.filter((skill) => !REPO_LEVEL_SKILLS.includes(skill)),
-    );
-  });
-
-  test("removes stale unmodified repo-level skill copies in subdirs", () => {
-    const dir = temp();
-    installSkills(dir, [...SKILLS]);
-    const active = skillsForWorkspace(false, false);
-    expect(isExactPackageSkillCopy(dir, "pzz-wish")).toBe(true);
-    expect(staleRepoLevelSkills(dir, active)).toEqual({
-      removable: ["pzz-deepsec", "pzz-wish"],
-      modified: [],
-    });
-
-    writeFileSync(
-      join(dir, ".agents", "skills", "pzz-wish", "SKILL.md"),
-      "custom\n",
-    );
-    expect(isExactPackageSkillCopy(dir, "pzz-wish")).toBe(false);
-    expect(staleRepoLevelSkills(dir, active)).toEqual({
-      removable: ["pzz-deepsec"],
-      modified: ["pzz-wish"],
-    });
-
-    writeFileSync(
-      join(dir, ".agents", "skills", "pzz-wish", "extra.md"),
-      "extra\n",
-    );
-    removeSkill(dir, "pzz-deepsec");
-    expect(existsSync(join(dir, ".agents", "skills", "pzz-deepsec"))).toBe(
-      false,
-    );
   });
 
   test("detects stale or modified skills by content", () => {
@@ -212,5 +209,7 @@ describe("pzz skills", () => {
     mkdirSync(join(dir, ".agents", "skills", "pzz-init"), { recursive: true });
     expect(missingSkills(dir, ["pzz-init"])).toEqual(["pzz-init"]);
     expect(skillSourceFiles("missing-skill")).toEqual([]);
+    removeSkill(dir, "pzz-init");
+    expect(existsSync(join(dir, ".agents", "skills", "pzz-init"))).toBe(false);
   });
 });

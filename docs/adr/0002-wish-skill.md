@@ -94,3 +94,7 @@ package keeps installs offline and reproducible.
   commits) for the target projects that use `/wish`.
 - `wish-viz.mjs` runs under Bun; the upstream skill's `node` invocation is
   patched accordingly.
+
+## Update - 0.19.0
+
+Wish is always installed with `pzz init` (no workspace subdirectory skip) and its `AGENTS.md` section is appended to the single managed `AGENTS.md` only; `CLAUDE.md` is not modified. See ADR 0012.

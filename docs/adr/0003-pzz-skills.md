@@ -56,3 +56,11 @@ unprefixed `wish` skill and no kit, and there was no pzz-owned lat.md skill
   repo-level and omitted (with unmodified stale copies cleaned up) in a
   workspace subdirectory (ADR 0010). Each skill is installed as a full
   directory, including references such as `pzz-portless/references/`.
+
+## Update - 0.19.0
+
+There are now eight skills (adding `pzz-tla`, ADR 0011), all always installed for every target (no workspace filtering). The OpenCode `lat_*` tools were removed; the universal contract is `AGENTS.md` + `.agents/skills/pzz-*/SKILL.md` (ADR 0012).
+
+## Update - 1.0.0
+
+`pzz-glyph-kit` adds a ninth skill, always installed alongside the others (ADR 0013).

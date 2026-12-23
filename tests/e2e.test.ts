@@ -48,7 +48,10 @@ describe("published e2e", () => {
         expect(existsSync(join(dir, ".deepsec", "deepsec.config.ts"))).toBe(
           true,
         );
-        expect(existsSync(join(dir, "public", "favicon.svg"))).toBe(false);
+        expect(existsSync(join(dir, ".opencode", "plugins", "lat.ts"))).toBe(
+          false,
+        );
+        expect(existsSync(join(dir, "CLAUDE.md"))).toBe(false);
         expect(
           existsSync(
             join(
@@ -64,6 +67,12 @@ describe("published e2e", () => {
         const agents = readFileSync(join(dir, "AGENTS.md"), "utf8");
         expect(agents).toContain("<!-- pzz:begin v1 -->");
         expect(agents).toContain("## Wish programming");
+        expect(agents).toContain(".agents/skills/pzz-tla/SKILL.md");
+        expect(
+          existsSync(
+            join(dir, ".agents", "skills", "pzz-tla", "statechart.ts"),
+          ),
+        ).toBe(true);
         const pkg = JSON.parse(
           readFileSync(join(dir, "package.json"), "utf8"),
         ) as {
@@ -75,6 +84,7 @@ describe("published e2e", () => {
         expect(pkg.devDependencies["lat.md"]).toBe("0.13.14");
         expect(pkg.devDependencies["env.style"]).toBe("1.0.1");
         expect(pkg.devDependencies["@anomaly/tear"]).toBe("0.4.0");
+        expect(pkg.devDependencies.tla).toBe("0.0.24");
 
         const again = Bun.spawnSync(["bun", "run", "pzz:init"], {
           cwd: dir,

@@ -71,3 +71,11 @@ the pzz integration code:
 - Tests in `tests/wish.test.ts` assert every `skills/pzz-*` directory matches
   its dogfood copy under `.agents/skills/`; `tests/skills.test.ts` asserts the
   seven-skill install list, recursive copies and the portless size budget.
+
+## Update - 0.19.0
+
+`pzz-lat` no longer documents OpenCode tools or plugins; it documents the lat.md CLI commands. `pzz-tla` is the official TLA-ts skill from `aidenybai/tla-ts` v0.0.24 (ADR 0011); eight skills are always installed (ADR 0012).
+
+## Update - 1.0.0
+
+The toolbox gains Glyph kit, the official `alextraykov/glyph-kit` v0.3.0 skill, vendored as `pzz-glyph-kit` with its bundled scripts and licence; it is skill-only and adds no npm dependency (ADR 0013).

@@ -64,3 +64,7 @@ That notice must always reflect the real enabled tools and workspace.
 - Tests in `tests/agents-notice.test.ts` cover rendering, size, active-tool
   filtering, upsert/update/conflict cases and legacy migration; init-plan and
   CLI tests cover placement and idempotence. No test writes outside temp dirs.
+
+## Update - 0.19.0
+
+The notice is now a single harness-neutral router in `AGENTS.md` only, with a triggers table for every installed tool and skill; `CLAUDE.md` is not modified and all tools are always listed. See ADR 0012.

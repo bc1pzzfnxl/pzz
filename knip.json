@@ -1,3 +1,9 @@
 {
-  "ignore": ["assets/wish/**"]
+  "ignore": [
+    "assets/wish/**",
+    "skills/pzz-tla/**",
+    ".agents/skills/pzz-tla/**",
+    "skills/pzz-glyph-kit/**",
+    ".agents/skills/pzz-glyph-kit/**"
+  ]
 }
