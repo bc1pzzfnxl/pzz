@@ -150,7 +150,7 @@ export function hasLegacyWishSkill(dir: string): boolean {
   try {
     const content = normalize(readFileSync(file, "utf8"));
     return (
-      /^---\nname: wish\n/.test(content) &&
+      content.startsWith("---\nname: wish\n") &&
       content.includes("bun scripts/wish-viz.mjs")
     );
   } catch {

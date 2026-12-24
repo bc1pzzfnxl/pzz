@@ -206,6 +206,7 @@ describe("vendored Wish kit", () => {
       "pzz-portless",
       "pzz-tear",
       "pzz-tla",
+      "pzz-vite-plus",
       "pzz-wish",
     ]);
     for (const skill of sources) {

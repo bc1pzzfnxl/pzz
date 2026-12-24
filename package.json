@@ -1,7 +1,7 @@
 {
   "name": "@bc1pzzfnxl/pzz",
-  "version": "1.0.0",
-  "description": "One-command toolbox for Bun projects: portless, lat.md, env.style, Tear, TLA-ts, glyph-kit, Wish, deepsec, skills and a single managed AGENTS.md.",
+  "version": "1.1.0",
+  "description": "One-command toolbox for Bun projects: portless, lat.md, env.style, Tear, TLA-ts, glyph-kit, Vite+ (Oxlint/Oxfmt/tsrs), Wish, deepsec, skills and a single managed AGENTS.md.",
   "type": "module",
   "license": "MIT",
   "author": "bc1pzzfnxl <bc1pzzfnxl@proton.me>",
@@ -26,7 +26,12 @@
     "deepsec",
     "tear",
     "tla",
-    "glyph-kit"
+    "glyph-kit",
+    "vite-plus",
+    "oxc",
+    "oxlint",
+    "oxfmt",
+    "tsrs"
   ],
   "packageManager": "bun@1.4.4",
   "bin": {
@@ -50,15 +55,18 @@
     "setup": "bun scripts/cli.ts setup",
     "init": "bun scripts/cli.ts init",
     "prepublishOnly": "bun run lint && bun run typecheck && bun test",
-    "lint": "biome check .",
-    "lint:fix": "biome check --write .",
-    "typecheck": "tsc --noEmit",
-    "test": "bun test"
+    "lint": "oxlint && oxfmt --check .",
+    "lint:fix": "oxlint --fix && oxfmt .",
+    "typecheck": "tsrs --noEmit",
+    "test": "bun test",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check ."
   },
   "devDependencies": {
-    "@biomejs/biome": "2.5.15",
     "@types/bun": "1.4.2",
-    "typescript": "5.9.3"
+    "oxfmt": "0.84.0",
+    "oxlint": "1.99.0",
+    "tsrs": "7.1.0"
   },
   "dependencies": {
     "magicast": "0.5.5"

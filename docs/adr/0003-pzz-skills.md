@@ -64,3 +64,7 @@ There are now eight skills (adding `pzz-tla`, ADR 0011), all always installed fo
 ## Update - 1.0.0
 
 `pzz-glyph-kit` adds a ninth skill, always installed alongside the others (ADR 0013).
+
+## Update - 1.1.0
+
+`pzz-vite-plus` adds a tenth skill; all ten are always installed (ADR 0014).

@@ -59,6 +59,12 @@ const ROWS: readonly NoticeRow[] = [
   },
   {
     triggers:
+      "Lint, format, typecheck, Oxlint/Oxfmt/tsrs, Vite+, `vp check`, `vp pack`, library bundle/dts, Vitest",
+    skill: ".agents/skills/pzz-vite-plus/SKILL.md",
+    command: "`vp check`, `vp pack`",
+  },
+  {
+    triggers:
       "Wish goal: Make faster/smaller/simpler, optimize, slow, performance, reliability, deletion or quality goals, `/wish`, `wish:`",
     skill: ".agents/skills/pzz-wish/SKILL.md",
     command: "`/wish <goal>`",
