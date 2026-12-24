@@ -14,6 +14,11 @@ import {
   upsertManagedBlock,
 } from "./lib/agents-notice.ts";
 import { scaffoldDeepsec } from "./lib/deepsec.ts";
+import { appendGitignoreEntries } from "./lib/gitignore.ts";
+import {
+  renderVitePlusConfig,
+  VITE_PLUS_CONFIG_FILE,
+} from "./lib/vite-plus.ts";
 import {
   envStyleSnippet,
   patchAstroConfig,
@@ -115,6 +120,10 @@ function actionLabel(action: InitAction): string {
       return `remove scripts.${action.name} (was "${action.previous}")`;
     case "install-skills":
       return `install .agents/skills/{${action.skills.join(",")}}`;
+    case "write-vite-plus-config":
+      return `write ${action.file} (vite-plus)`;
+    case "append-gitignore":
+      return `add ${action.entries.join(", ")} to .gitignore`;
     case "lat-init":
       return "bun run lat:init";
     case "patch-env-style":
@@ -210,7 +219,12 @@ async function previewPatch(
   action: Extract<InitAction, { type: "patch-env-style" }>,
 ): Promise<PatchPreview> {
   const file = join(dir, action.file);
-  const before = readFileSync(file, "utf8");
+  const before = existsSync(file)
+    ? readFileSync(file, "utf8")
+    : action.file === VITE_PLUS_CONFIG_FILE
+      ? renderVitePlusConfig()
+      : "";
+  if (!before) return { ok: false, reason: "config file not found" };
   const result =
     action.framework === "next"
       ? patchNextConfig(before)
@@ -320,6 +334,17 @@ async function applyPlan(dir: string, plan: InitPlan): Promise<void> {
         const { written } = installSkillFiles(dir, action.skills);
         if (written > 0) {
           console.log(`  installed skills: ${action.skills.join(", ")}`);
+        }
+        break;
+      }
+      case "append-gitignore":
+        appendGitignoreEntries(dir, action.entries);
+        break;
+      case "write-vite-plus-config": {
+        const target = join(dir, action.file);
+        if (!existsSync(target)) {
+          writeFileSync(target, renderVitePlusConfig(), "utf8");
+          console.log(`  wrote ${action.file} (vite-plus)`);
         }
         break;
       }
@@ -445,6 +470,20 @@ export async function runInit(
     }
 
     await applyPlan(dir, plan);
+    const vpBin = join(
+      dir,
+      "node_modules",
+      ".bin",
+      process.platform === "win32" ? "vp.cmd" : "vp",
+    );
+    if (existsSync(vpBin) && existsSync(join(dir, "package.json"))) {
+      const code = await run([vpBin, "fmt", "package.json"], dir, "ignore");
+      if (code !== 0) {
+        console.warn(
+          "  warning: could not format package.json with Vite+; run `vp fmt package.json`.",
+        );
+      }
+    }
     console.log("pzz init done.");
   } catch (error) {
     console.error(

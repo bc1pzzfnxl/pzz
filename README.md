@@ -5,8 +5,9 @@ for stable local URLs, **lat.md** for a codebase knowledge graph, **env.style**
 for environment-tinted favicons, **Wish** for measured, proof-locked agent
 goals, **deepsec** for AI security scans, **Tear** for property and
 model-based tests, **TLA-ts** for formal model checking, **Glyph kit** for
-product-design figures as text, project-local **skills** for the agent, and a
-single managed `AGENTS.md` notice that routes agents to them.
+product-design figures as text, **Vite+** (Oxlint, Oxfmt, tsrs, vp pack) for the
+toolchain, project-local **skills** for the agent, and a single managed
+`AGENTS.md` notice that routes agents to them.
 
 `@bc1pzzfnxl/pzz` is a normal npm package. Install it as a project
 devDependency, or run it directly with `bunx @bc1pzzfnxl/pzz`. No global binary,
@@ -26,18 +27,32 @@ That is the only setup command. `pzz init`:
   `pzz:init` and `pzz:update` scripts. Existing custom `pzz:*` scripts are
   preserved; known pzz defaults and the legacy update script are migrated;
 - adds exact devDependencies when missing: `portless@0.19.0`,
-  `lat.md@0.13.14`, `env.style@1.0.1`, `@anomaly/tear@0.4.0` and
-  `tla@0.0.24`. Existing versions are left alone and mismatches with the
-  tested pins are noted;
-- installs all nine project-local skills under `.agents/skills/pzz-*/`
+  `lat.md@0.13.14`, `env.style@1.0.1`, `@anomaly/tear@0.4.0`,
+  `tla@0.0.24` and `vite-plus@1.12.0`. Existing versions are left alone and
+  mismatches with the tested pins are noted;
+- installs all ten project-local skills under `.agents/skills/pzz-*/`
   recursively, including `pzz-portless/references/portless.md`, the `pzz-tla`
-  statechart helpers and the self-contained `pzz-glyph-kit` scripts, reference,
-  examples and templates; stale pzz-owned copies are refreshed;
-- adds `dev:portless`, `lat:init` and `lat:check` scripts;
+  statechart helpers, the self-contained `pzz-glyph-kit` scripts, reference,
+  examples and templates, and `pzz-vite-plus`; stale pzz-owned copies are
+  refreshed;
+- adds missing baseline `.gitignore` entries (`node_modules/`, `dist/`,
+  `coverage/`, `*.tgz`, `.env`, `.env.*`, `!.env.example`, `.lat-build`,
+  `lat.md/.cache/`) without duplicating or removing user entries;
+- adds `dev:portless`, `lat:init`, `lat:check` and missing Vite+ scripts
+  (`check`, `lint`, `format`, `format:check`, `typecheck`). Existing custom
+  scripts are preserved;
+- when no `vite.config.*` exists, writes a Vite+ tooling config with
+  `lint.options.typeAware` and `typeCheck` plus ignores for generated/vendored
+  files (`node_modules/**`, `dist/**`, `coverage/**`, `.agents/**`,
+  `.deepsec/**`, `.wish/**`, `.lat-build/**`, `lat.md/.cache/**`,
+  `.scratch/**`, `scripts/wish-*`, `AGENTS.md`, `.wish.json`). Existing Vite
+  configs are never overwritten; a non-Vite+ config gets a warning to run
+  `vp migrate`;
 - wraps `next.config.*`, `vite.config.*` or `astro.config.*` for env.style with
-  an AST patch (`magicast`) and prints the diff. Detection also parses the
-  config AST, so comments mentioning `envStyle()` do not count. On an unknown
-  framework `env.style` is still added with a warning and no config is written;
+  an AST patch (`magicast`) and prints the diff (including the generated
+  Vite+ config for Vite apps). Detection also parses the config AST, so
+  comments mentioning `envStyle()` do not count. On an unknown framework
+  `env.style` is still added with a warning and no config is written;
 - runs `lat init` non-interactively with defaults so `lat.md/` exists and
   `lat:check` passes. Re-run `bun run lat:init` later to add agent hooks and
   the `lat-md` skill interactively;
@@ -231,6 +246,29 @@ PDF/PNG exports require a Chromium browser on the machine. Keep specs and
 outputs in the project folder. Never invent numbers: a spec with numbers needs
 a `source`, or an "Illustrative" source stamps `SAMPLE DATA` on every format.
 
+## Vite+
+
+`pzz init` adds `vite-plus@1.12.0` as an exact devDependency and installs
+`pzz-vite-plus` as `.agents/skills/pzz-vite-plus/SKILL.md` (see
+`docs/adr/0014-vite-plus-stack.md`). Vite+ bundles Vite/Rolldown, Vitest,
+Oxlint, Oxfmt, tsrs and tsdown (`vp pack`) behind the `vp` CLI.
+
+- When no `vite.config.*` exists, `pzz init` writes `vite.config.ts` with
+  `lint`/`fmt` blocks, `typeAware`/`typeCheck`, and ignore patterns for pzz
+  generated files (`.agents/**`, `.deepsec/**`, `.wish/**`, `scripts/wish-*`).
+  For Vite apps, `env.style` is patched into that same config.
+- Missing scripts are added: `check` (`vp check`), `lint` (`vp lint`),
+  `format` (`vp fmt`), `format:check` (`vp fmt --check`) and `typecheck`
+  (`vp check --no-fmt --no-lint`). Existing scripts are preserved.
+- Existing Vite configs are not rewritten; run `vp migrate` or `vp migrate
+  --full` for an existing project.
+- `vp pack` builds libraries/CLIs with tsdown (`dts`, ESM/CJS, sourcemaps,
+  minification, executables); it is documented in the skill and is not forced
+  into app projects. `vp test` (Vitest 5) is opt-in; pzz keeps `bun test`.
+- Vite+ requires Node.js `^22.18.0 || ^24.11.0 || >=26.0.0` for the project
+  target; pzz itself still runs on Bun. `vp staged` is not installed
+  automatically because pzz already installs the Wish `commit-msg` hook.
+
 ## Agent skills
 
 `pzz init` installs all project-local skills in `.agents/skills/`, all
@@ -257,6 +295,9 @@ prefixed `pzz-`:
   Bun/dependency notes;
 - `pzz-tla` is the official TLA-ts skill, extended with pzz notes, plus its
   `draw.ts`, `layout.ts` and `statechart.ts` helpers;
+- `pzz-vite-plus` covers Vite+, Oxlint, Oxfmt, tsrs and `vp pack` (manual
+  from the official Vite+ and Oxc docs; triggers on lint/format/typecheck,
+  migration and library bundles);
 - `pzz-wish` is the vendored Wish workflow (see [Wish](#wish)); it uses a
   cross-platform temp directory for probes.
 
@@ -280,8 +321,8 @@ The audits and decisions are recorded in
 `docs/adr/0008-one-command-toolbox.md`,
 `docs/adr/0009-managed-agents-notice.md`,
 `docs/adr/0010-skill-routing-and-references.md`,
-`docs/adr/0011-tla-skill.md`, `docs/adr/0012-universal-toolbox.md` and
-`docs/adr/0013-glyph-kit-skill.md`.
+`docs/adr/0011-tla-skill.md`, `docs/adr/0012-universal-toolbox.md`,
+`docs/adr/0013-glyph-kit-skill.md` and `docs/adr/0014-vite-plus-stack.md`.
 
 | Tool | Official source | pzz skill |
 | --- | --- | --- |
@@ -292,6 +333,7 @@ The audits and decisions are recorded in
 | Tear | [official skill](https://github.com/anomalyco/tear/blob/v0.4.0/skills/tear/SKILL.md) (npm `@anomaly/tear@0.4.0`; no `llms.txt`) | `pzz-tear` (vendored official, MIT) |
 | TLA-ts | [official skill](https://github.com/aidenybai/tla-ts/blob/ab47137575b5b09e072f958f225ced60b7d86086/skills/tla/SKILL.md) and [llms.txt](https://tla-ts.com/llms.txt) (npm `tla@0.0.24`) | `pzz-tla` (vendored official, MIT + terms) |
 | Glyph kit | [official skill](https://github.com/alextraykov/glyph-kit/blob/8385085d61036f5175c7b9379a7410f8f670406a/skills/glyph-kit/SKILL.md) and [site](https://glyph-kit.traykov.cc/) (skill-only; no package dependency) | `pzz-glyph-kit` (vendored official, MIT) |
+| Vite+ | [official docs](https://viteplus.dev/llms.txt) and [Oxc docs](https://oxc.rs/docs/guide/usage/linter/type-aware.html) (npm `vite-plus@1.12.0`) | `pzz-vite-plus` (manual from official docs) |
 | Wish | [official skill](https://github.com/max-pantom/wish-kit/blob/v0.2.0/skills/wish/SKILL.md) and [llms.txt](https://wish.primitive8.cc/llms.txt) | `pzz-wish` (vendored official, MIT) |
 | pzz init | this repository | `pzz-init` |
 
@@ -306,6 +348,8 @@ pzz"; the agent runs the right single command and reports what changed.
   for the TLA-ts CLI; failures warn and do not fail `pzz init`.
 - **Node.js 18+** for Glyph kit's bundled scripts; **Chromium** for its PDF/PNG
   exports. No dependency is installed.
+- **Node.js `^22.18.0 || ^24.11.0 || >=26.0.0`** for Vite+ in target projects
+  (the local `vp` CLI); pzz itself still requires only Bun.
 - **`sh`** (Git Bash/WSL on Windows) for the local Wish lock hook; failures
   warn and the GitHub workflow still enforces the lock.
 
@@ -313,8 +357,9 @@ pzz"; the agent runs the right single command and reports what changed.
 
 ```bash
 bun install
-bun run lint        # Biome
-bun run typecheck   # tsc --noEmit
+bun run lint        # Oxlint + Oxfmt check
+bun run format      # Oxfmt
+bun run typecheck   # tsrs --noEmit
 bun test            # unit tests
 PZZ_E2E=1 bun test tests/e2e.test.ts   # network e2e, run after a publish
 bun scripts/cli.ts init /path/to/project --dry-run
@@ -348,6 +393,7 @@ bun publish
 | `scripts/lib/wish.ts` | Vendored Wish kit detection, file/AGENTS/.wish.json writes, hook detection and install. |
 | `scripts/lib/deepsec.ts` | Deepsec scaffold detection and pinned `deepsec@2.3.16 init --scaffold-only` runner. |
 | `scripts/lib/env-style.ts` | magicast patches and AST detection for Next/Vite/Astro configs. |
+| `scripts/lib/vite-plus.ts` | Vite+ config template, generated-config marker and detection. |
 | `skills/pzz-deepsec/SKILL.md` | Official deepsec skill (commit `631c499`, npm `2.3.16`), extended with pzz scaffold notes. |
 | `skills/pzz-env-style/SKILL.md` | Manual env.style skill based on the official README (no upstream skill or `llms.txt`). |
 | `skills/pzz-init/SKILL.md` | Agent workflow for the one-command init/update flow. |
@@ -356,6 +402,7 @@ bun publish
 | `skills/pzz-tear/SKILL.md` | Official Tear skill (v0.4.0), extended with pzz Bun/dependency notes. |
 | `skills/pzz-glyph-kit/` | Official Glyph kit skill (v0.3.0) with bundled scripts, reference, examples, templates and MIT licence. |
 | `skills/pzz-tla/` | Official TLA-ts skill (v0.0.24) plus `draw.ts`, `layout.ts` and `statechart.ts` helpers. |
+| `skills/pzz-vite-plus/SKILL.md` | Manual Vite+/Oxlint/Oxfmt/tsrs/`vp pack` workflow skill from the official docs. |
 | `skills/pzz-wish/SKILL.md` | Vendored Wish skill (pinned upstream, `pzz-wish` deltas). |
 | `assets/tear/LICENSE` | MIT licence for the vendored Tear skill. |
 | `assets/tla/LICENSE` | Upstream licence for the vendored TLA-ts skill and helpers (MIT plus additional terms). |

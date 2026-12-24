@@ -84,11 +84,16 @@ describe("pzz cli", () => {
     const out = result.stdout.toString();
     expect(out).toContain("bun add -d @bc1pzzfnxl/pzz@^");
     expect(out).toContain(
-      "bun add -d -E portless@0.19.0 lat.md@0.13.14 env.style@1.0.1 @anomaly/tear@0.4.0 tla@0.0.24",
+      "bun add -d -E portless@0.19.0 lat.md@0.13.14 env.style@1.0.1 @anomaly/tear@0.4.0 tla@0.0.24 vite-plus@1.12.0",
     );
     expect(out).toContain("scripts.pzz:init");
     expect(out).toContain("scripts.pzz:update");
     expect(out).toContain("bun run dev:portless");
+    expect(out).toContain("write vite.config.ts (vite-plus)");
+    expect(out).toContain('scripts.check = "vp check"');
+    expect(out).toContain('scripts.lint = "vp lint"');
+    expect(out).toContain('scripts.format = "vp fmt"');
+    expect(out).toContain('scripts.typecheck = "vp check --no-fmt --no-lint"');
     expect(out).toContain("install .agents/skills/");
     expect(out).toContain("scaffold .deepsec with deepsec@2.3.16");
     expect(out).not.toContain("logo");
@@ -98,6 +103,30 @@ describe("pzz cli", () => {
     expect(existsSync(join(dir, ".git"))).toBe(false);
     expect(existsSync(join(dir, ".agents"))).toBe(false);
     expect(existsSync(join(dir, "public"))).toBe(false);
+  });
+
+  test("init dry-run previews the generated Vite+ config before env.style", () => {
+    const dir = temp();
+    writeFileSync(
+      join(dir, "package.json"),
+      JSON.stringify(
+        {
+          name: "demo",
+          private: true,
+          scripts: { dev: "vite" },
+          dependencies: { vite: "8" },
+        },
+        null,
+        2,
+      ),
+    );
+    const result = cli(["init", dir, "--dry-run"]);
+    expect(result.exitCode).toBe(0);
+    const out = result.stdout.toString();
+    expect(out).toContain("write vite.config.ts (vite-plus)");
+    expect(out).toContain("patch vite.config.ts (env.style)");
+    expect(out).toContain("env.style/vite");
+    expect(existsSync(join(dir, "vite.config.ts"))).toBe(false);
   });
 
   test("setup is a deprecated alias of init", () => {

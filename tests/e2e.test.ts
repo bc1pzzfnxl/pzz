@@ -51,6 +51,9 @@ describe("published e2e", () => {
         expect(existsSync(join(dir, ".opencode", "plugins", "lat.ts"))).toBe(
           false,
         );
+        expect(readFileSync(join(dir, "vite.config.ts"), "utf8")).toContain(
+          'from "vite-plus"',
+        );
         expect(existsSync(join(dir, "CLAUDE.md"))).toBe(false);
         expect(
           existsSync(
@@ -85,6 +88,8 @@ describe("published e2e", () => {
         expect(pkg.devDependencies["env.style"]).toBe("1.0.1");
         expect(pkg.devDependencies["@anomaly/tear"]).toBe("0.4.0");
         expect(pkg.devDependencies.tla).toBe("0.0.24");
+        expect(pkg.devDependencies["vite-plus"]).toBe("1.12.0");
+        expect(pkg.scripts.check).toBe("vp check");
 
         const again = Bun.spawnSync(["bun", "run", "pzz:init"], {
           cwd: dir,

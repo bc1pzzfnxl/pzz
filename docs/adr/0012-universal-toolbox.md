@@ -72,3 +72,7 @@ harness-specific coupling, not from the number of files touched.
 ## Update - 1.0.0
 
 The universal toolbox now installs nine skills; Glyph kit is vendored as `pzz-glyph-kit` and listed in the single `AGENTS.md` router (ADR 0013).
+
+## Update - 1.1.0
+
+The universal toolbox now installs ten skills and adds `vite-plus@1.12.0`, a missing-only Vite+ config/scripts and `pzz-vite-plus` to target projects (ADR 0014).

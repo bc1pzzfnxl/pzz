@@ -22,10 +22,15 @@ import {
   TEAR_VERSION,
   TLA_VERSION,
   TOOL_DEPENDENCIES,
+  VITE_PLUS_VERSION,
 } from "../scripts/lib/versions.ts";
 import {
+  PZZ_VITE_PLUS_MARKER,
+  renderVitePlusConfig,
+  VITE_PLUS_CONFIG_FILE,
+} from "../scripts/lib/vite-plus.ts";
+import {
   appendWishAgents,
-  appendWishGitignore,
   WISH_FILES,
   writeWishConfig,
   writeWishFiles,
@@ -63,6 +68,11 @@ function writeCompleteProject(dir: string): void {
       "lat:check": "lat check",
       "pzz:init": INIT_SCRIPT,
       "pzz:update": UPDATE_SCRIPT,
+      check: "vp check",
+      lint: "vp lint",
+      format: "vp fmt",
+      "format:check": "vp fmt --check",
+      typecheck: "vp check --no-fmt --no-lint",
     },
     dependencies: { next: "16" },
     devDependencies: {
@@ -72,8 +82,10 @@ function writeCompleteProject(dir: string): void {
       "env.style": ENV_STYLE_VERSION,
       "@anomaly/tear": TEAR_VERSION,
       tla: TLA_VERSION,
+      "vite-plus": VITE_PLUS_VERSION,
     },
   });
+  writeFileSync(join(dir, VITE_PLUS_CONFIG_FILE), renderVitePlusConfig());
   writeFileSync(
     join(dir, "next.config.ts"),
     [
@@ -90,8 +102,11 @@ function writeCompleteProject(dir: string): void {
     join(dir, ".git", "hooks", "commit-msg"),
     "#!/bin/sh\n# wish-lock-check\n",
   );
+  writeFileSync(
+    join(dir, ".gitignore"),
+    "node_modules/\ndist/\ncoverage/\n*.tgz\n.env\n.env.*\n!.env.example\n.lat-build\nlat.md/.cache/\n.wish/\n",
+  );
   writeWishFiles(dir, WISH_TARGETS);
-  appendWishGitignore(dir);
   writeWishConfig(dir);
   writeCurrentNotice(dir);
   mkdirSync(join(dir, ".deepsec"));
@@ -213,6 +228,7 @@ describe("createPlan", () => {
         TOOL_DEPENDENCIES.envStyle,
         TEAR_DEPENDENCY,
         TOOL_DEPENDENCIES.tla,
+        TOOL_DEPENDENCIES.vitePlus,
       ],
     });
     expect(plan.actions).toContainEqual({
@@ -267,6 +283,7 @@ describe("createPlan", () => {
         TOOL_DEPENDENCIES.envStyle,
         TEAR_DEPENDENCY,
         TOOL_DEPENDENCIES.tla,
+        TOOL_DEPENDENCIES.vitePlus,
       ],
     });
   });
@@ -328,6 +345,7 @@ describe("createPlan", () => {
         "env.style": ENV_STYLE_VERSION,
         "@anomaly/tear": TEAR_VERSION,
         tla: TLA_VERSION,
+        "vite-plus": VITE_PLUS_VERSION,
       },
     });
     const plan = createPlan(detectProject(dir));
@@ -414,7 +432,8 @@ describe("createPlan", () => {
       name: "dev:portless",
       command: "portless",
     });
-    expect(plan.warnings.join("\n")).toContain("No `dev` script");
+    expect(plan.notes.join("\n")).toContain("No `dev` script");
+    expect(plan.warnings.join("\n")).not.toContain("No `dev` script");
   });
 
   test("does not guess between Next and Vite configs", () => {
@@ -496,6 +515,7 @@ describe("createPlan", () => {
       framework: "astro",
       file: "astro.config.mjs",
     });
+    expect(plan.notes.join("\n")).not.toContain("Astro");
     expect(plan.warnings.join("\n")).not.toContain("Astro");
   });
 
@@ -693,5 +713,125 @@ describe("createPlan", () => {
     const plan = createPlan(detectProject(dir));
     expect(plan.actions).not.toContainEqual({ type: "install-wish-hook" });
     expect(plan.warnings.join("\n")).toContain("foreign commit-msg hook");
+  });
+
+  test("scaffolds the Vite+ tooling config and scripts when missing", () => {
+    const dir = temp();
+    writePackage(dir, { name: "app" });
+    const plan = createPlan(detectProject(dir));
+    expect(plan.actions).toContainEqual({
+      type: "write-vite-plus-config",
+      file: VITE_PLUS_CONFIG_FILE,
+    });
+    for (const [name, command] of [
+      ["check", "vp check"],
+      ["lint", "vp lint"],
+      ["format", "vp fmt"],
+      ["format:check", "vp fmt --check"],
+      ["typecheck", "vp check --no-fmt --no-lint"],
+    ] as const) {
+      expect(plan.actions).toContainEqual({
+        type: "add-script",
+        name,
+        command,
+      });
+    }
+    const config = renderVitePlusConfig();
+    expect(config).toContain(PZZ_VITE_PLUS_MARKER);
+    expect(config).toContain('from "vite-plus"');
+    expect(config).toContain('".agents/**"');
+    expect(config).toContain('".deepsec/**"');
+    expect(config).toContain('".wish/**"');
+    expect(config).toContain('"scripts/wish-*"');
+    expect(config).toContain("typeAware: true");
+    expect(config).toContain("typeCheck: true");
+  });
+
+  test("patches env.style into the generated Vite+ config for Vite apps", () => {
+    const dir = temp();
+    writePackage(dir, {
+      name: "app",
+      scripts: { dev: "vite" },
+      dependencies: { vite: "8" },
+    });
+    const plan = createPlan(detectProject(dir));
+    expect(plan.actions).toContainEqual({
+      type: "write-vite-plus-config",
+      file: VITE_PLUS_CONFIG_FILE,
+    });
+    expect(plan.actions).toContainEqual({
+      type: "patch-env-style",
+      framework: "vite",
+      file: VITE_PLUS_CONFIG_FILE,
+    });
+  });
+
+  test("warns but preserves an existing non-Vite+ Vite config", () => {
+    const dir = temp();
+    writePackage(dir, {
+      name: "app",
+      scripts: { dev: "vite" },
+      dependencies: { vite: "8" },
+    });
+    writeFileSync(
+      join(dir, "vite.config.ts"),
+      'import { defineConfig } from "vite";\nexport default defineConfig({});\n',
+    );
+    const info = detectProject(dir);
+    expect(info.hasViteConfig).toBe(true);
+    expect(info.hasVitePlusConfig).toBe(false);
+    const plan = createPlan(info);
+    expect(plan.actions).not.toContainEqual({
+      type: "write-vite-plus-config",
+      file: VITE_PLUS_CONFIG_FILE,
+    });
+    expect(plan.warnings.join("\n")).toContain("does not import vite-plus");
+  });
+
+  test("recognizes an existing Vite+ config", () => {
+    const dir = temp();
+    writePackage(dir, {
+      name: "app",
+      scripts: { dev: "vite" },
+      dependencies: { vite: "8" },
+    });
+    writeFileSync(
+      join(dir, "vite.config.ts"),
+      'import { defineConfig } from "vite-plus";\nexport default defineConfig({});\n',
+    );
+    const info = detectProject(dir);
+    expect(info.hasVitePlusConfig).toBe(true);
+    const plan = createPlan(info);
+    expect(plan.actions).not.toContainEqual({
+      type: "write-vite-plus-config",
+      file: VITE_PLUS_CONFIG_FILE,
+    });
+    expect(plan.warnings.join("\n")).not.toContain("does not import vite-plus");
+  });
+
+  test("adds missing baseline gitignore entries without overwriting user entries", () => {
+    const dir = temp();
+    writePackage(dir, { name: "app" });
+    writeFileSync(join(dir, ".gitignore"), "custom/\nnode_modules/\n");
+    const plan = createPlan(detectProject(dir));
+    const action = plan.actions.find(
+      (item): item is Extract<typeof item, { type: "append-gitignore" }> =>
+        item.type === "append-gitignore",
+    );
+    expect(action?.entries).toContain("dist/");
+    expect(action?.entries).toContain("lat.md/.cache/");
+    expect(action?.entries).not.toContain("node_modules/");
+    expect(action?.entries).not.toContain("custom/");
+  });
+
+  test("does not treat the generated Vite+ config as the framework Vite config in non-Vite projects", () => {
+    const dir = temp();
+    writePackage(dir, { name: "app" });
+    writeFileSync(join(dir, VITE_PLUS_CONFIG_FILE), renderVitePlusConfig());
+    const info = detectProject(dir);
+    expect(info.framework).toBe("unknown");
+    expect(info.configFile).toBeNull();
+    expect(info.hasViteConfig).toBe(true);
+    expect(info.hasVitePlusConfig).toBe(true);
   });
 });

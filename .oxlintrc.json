@@ -1,0 +1,10 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "ignorePatterns": [
+    "assets/wish",
+    "skills/pzz-tla",
+    ".agents/skills/pzz-tla",
+    "skills/pzz-glyph-kit",
+    ".agents/skills/pzz-glyph-kit"
+  ]
+}

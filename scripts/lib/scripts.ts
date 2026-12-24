@@ -30,7 +30,14 @@ function isLegacyInitScript(value: string): boolean {
   return parts.slice(2).every((part) => LEGACY_INIT_FLAGS.has(part));
 }
 
-type ScriptName = "pzz:init" | "pzz:update";
+type ScriptName =
+  | "pzz:init"
+  | "pzz:update"
+  | "check"
+  | "lint"
+  | "format"
+  | "format:check"
+  | "typecheck";
 
 export type ScriptDefault = {
   name: ScriptName;
@@ -40,6 +47,15 @@ export type ScriptDefault = {
 export const DEFAULT_SCRIPTS: readonly ScriptDefault[] = [
   { name: "pzz:init", command: INIT_SCRIPT },
   { name: "pzz:update", command: UPDATE_SCRIPT },
+];
+
+/** Vite+ scripts added when missing; existing custom scripts are preserved. */
+export const VITE_PLUS_SCRIPTS: readonly ScriptDefault[] = [
+  { name: "check", command: "vp check" },
+  { name: "lint", command: "vp lint" },
+  { name: "format", command: "vp fmt" },
+  { name: "format:check", command: "vp fmt --check" },
+  { name: "typecheck", command: "vp check --no-fmt --no-lint" },
 ];
 
 export type ScriptPlanAction =
@@ -78,7 +94,7 @@ export function planScripts(
 ): ScriptPlan {
   const actions: ScriptPlanAction[] = [];
   const custom: ScriptName[] = [];
-  for (const entry of DEFAULT_SCRIPTS) {
+  for (const entry of [...DEFAULT_SCRIPTS, ...VITE_PLUS_SCRIPTS]) {
     const current = scripts?.[entry.name];
     if (current === undefined) {
       actions.push({

@@ -9,6 +9,7 @@ export const PORTLESS_VERSION = "0.19.0";
 export const LAT_VERSION = "0.13.14";
 export const ENV_STYLE_VERSION = "1.0.1";
 export const TEAR_VERSION = "0.4.0";
+export const VITE_PLUS_VERSION = "1.12.0";
 export const TLA_VERSION = "0.0.24";
 export const TLA_COMMIT = "ab47137575b5b09e072f958f225ced60b7d86086";
 export const DEEPSEC_VERSION = "2.3.16";
@@ -24,6 +25,7 @@ export const TOOL_DEPENDENCIES = {
   envStyle: `env.style@${ENV_STYLE_VERSION}`,
   tear: TEAR_DEPENDENCY,
   tla: TLA_DEPENDENCY,
+  vitePlus: `vite-plus@${VITE_PLUS_VERSION}`,
 } as const;
 
 /** Read the version of the running pzz package. */

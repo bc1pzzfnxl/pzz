@@ -3,8 +3,14 @@ import { dirname, join, resolve } from "node:path";
 import { managedBlockStatus, renderToolboxNotice } from "./agents-notice.ts";
 import { hasDeepsecScaffold } from "./deepsec.ts";
 import { configUsesEnvStyle, envStyleSnippet } from "./env-style.ts";
+import { missingGitignoreEntries } from "./gitignore.ts";
 import { planScripts } from "./scripts.ts";
 import { hasLegacyLogoSkill, missingSkills } from "./skills.ts";
+import {
+  isPzzVitePlusConfig,
+  isVitePlusConfig,
+  VITE_PLUS_CONFIG_FILE,
+} from "./vite-plus.ts";
 import {
   ENV_STYLE_VERSION,
   LAT_VERSION,
@@ -15,6 +21,7 @@ import {
   TEAR_VERSION,
   TLA_VERSION,
   TOOL_DEPENDENCIES,
+  VITE_PLUS_VERSION,
 } from "./versions.ts";
 import {
   foreignCommitMsgHook,
@@ -45,6 +52,7 @@ type DependencyVersions = {
   envStyle: string | null;
   tear: string | null;
   tla: string | null;
+  vitePlus: string | null;
 };
 
 export type ProjectInfo = {
@@ -81,6 +89,9 @@ export type ProjectInfo = {
   hasDeepsecScaffold: boolean;
   hasTear: boolean;
   hasTla: boolean;
+  hasVitePlus: boolean;
+  hasViteConfig: boolean;
+  hasVitePlusConfig: boolean;
 };
 
 export type InitAction =
@@ -95,6 +106,8 @@ export type InitAction =
     }
   | { type: "remove-script"; name: string; previous: string }
   | { type: "install-skills"; skills: string[] }
+  | { type: "write-vite-plus-config"; file: string }
+  | { type: "append-gitignore"; entries: string[] }
   | { type: "lat-init" }
   | {
       type: "patch-env-style";
@@ -131,6 +144,14 @@ function findConfigs(dir: string, name: string): string[] {
   return ["ts", "mts", "cts", "js", "mjs", "cjs"]
     .map((extension) => `${name}.${extension}`)
     .filter((file) => existsSync(join(dir, file)));
+}
+
+function readText(file: string): string {
+  try {
+    return readFileSync(file, "utf8");
+  } catch {
+    return "";
+  }
 }
 
 function hasDependency(pkg: PackageJson | null, name: string): boolean {
@@ -174,6 +195,7 @@ export function detectProject(dir: string): ProjectInfo {
         envStyle: null,
         tear: null,
         tla: null,
+        vitePlus: null,
       },
       hasPortless: false,
       hasPortlessScript: false,
@@ -197,14 +219,23 @@ export function detectProject(dir: string): ProjectInfo {
       hasDeepsecScaffold: false,
       hasTear: false,
       hasTla: false,
+      hasVitePlus: false,
+      hasViteConfig: false,
+      hasVitePlusConfig: false,
     };
   }
 
   const nextConfigs = findConfigs(dir, "next.config");
-  const viteConfigs = findConfigs(dir, "vite.config");
+  const allViteConfigs = findConfigs(dir, "vite.config");
   const astroConfigs = findConfigs(dir, "astro.config");
-  const configFamilies = [nextConfigs, viteConfigs, astroConfigs].filter(
-    (files) => files.length > 0,
+  const viteConfigContents = new Map(
+    allViteConfigs.map((file) => [file, readText(join(dir, file))]),
+  );
+  const appViteConfigs = allViteConfigs.filter(
+    (file) => !isPzzVitePlusConfig(viteConfigContents.get(file) ?? ""),
+  );
+  const hasVitePlusConfig = allViteConfigs.some((file) =>
+    isVitePlusConfig(viteConfigContents.get(file) ?? ""),
   );
 
   let framework: Framework = "unknown";
@@ -212,13 +243,21 @@ export function detectProject(dir: string): ProjectInfo {
   if (nextConfigs.length > 0 || hasDependency(pkg, "next")) {
     framework = "next";
     configFiles = nextConfigs;
-  } else if (viteConfigs.length > 0 || hasDependency(pkg, "vite")) {
+  } else if (appViteConfigs.length > 0 || hasDependency(pkg, "vite")) {
     framework = "vite";
-    configFiles = viteConfigs;
+    configFiles = appViteConfigs.length > 0 ? appViteConfigs : allViteConfigs;
   } else if (astroConfigs.length > 0 || hasDependency(pkg, "astro")) {
     framework = "astro";
     configFiles = astroConfigs;
   }
+
+  const frameworkViteConfigs =
+    framework === "vite" ? configFiles : appViteConfigs;
+  const configFamilies = [
+    nextConfigs,
+    frameworkViteConfigs,
+    astroConfigs,
+  ].filter((files) => files.length > 0);
 
   const scripts = pkg.scripts ?? {};
   const hasPortlessScript = scripts["dev:portless"] !== undefined;
@@ -256,6 +295,7 @@ export function detectProject(dir: string): ProjectInfo {
       envStyle: dependencyVersion(pkg, "env.style"),
       tear: dependencyVersion(pkg, "@anomaly/tear"),
       tla: dependencyVersion(pkg, "tla"),
+      vitePlus: dependencyVersion(pkg, "vite-plus"),
     },
     hasPortless: hasDependency(pkg, "portless"),
     hasPortlessScript,
@@ -279,6 +319,9 @@ export function detectProject(dir: string): ProjectInfo {
     hasDeepsecScaffold: hasDeepsecScaffold(dir),
     hasTear: hasDependency(pkg, "@anomaly/tear"),
     hasTla: hasDependency(pkg, "tla"),
+    hasVitePlus: hasDependency(pkg, "vite-plus"),
+    hasViteConfig: allViteConfigs.length > 0,
+    hasVitePlusConfig,
   };
 }
 
@@ -344,6 +387,13 @@ export function createPlan(info: ProjectInfo): InitPlan {
   );
   if (!info.hasTla) dependencies.push(TOOL_DEPENDENCIES.tla);
   noteVersionMismatch(notes, "tla", info.dependencyVersions.tla, TLA_VERSION);
+  if (!info.hasVitePlus) dependencies.push(TOOL_DEPENDENCIES.vitePlus);
+  noteVersionMismatch(
+    notes,
+    "vite-plus",
+    info.dependencyVersions.vitePlus,
+    VITE_PLUS_VERSION,
+  );
   if (dependencies.length > 0) {
     actions.push({ type: "add-dependencies", dependencies });
   }
@@ -375,10 +425,6 @@ export function createPlan(info: ProjectInfo): InitPlan {
       name: "dev:portless",
       command: "portless",
     });
-  } else if (!info.hasDevScript) {
-    warnings.push(
-      "No `dev` script found: portless is added but not wired. Add a dev script, then run `portless`.",
-    );
   }
 
   if (!info.hasLatInitScript) {
@@ -397,19 +443,41 @@ export function createPlan(info: ProjectInfo): InitPlan {
   }
   if (!info.hasLatDir) actions.push({ type: "lat-init" });
 
+  const gitignoreEntries = missingGitignoreEntries(info.dir);
+  if (gitignoreEntries.length > 0) {
+    actions.push({ type: "append-gitignore", entries: gitignoreEntries });
+  }
+
+  const writeVitePlusConfig = !info.hasViteConfig;
+  if (writeVitePlusConfig) {
+    actions.push({
+      type: "write-vite-plus-config",
+      file: VITE_PLUS_CONFIG_FILE,
+    });
+  } else if (!info.hasVitePlusConfig) {
+    warnings.push(
+      "Existing Vite config does not import vite-plus; left untouched. Run `vp migrate` or add the Vite+ lint/fmt config manually.",
+    );
+  }
+
   const envAdded = !info.hasEnvStyle;
   if (
     info.framework === "next" ||
     info.framework === "vite" ||
     info.framework === "astro"
   ) {
+    const envConfigFile =
+      info.configFile ??
+      (info.framework === "vite" && writeVitePlusConfig
+        ? VITE_PLUS_CONFIG_FILE
+        : null);
     if (info.hasEnvStyleConfig) {
       // Already configured: nothing to do.
-    } else if (info.configFile && !info.ambiguousConfigs) {
+    } else if (envConfigFile && !info.ambiguousConfigs) {
       actions.push({
         type: "patch-env-style",
         framework: info.framework,
-        file: info.configFile,
+        file: envConfigFile,
       });
     } else {
       notes.push(
@@ -417,7 +485,7 @@ export function createPlan(info: ProjectInfo): InitPlan {
       );
     }
   } else {
-    warnings.push(
+    notes.push(
       "env.style supports Next.js, Vite and Astro only; no env.style config was written.",
     );
   }
@@ -464,7 +532,7 @@ export function createPlan(info: ProjectInfo): InitPlan {
 
   if (!info.hasDevScript) {
     notes.push(
-      "portless runs the `dev` script; add one before `bun run dev:portless`.",
+      "No `dev` script yet: portless is installed but unwired. Add a dev script before `bun run dev:portless`.",
     );
   }
 

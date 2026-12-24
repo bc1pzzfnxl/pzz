@@ -35,7 +35,7 @@ afterEach(() => {
 });
 
 describe("pzz skills", () => {
-  test("lists all nine pzz skills", () => {
+  test("lists all ten pzz skills", () => {
     expect([...SKILLS]).toEqual([
       "pzz-deepsec",
       "pzz-env-style",
@@ -45,6 +45,7 @@ describe("pzz skills", () => {
       "pzz-portless",
       "pzz-tear",
       "pzz-tla",
+      "pzz-vite-plus",
       "pzz-wish",
     ]);
   });
@@ -152,6 +153,12 @@ describe("pzz skills", () => {
     expect(glyph).toContain("glyph-kit.mjs");
     expect(glyph).toContain("## In pzz projects");
     expect(glyph).not.toContain("node scripts/glyph-kit.mjs");
+    const vitePlus = read("pzz-vite-plus");
+    expect(vitePlus).toContain("name: pzz-vite-plus");
+    expect(vitePlus).toContain("vite-plus@1.12.0");
+    expect(vitePlus).toContain("vp check");
+    expect(vitePlus).toContain("vp pack");
+    expect(vitePlus).toContain("## In pzz projects");
     for (const skill of SKILLS) {
       const body = read(skill);
       expect(body).not.toContain("/tmp/wish-");
