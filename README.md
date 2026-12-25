@@ -38,9 +38,10 @@ That is the only setup command. `pzz init`:
 - adds missing baseline `.gitignore` entries (`node_modules/`, `dist/`,
   `coverage/`, `*.tgz`, `.env`, `.env.*`, `!.env.example`, `.lat-build`,
   `lat.md/.cache/`) without duplicating or removing user entries;
-- adds `dev:portless`, `lat:init`, `lat:check` and missing Vite+ scripts
-  (`check`, `lint`, `format`, `format:check`, `typecheck`). Existing custom
-  scripts are preserved;
+- adds `dev:portless`, `dev:test` (`pzz dev-test`), `lat:init`, `lat:check` and
+  missing Vite+ scripts (`check`, `lint`, `format`, `format:check`,
+  `typecheck`). `dev:test` runs the full verification, portless dev server and
+  smoke-test workflow; existing custom scripts are preserved;
 - when no `vite.config.*` exists, writes a Vite+ tooling config with
   `lint.options.typeAware` and `typeCheck` plus ignores for generated/vendored
   files (`node_modules/**`, `dist/**`, `coverage/**`, `.agents/**`,
@@ -100,6 +101,32 @@ Logo generation was removed in 0.16.0: `pzz init` deletes the former
 pzz-owned `pzz:logo` script when it is a `pzz logo ...` command and removes a
 former pzz-owned `.agents/skills/pzz-logo` skill. Existing image files under
 `public/` are left untouched.
+
+## Dev test workflow
+
+`bun run dev:test` (installed as `pzz dev-test` when a `dev` script exists)
+runs a project from verification through a live smoke test:
+
+```bash
+bun run dev:test
+# or: bunx @bc1pzzfnxl/pzz dev-test /path/to/project
+```
+
+- It runs the existing package scripts in this order: `check`, `test`,
+  `test:tear`, `tla:check`, `lat:check`, `build` (missing scripts are skipped).
+- It reuses a running portless proxy, or starts an unprivileged proxy on port
+  `1355` with plain HTTP (`--no-tls`) when no TTY/sudo is available.
+- It launches the dev server through portless (`dev:portless` when present,
+  otherwise `portless`), discovers the `.localhost` URL, waits for HTTP `200`
+  with a non-empty body and checks `DEV_TEST_EXPECT` when set.
+- Cleanup runs on success, failure and signals: it stops the dev process and
+  only stops the proxy when the workflow started it. A reused proxy is left
+  running.
+- Environment overrides: `PORTLESS_PORT` (default `1355`), `PORTLESS_HTTPS=1`
+  (HTTPS instead of plain HTTP), `DEV_TEST_TIMEOUT_MS` (default `30000`) and
+  `DEV_TEST_EXPECT` (optional response marker).
+- `pzz init` only adds `dev:test` when missing; an existing custom script is
+  preserved.
 
 ## Update pzz
 
@@ -288,9 +315,10 @@ prefixed `pzz-`:
   commands; it only triggers in projects with `lat.md/`. lat.md's own `lat-md`
   skill, when `lat init` installs it interactively, stays owned by lat tooling;
 - `pzz-portless` is the official portless skill, split into a short
-  `SKILL.md` (pzz workflow, quick start, troubleshooting) plus the full upstream
-  reference at `references/portless.md`; it does not recommend a global npm
-  install in a pzz project;
+  `SKILL.md` (pzz workflow, non-interactive proxy startup, quick start,
+  troubleshooting) plus the full upstream reference at `references/portless.md`;
+  its triggers include starting a dev server and smoke-testing a local app, and
+  it does not recommend a global npm install in a pzz project;
 - `pzz-tear` is the official Tear skill (v0.4.0), extended with pzz
   Bun/dependency notes;
 - `pzz-tla` is the official TLA-ts skill, extended with pzz notes, plus its
@@ -363,6 +391,7 @@ bun run typecheck   # tsrs --noEmit
 bun test            # unit tests
 PZZ_E2E=1 bun test tests/e2e.test.ts   # network e2e, run after a publish
 bun scripts/cli.ts init /path/to/project --dry-run
+bun scripts/cli.ts dev-test /path/to/project
 bun scripts/cli.ts update /path/to/project --dry-run
 ```
 
@@ -382,13 +411,15 @@ bun publish
 | Path | Purpose |
 | --- | --- |
 | `bin/pzz.cjs` | npm bin entrypoint; re-executes Bun with `scripts/cli.ts`. |
-| `scripts/cli.ts` | CLI entrypoint; routes `init`, `setup` (deprecated alias), `update`, `help` and `--version`. |
+| `scripts/cli.ts` | CLI entrypoint; routes `init`, `dev-test`, `setup` (deprecated alias), `update`, `help` and `--version`. |
 | `scripts/init.ts` | Single-command executor: dependencies, scripts, skills, config patch, lat, Wish kit, Deepsec scaffold and AGENTS notice. |
 | `scripts/update.ts` | `pzz update`: installs latest pzz and re-runs the project's `pzz:init`. |
 | `scripts/lib/init-plan.ts` | Unified framework/target detection and init plan. |
 | `scripts/lib/scripts.ts` | `pzz:*` script defaults, legacy migration and custom-script preservation. |
 | `scripts/lib/skills.ts` | Recursive skill installation and freshness checks. |
 | `scripts/lib/agents-notice.ts` | Managed single-AGENTS.md router, upsert and legacy migration. |
+| `scripts/lib/dev-workflow.ts` | Pure helpers for `pzz dev-test`: verification step plan, portless URL/proxy parsing and cleanup ownership state. |
+| `scripts/dev-test.ts` | `pzz dev-test` runner: verification pipeline, portless dev server, HTTP smoke test and cleanup. |
 | `scripts/lib/versions.ts` | Pinned tool versions and the pzz package version reader. |
 | `scripts/lib/wish.ts` | Vendored Wish kit detection, file/AGENTS/.wish.json writes, hook detection and install. |
 | `scripts/lib/deepsec.ts` | Deepsec scaffold detection and pinned `deepsec@2.3.16 init --scaffold-only` runner. |
@@ -411,7 +442,7 @@ bun publish
 | `assets/deepsec/LICENSE`, `assets/deepsec/NOTICE` | Apache-2.0 licence and NOTICE for the vendored deepsec skill. |
 | `assets/portless/LICENSE` | Apache-2.0 licence for the vendored portless skill. |
 | `assets/lat/LICENSE` | MIT licence for the vendored lat.md skill template. |
-| `tests/` | Unit tests for init, CLI, scripts, skills, AGENTS notice, env.style, Wish, Deepsec, Tear and the optional network e2e. |
+| `tests/` | Unit tests for init, CLI, scripts, skills, AGENTS notice, env.style, dev-workflow, Wish, Deepsec, Tear and the optional network e2e. |
 | `docs/agents/` | Per-repo config for the Matt Pocock engineering skills. |
 | `docs/adr/` | Architecture decisions. |
 | `AGENTS.md` | Global guidance, plus pzz-specific rules at the bottom. |

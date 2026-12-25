@@ -60,7 +60,8 @@ bun run pzz:init
   to a known pzz default. A custom script is preserved. The removed `pzz:logo`
   script is cleaned up when it is a former pzz logo command. `pzz:update` is
   `bun add -d @bc1pzzfnxl/pzz@latest && bun run pzz:init`.
-- Wires `dev:portless`, `lat:init`, `lat:check`; runs `lat init` with defaults
+- Wires `dev:portless`, `dev:test` (`pzz dev-test`), `lat:init`, `lat:check`;
+  runs `lat init` with defaults
   (run `bun run lat:init` interactively later for agent hooks and the
   `lat-md` skill). No harness-specific plugin files are generated.
 - Installs the Wish kit (`.wish.json` with `"viz": true`, `scripts/wish-*`,
@@ -96,8 +97,8 @@ git status --short
 bun run lat:check
 ```
 
-Check `package.json` (including `vite-plus` and `check`/`lint`/`format`/
-`typecheck` scripts), `vite.config.ts` when planned, `.agents/skills/pzz-*`,
+Check `package.json` (including `vite-plus`, `dev:test` and `check`/`lint`/
+`format`/`format:check`/`typecheck` scripts), `vite.config.ts` when planned, `.agents/skills/pzz-*`,
 `AGENTS.md` (managed notice and Wish section), `lat.md/`, `.wish.json`,
 `scripts/wish-*`, `.github/workflows/wish-lock.yml` and
 `.deepsec/deepsec.config.ts` when the scaffold was planned. Report exactly what changed.

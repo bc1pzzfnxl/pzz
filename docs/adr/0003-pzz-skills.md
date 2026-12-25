@@ -68,3 +68,7 @@ There are now eight skills (adding `pzz-tla`, ADR 0011), all always installed fo
 ## Update - 1.1.0
 
 `pzz-vite-plus` adds a tenth skill; all ten are always installed (ADR 0014).
+
+## Update - 1.2.0
+
+The toolbox gains `pzz dev-test` (ADR 0015), wired as `dev:test` for projects with a `dev` script; it runs verification, portless dev and smoke checks without a new skill or dependency.
