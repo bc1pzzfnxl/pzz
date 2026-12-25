@@ -64,6 +64,7 @@ function writeCompleteProject(dir: string): void {
     scripts: {
       dev: "next dev",
       "dev:portless": "portless",
+      "dev:test": "pzz dev-test",
       "lat:init": "lat init",
       "lat:check": "lat check",
       "pzz:init": INIT_SCRIPT,
@@ -251,6 +252,11 @@ describe("createPlan", () => {
       command: "portless",
     });
     expect(plan.actions).toContainEqual({
+      type: "add-script",
+      name: "dev:test",
+      command: "pzz dev-test",
+    });
+    expect(plan.actions).toContainEqual({
       type: "patch-env-style",
       framework: "next",
       file: "next.config.ts",
@@ -432,8 +438,28 @@ describe("createPlan", () => {
       name: "dev:portless",
       command: "portless",
     });
+    expect(plan.actions).not.toContainEqual({
+      type: "add-script",
+      name: "dev:test",
+      command: "pzz dev-test",
+    });
     expect(plan.notes.join("\n")).toContain("No `dev` script");
     expect(plan.warnings.join("\n")).not.toContain("No `dev` script");
+  });
+
+  test("keeps a custom dev:test script", () => {
+    const dir = temp();
+    writePackage(dir, {
+      name: "app",
+      scripts: { dev: "vite", "dev:test": "bun scripts/custom-dev-test.ts" },
+    });
+
+    const plan = createPlan(detectProject(dir));
+    expect(plan.actions).not.toContainEqual({
+      type: "add-script",
+      name: "dev:test",
+      command: "pzz dev-test",
+    });
   });
 
   test("does not guess between Next and Vite configs", () => {

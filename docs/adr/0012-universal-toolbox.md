@@ -76,3 +76,7 @@ The universal toolbox now installs nine skills; Glyph kit is vendored as `pzz-gl
 ## Update - 1.1.0
 
 The universal toolbox now installs ten skills and adds `vite-plus@1.12.0`, a missing-only Vite+ config/scripts and `pzz-vite-plus` to target projects (ADR 0014).
+
+## Update - 1.2.0
+
+`pzz dev-test` adds the cross-project verification, portless dev server and HTTP smoke workflow (ADR 0015); `AGENTS.md` routes dev server and browser smoke tasks to `bun run dev:test`, and `pzz init` adds the `dev:test` script without touching custom scripts.

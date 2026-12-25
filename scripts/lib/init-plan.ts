@@ -426,6 +426,17 @@ export function createPlan(info: ProjectInfo): InitPlan {
       command: "portless",
     });
   }
+  if (
+    info.hasDevScript &&
+    (info.scripts["dev:test"] === undefined ||
+      info.scripts["dev:test"].trim() === "")
+  ) {
+    actions.push({
+      type: "add-script",
+      name: "dev:test",
+      command: "pzz dev-test",
+    });
+  }
 
   if (!info.hasLatInitScript) {
     actions.push({

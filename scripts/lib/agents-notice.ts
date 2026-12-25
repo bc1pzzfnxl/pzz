@@ -24,9 +24,10 @@ const ROWS: readonly NoticeRow[] = [
       "`bunx @bc1pzzfnxl/pzz init`, `bun run pzz:init`, `bun run pzz:update`",
   },
   {
-    triggers: "Named local dev URLs, proxy, port conflicts",
+    triggers:
+      "Dev server, local dev URL, browser smoke test, proxy, port conflicts",
     skill: ".agents/skills/pzz-portless/SKILL.md",
-    command: "`bun run dev:portless`",
+    command: "`bun run dev:portless`, `bun run dev:test`",
   },
   {
     triggers: "Architecture, domain context, `lat.md/`, `lat search`/`check`",

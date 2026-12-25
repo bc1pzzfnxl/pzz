@@ -51,6 +51,7 @@ describe("pzz cli", () => {
     expect(result.exitCode).toBe(0);
     const out = result.stdout.toString();
     expect(out).toContain("init [dir]");
+    expect(out).toContain("dev-test [dir]");
     expect(out).toContain("update [dir]");
     expect(out).toContain("setup [dir]");
     expect(out).not.toContain("logo");
@@ -142,6 +143,22 @@ describe("pzz cli", () => {
     );
     expect(result.stdout.toString()).toContain("update the managed pzz notice");
     expect(existsSync(join(dir, "AGENTS.md"))).toBe(false);
+  });
+
+  test("dev-test prints help and rejects a project without a dev script", () => {
+    const help = cli(["dev-test", "--help"]);
+    expect(help.exitCode).toBe(0);
+    expect(help.stdout.toString()).toContain("Usage: pzz dev-test [dir]");
+    expect(help.stdout.toString()).toContain("DEV_TEST_EXPECT");
+
+    const dir = temp();
+    writeFileSync(
+      join(dir, "package.json"),
+      JSON.stringify({ name: "demo", private: true }, null, 2),
+    );
+    const result = cli(["dev-test", dir]);
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr.toString()).toContain("No `dev` script");
   });
 
   test("update dry-run shows the single update command", () => {

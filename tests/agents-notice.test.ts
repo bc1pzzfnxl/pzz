@@ -25,6 +25,9 @@ describe("renderToolboxNotice", () => {
     }
     expect(notice).toContain("TLA+");
     expect(notice).toContain("ASCII/Unicode diagram");
+    expect(notice).toContain("Dev server");
+    expect(notice).toContain("browser smoke test");
+    expect(notice).toContain("bun run dev:test");
     expect(notice).toContain(".agents/skills/pzz-glyph-kit/SKILL.md");
     expect(notice).toContain("Wish");
     expect(notice).toContain("Make faster/smaller/simpler");

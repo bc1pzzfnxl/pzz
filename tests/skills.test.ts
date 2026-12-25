@@ -138,6 +138,10 @@ describe("pzz skills", () => {
     expect(init).toContain('"install pzz"');
     expect(init).toContain("managed AGENTS.md notice");
     expect(read("pzz-portless")).toContain("Not for bootstrapping pzz");
+    expect(read("pzz-portless")).toContain(
+      "bunx portless proxy start --port 1355 --https",
+    );
+    expect(read("pzz-portless")).toContain("pzz dev-test");
     expect(read("pzz-lat")).toContain("lat.md/");
     const tla = read("pzz-tla");
     expect(tla).toContain("TLA");

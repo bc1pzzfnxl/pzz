@@ -83,3 +83,7 @@ The toolbox gains Glyph kit, the official `alextraykov/glyph-kit` v0.3.0 skill, 
 ## Update - 1.1.0
 
 The toolbox gains Vite+ (`pzz-vite-plus`, manual from official Vite+/Oxc docs) and pzz target projects get `vite-plus@1.12.0`; pzz itself uses standalone oxlint/oxfmt/tsrs (ADR 0014).
+
+## Update - 1.2.0
+
+`pzz-portless` and `pzz-init` document `pzz dev-test` and its non-interactive proxy workflow; no upstream skill content changes beyond the pzz integration notes documented in ADR 0015.

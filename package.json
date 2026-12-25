@@ -1,6 +1,6 @@
 {
   "name": "@bc1pzzfnxl/pzz",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "One-command toolbox for Bun projects: portless, lat.md, env.style, Tear, TLA-ts, glyph-kit, Vite+ (Oxlint/Oxfmt/tsrs), Wish, deepsec, skills and a single managed AGENTS.md.",
   "type": "module",
   "license": "MIT",

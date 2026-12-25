@@ -20,10 +20,12 @@ A target project uses `bun run pzz:init` and `bun run pzz:update`.
 ## Layout
 
 - `bin/pzz.cjs`: npm bin entrypoint; re-executes Bun with `scripts/cli.ts`.
-- `scripts/cli.ts`: CLI entrypoint; routes `init`, `setup` (deprecated alias), `update`, `help` and `--version`.
+- `scripts/cli.ts`: CLI entrypoint; routes `init`, `dev-test`, `setup` (deprecated alias), `update`, `help` and `--version`.
 - `scripts/init.ts`: single-command executor (bootstrap pzz, scripts, skills, dependencies, Vite+ config, config patch, lat, Wish kit, Deepsec scaffold, AGENTS notice).
+- `scripts/dev-test.ts`: `pzz dev-test`: existing verification scripts, portless dev server, HTTP smoke check and cleanup.
 - `scripts/update.ts`: `pzz update`: `bun add -d @bc1pzzfnxl/pzz@latest`, reconcile scripts, then run the project's `pzz:init`.
 - `scripts/lib/init-plan.ts`: unified framework/target detection and init plan.
+- `scripts/lib/dev-workflow.ts`: pure helpers for `pzz dev-test` (script plan, portless proxy/URL parsing and cleanup ownership state).
 - `scripts/lib/scripts.ts`: `pzz:*` and Vite+ script defaults, legacy update migration and custom-script preservation.
 - `scripts/lib/skills.ts`: recursive skill installation and freshness checks.
 - `scripts/lib/agents-notice.ts`: managed single-AGENTS.md router, upsert, conflict handling and legacy migration.
@@ -49,7 +51,7 @@ A target project uses `bun run pzz:init` and `bun run pzz:update`.
 - `assets/glyph-kit/LICENSE`: MIT licence for the vendored Glyph kit skill.
 - `assets/portless/LICENSE`: Apache-2.0 licence for the vendored portless skill.
 - `assets/lat/LICENSE`: MIT licence for the vendored lat.md skill template.
-- `tests/`: unit tests (`init-plan`, `cli`, `scripts`, `skills`, `agents-notice`, `env-style`, `wish`) and the optional network e2e.
+- `tests/`: unit tests (`init-plan`, `cli`, `scripts`, `skills`, `agents-notice`, `env-style`, `dev-workflow`, `wish`) and the optional network e2e.
 - `docs/agents/`: per-repo config for the Matt Pocock engineering skills.
 - `docs/adr/`: architecture decisions.
 - `AGENTS.md`: global guidance, plus pzz-specific rules at the bottom.
@@ -76,6 +78,7 @@ A target project uses `bun run pzz:init` and `bun run pzz:update`.
 - Dependency detection checks `package.json` only (`hasPortless`, `hasLat`, `hasEnvStyle`, `hasTear`, `hasTla`); config files, scripts and data directories can exist without the package and must not suppress adding the dependency.
 - Tool versions are pinned in `scripts/lib/versions.ts` and match the vendored skills/ADRs. Already installed versions are never changed; a mismatch note tells the user when an installed version differs from the tested pin. Version bumps touch the constant, the matching skill/ADR and tests.
 - `AGENTS.md` is the single managed agent file: the block between `<!-- pzz:begin v1 -->` and `<!-- pzz:end v1 -->` is regenerated and always lists triggers, skills and commands for every tool. Everything outside the markers is preserved. Malformed markers are left intact with a warning; clean pzz 0.14 generated files are migrated. `CLAUDE.md` is not modified. The Wish section is appended to the same `AGENTS.md`.
+- `pzz dev-test` is pzz's own cross-project workflow (ADR 0015): inspect `package.json` scripts only, run existing `check`, `test`, `test:tear`, `tla:check`, `lat:check` and `build` scripts in that order, reuse an existing portless proxy or start an unprivileged one on `PORTLESS_PORT` (default `1355`, plain HTTP unless `PORTLESS_HTTPS=1`), launch the dev command through portless, wait for a non-empty HTTP `200` (plus optional `DEV_TEST_EXPECT`), and clean up on success, failure and signals. Never stop a proxy the workflow did not start. `pzz init` adds `dev:test = "pzz dev-test"` when missing and a `dev` script exists, preserving custom scripts.
 - Wish is vendored at a pinned upstream commit (see ADR 0002 and `scripts/lib/wish.ts`). Keep the vendored files byte-identical except for the documented pzz deltas; `assets/wish` is excluded from Oxfmt/Oxlint so formatting never rewrites them. `pzz init` installs or refreshes it at the repo root and treats the scripts and workflow as pzz-owned; `AGENTS.md`, `.gitignore` and `.wish.json` only receive additive edits; an existing `viz` value is respected. The legacy `.agents/skills/wish` folder from pzz 0.9.0 is removed only when it still matches that pzz-owned copy.
 - Vite+ (`vite-plus@1.12.0`) is the target project toolchain (Oxlint/Oxfmt/tsrs/Vitest/`vp pack`), while pzz itself uses standalone Oxc (`oxlint`, `oxfmt`, `tsrs`) to stay light. `pzz init` adds the exact dependency and missing scripts, writes `vite.config.ts` only when no Vite config exists, preserves existing configs/scripts, warns on non-Vite+ configs to run `vp migrate`, and installs `pzz-vite-plus` (ADR 0014). Never overwrite an existing Vite/Astro/Next config or auto-install `vp staged` (Wish already owns `commit-msg`).
 - pzz repo dev stack: `oxlint` + `oxfmt --check` for `bun run lint`, `oxfmt` for formatting, `tsrs --noEmit` for typechecking, `bun test` for tests. `.oxfmtrc.json` and `.oxlintrc.json` exclude vendored/dogfood skill files and markdown; keep vendored files byte-identical.
@@ -87,8 +90,9 @@ A target project uses `bun run pzz:init` and `bun run pzz:update`.
 
 `pzz init <dir>` requires an existing `package.json`; it stops otherwise. It
 bootstraps `@bc1pzzfnxl/pzz@^<version>` and the `pzz:*` scripts when missing,
-adds the six pinned tool dependencies, installs all ten skills, wires
-lat/portless/env.style, installs the Wish kit and Deepsec scaffold,
+adds `dev:portless` and `dev:test` (`pzz dev-test`), adds the six pinned tool
+dependencies, installs all ten skills, wires lat/portless/env.style, installs
+the Wish kit and Deepsec scaffold,
 removes former pzz-owned logo scripts/skills, and writes the managed AGENTS
 notice last (after `lat init`, so a file created during the run still gets the
 notice). It never installs global tools, never writes `docs/agents/`, and never
