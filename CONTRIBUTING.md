@@ -21,7 +21,7 @@ A target project uses `bun run pzz:init` and `bun run pzz:update`.
 
 - `bin/pzz.cjs`: npm bin entrypoint; re-executes Bun with `scripts/cli.ts`.
 - `scripts/cli.ts`: CLI entrypoint; routes `init`, `dev-test`, `setup` (deprecated alias), `update`, `help` and `--version`.
-- `scripts/init.ts`: single-command executor (bootstrap pzz, scripts, skills, dependencies, Vite+ config, config patch, lat, Wish kit, Deepsec scaffold, AGENTS notice).
+- `scripts/init.ts`: single-command executor (bootstrap pzz, scripts, skills, dependencies, Vite+ config, config patch, lat, Wish kit, AGENTS notice).
 - `scripts/dev-test.ts`: `pzz dev-test`: existing verification scripts, portless dev server, HTTP smoke check and cleanup.
 - `scripts/update.ts`: `pzz update`: `bun add -d @bc1pzzfnxl/pzz@latest`, reconcile scripts, then run the project's `pzz:init`.
 - `scripts/lib/init-plan.ts`: unified framework/target detection and init plan.
@@ -29,12 +29,11 @@ A target project uses `bun run pzz:init` and `bun run pzz:update`.
 - `scripts/lib/scripts.ts`: `pzz:*` and Vite+ script defaults, legacy update migration and custom-script preservation.
 - `scripts/lib/skills.ts`: recursive skill installation and freshness checks.
 - `scripts/lib/agents-notice.ts`: managed single-AGENTS.md router, upsert, conflict handling and legacy migration.
-- `scripts/lib/versions.ts`: pinned tool versions (`portless@0.19.0`, `lat.md@0.13.14`, `env.style@1.0.1`, `@anomaly/tear@0.4.0`, `tla@0.0.24`, `vite-plus@1.12.0`, `deepsec@2.3.16`, `Wish 0.2.0`) and the pzz package version reader.
+- `scripts/lib/versions.ts`: pinned tool versions (`portless@0.19.0`, `lat.md@0.13.14`, `env.style@1.0.1`, `@anomaly/tear@0.4.0`, `tla@0.0.24`, `vite-plus@1.12.0`, `Wish 0.2.0`) and the pzz package version reader.
 - `scripts/lib/wish.ts`: vendored Wish kit detection, writes, legacy skill cleanup, hook detection (worktrees included) and install.
-- `scripts/lib/deepsec.ts`: deepsec scaffold detection and pinned `deepsec@2.3.16 init --scaffold-only` runner.
 - `scripts/lib/env-style.ts`: magicast patches and AST detection for Next/Vite/Astro configs.
 - `scripts/lib/vite-plus.ts`: Vite+ config template, generated-config marker and detection.
-- `skills/pzz-deepsec/SKILL.md`: official deepsec skill (commit `631c499`, npm `2.3.16`), extended with pzz scaffold notes.
+- `skills/pzz-audit/SKILL.md`: pzz-owned end-to-end audit workflow that runs `pzz-tear` then `pzz-tla` sequentially (ADR 0016).
 - `skills/pzz-env-style/SKILL.md`: manual env.style skill from the official README (no upstream skill or `llms.txt`).
 - `skills/pzz-init/SKILL.md`: agent workflow for the one-command init/update flow.
 - `skills/pzz-lat/SKILL.md`: official lat.md skill template (v0.13.14), extended with pzz integration notes.
@@ -45,7 +44,6 @@ A target project uses `bun run pzz:init` and `bun run pzz:update`.
 - `skills/pzz-vite-plus/SKILL.md`: manual Vite+/Oxlint/Oxfmt/tsrs/`vp pack` workflow skill from the official Vite+ and Oxc docs.
 - `skills/pzz-wish/SKILL.md`: vendored Wish skill, pinned to upstream v0.2.0 with deltas recorded in ADR 0002.
 - `assets/wish/`: vendored Wish scripts, viz report, workflow, AGENTS snippet and MIT licence.
-- `assets/deepsec/LICENSE`, `assets/deepsec/NOTICE`: Apache-2.0 licence and NOTICE for the vendored deepsec skill.
 - `assets/tear/LICENSE`: MIT licence for the vendored Tear skill.
 - `assets/tla/LICENSE`: upstream licence for the vendored TLA-ts skill and helpers (MIT plus additional terms).
 - `assets/glyph-kit/LICENSE`: MIT licence for the vendored Glyph kit skill.
@@ -71,7 +69,7 @@ A target project uses `bun run pzz:init` and `bun run pzz:update`.
 - Every pzz-owned skill lives under `skills/pzz-*` and installs to `.agents/skills/pzz-*` only. Never ship an unprefixed pzz skill, and never touch `.claude`, `.cursor`, `.windsurf` or `.github/prompts` mirrors. `lat-md`, when `lat init` generates it, is lat.md's own skill and stays untouched.
 - Source toolbox skills in this order: an official upstream skill (vendor it, keep its licence in `assets/<tool>/`, rename the frontmatter to `pzz-<tool>`, document deltas in the relevant ADR and keep the body otherwise upstream), then an upstream `llms.txt`/docs reference, then a manual skill written from the official docs. Never invent flags or behavior; cite the source in the skill and update the relevant ADR when a tool or upstream version changes. `pzz-init` is pzz's own documented command.
 - Skill descriptions are routing surfaces: keep triggers concrete and add a "not for" when another skill owns the task (portless vs init, env.style vs generic asset generation, lat only with `lat.md/`). Keep SKILL.md bodies lean; move long upstream reference material to `references/` in the same skill directory.
-- Deepsec's skill is the vendored official root `SKILL.md` (ADR 0005). `pzz init` only runs the pinned `npx -y deepsec@2.3.16 init --scaffold-only` (never dependency install, login, or paid `process`/`revalidate`). `.deepsec/` is deepsec's own pnpm/npm workspace and stays tracked; never add `.deepsec/` to the root `.gitignore`.
+- `pzz-audit` is pzz's own thin orchestrator (ADR 0016): observe, run `pzz-tear`, review the tree, run `pzz-tla`, review evidence, optionally loop once, then report. Tear and TLA are never run in parallel; keep a clean tree between phases and never weaken checks or auto-fix bugs. The Tear and TLA skills remain separate top-level vendored skills and sources of truth.
 - Tear's skill is the vendored official `skills/tear/SKILL.md` v0.4.0 (ADR 0006). `pzz init` adds `@anomaly/tear@0.4.0` as an exact devDependency when missing; it never writes tests or adds a test script automatically. The skill only writes pass-1 tests when asked and requires planted-bug proof. `.tear-failures/` is added to `.gitignore` only when a Tear test is added.
 - Glyph kit is a skill-only tool: vendor the official `skills/glyph-kit/` directory from `alextraykov/glyph-kit` v0.3.0 (ADR 0013) as `pzz-glyph-kit`, keeping its bundled files byte-identical except the documented `SKILL.md` delta. Do not add the unrelated npm `glyph-kit` package; its scripts are self-contained and require Node.js 18+. Exclude `skills/pzz-glyph-kit` and its `.agents` copy from Oxfmt/Oxlint and Knip.
 - TLA-ts's skill is the vendored official `skills/tla/` directory from `aidenybai/tla-ts` v0.0.24 (ADR 0011). `pzz init` adds `tla@0.0.24` as an exact devDependency and installs `pzz-tla` with its three helpers. Never vendor the old Windows fork or write fork/Windows notes into the skill. The helpers stay byte-identical to upstream, so `skills/pzz-tla` is excluded from Oxfmt/Oxlint and Knip.
@@ -92,8 +90,8 @@ A target project uses `bun run pzz:init` and `bun run pzz:update`.
 bootstraps `@bc1pzzfnxl/pzz@^<version>` and the `pzz:*` scripts when missing,
 adds `dev:portless` and `dev:test` (`pzz dev-test`), adds the six pinned tool
 dependencies, installs all ten skills, wires lat/portless/env.style, installs
-the Wish kit and Deepsec scaffold,
-removes former pzz-owned logo scripts/skills, and writes the managed AGENTS
+the Wish kit, removes former pzz-owned logo and deepsec skills, and
+writes the managed AGENTS
 notice last (after `lat init`, so a file created during the run still gets the
 notice). It never installs global tools, never writes `docs/agents/`, and never
 commits.
@@ -110,11 +108,9 @@ continues; the GitHub workflow still enforces the lock. Hook detection resolves
 worktrees via Git. ADR 0002 records the pinned upstream commit, the pzz deltas
 and the update procedure; ADR 0003 records the `pzz-*` skill naming.
 
-`pzz init` also scaffolds `.deepsec/` with the pinned
-`npx -y deepsec@2.3.16 init --scaffold-only` when `.deepsec/deepsec.config.ts`
-is missing; it warns without failing if `npx` is unavailable or the scaffold
-fails. It never installs `.deepsec` dependencies, logs in or runs paid AI
-scans. ADR 0005 records the vendored skill source and this boundary.
+Deepsec was removed from the toolbox in 1.3.0 (ADR 0017): `pzz init` removes
+a former pzz-owned `.agents/skills/pzz-deepsec` skill, stops scaffolding
+`.deepsec/`, and leaves any existing `.deepsec/` workspace untouched.
 
 `bun run pzz:update` is the single update command: it adds
 `@bc1pzzfnxl/pzz@latest` and re-runs the project's `pzz:init` script, so new

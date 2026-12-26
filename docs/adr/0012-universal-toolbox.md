@@ -80,3 +80,7 @@ The universal toolbox now installs ten skills and adds `vite-plus@1.12.0`, a mis
 ## Update - 1.2.0
 
 `pzz dev-test` adds the cross-project verification, portless dev server and HTTP smoke workflow (ADR 0015); `AGENTS.md` routes dev server and browser smoke tasks to `bun run dev:test`, and `pzz init` adds the `dev:test` script without touching custom scripts.
+
+## Update - 1.3.0
+
+The universal toolbox still installs ten skills: `pzz-deepsec` is removed (ADR 0017) and `pzz-audit`, a thin sequential Tear-then-TLA audit workflow, is added (ADR 0016). No deepsec scaffold runs during `pzz init`.

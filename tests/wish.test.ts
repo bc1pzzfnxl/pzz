@@ -94,8 +94,6 @@ describe("vendored Wish kit", () => {
       "assets/portless/LICENSE",
       "assets/lat/LICENSE",
       "assets/wish/LICENSE",
-      "assets/deepsec/LICENSE",
-      "assets/deepsec/NOTICE",
       "assets/tear/LICENSE",
       "assets/tla/LICENSE",
       "assets/glyph-kit/LICENSE",
@@ -136,14 +134,14 @@ describe("vendored Wish kit", () => {
     );
     expect(envStyle).toContain("name: pzz-env-style");
     expect(envStyle).toContain("QuadDepo/env.style");
-    const deepsec = readFileSync(
-      join(PACKAGE_ROOT, "skills", "pzz-deepsec", "SKILL.md"),
+    const audit = readFileSync(
+      join(PACKAGE_ROOT, "skills", "pzz-audit", "SKILL.md"),
       "utf8",
     );
-    expect(deepsec).toContain("name: pzz-deepsec");
-    expect(deepsec).toContain("vercel-labs/deepsec` commit");
-    expect(deepsec).toContain("Apache-2.0");
-    expect(deepsec).toContain("## In pzz projects");
+    expect(audit).toContain("name: pzz-audit");
+    expect(audit).toContain("pzz-tear");
+    expect(audit).toContain("pzz-tla");
+    expect(audit).toContain("## Workflow");
     const tear = readFileSync(
       join(PACKAGE_ROOT, "skills", "pzz-tear", "SKILL.md"),
       "utf8",
@@ -198,7 +196,7 @@ describe("vendored Wish kit", () => {
       .map((entry) => entry.name)
       .sort();
     expect(sources).toEqual([
-      "pzz-deepsec",
+      "pzz-audit",
       "pzz-env-style",
       "pzz-glyph-kit",
       "pzz-init",

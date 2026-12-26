@@ -3,11 +3,11 @@
 `pzz` is a small Bun CLI and a one-command toolbox for a project: **portless**
 for stable local URLs, **lat.md** for a codebase knowledge graph, **env.style**
 for environment-tinted favicons, **Wish** for measured, proof-locked agent
-goals, **deepsec** for AI security scans, **Tear** for property and
-model-based tests, **TLA-ts** for formal model checking, **Glyph kit** for
-product-design figures as text, **Vite+** (Oxlint, Oxfmt, tsrs, vp pack) for the
-toolchain, project-local **skills** for the agent, and a single managed
-`AGENTS.md` notice that routes agents to them.
+goals, **Tear** for property and model-based tests, **TLA-ts** for formal model
+checking, **pzz-audit** for an end-to-end Tear-then-TLA verification workflow,
+**Glyph kit** for product-design figures as text, **Vite+** (Oxlint, Oxfmt,
+tsrs, vp pack) for the toolchain, project-local **skills** for the agent, and a
+single managed `AGENTS.md` notice that routes agents to them.
 
 `@bc1pzzfnxl/pzz` is a normal npm package. Install it as a project
 devDependency, or run it directly with `bunx @bc1pzzfnxl/pzz`. No global binary,
@@ -33,8 +33,8 @@ That is the only setup command. `pzz init`:
 - installs all ten project-local skills under `.agents/skills/pzz-*/`
   recursively, including `pzz-portless/references/portless.md`, the `pzz-tla`
   statechart helpers, the self-contained `pzz-glyph-kit` scripts, reference,
-  examples and templates, and `pzz-vite-plus`; stale pzz-owned copies are
-  refreshed;
+  examples and templates, `pzz-audit` and `pzz-vite-plus`; stale pzz-owned
+  copies are refreshed;
 - adds missing baseline `.gitignore` entries (`node_modules/`, `dist/`,
   `coverage/`, `*.tgz`, `.env`, `.env.*`, `!.env.example`, `.lat-build`,
   `lat.md/.cache/`) without duplicating or removing user entries;
@@ -45,8 +45,8 @@ That is the only setup command. `pzz init`:
 - when no `vite.config.*` exists, writes a Vite+ tooling config with
   `lint.options.typeAware` and `typeCheck` plus ignores for generated/vendored
   files (`node_modules/**`, `dist/**`, `coverage/**`, `.agents/**`,
-  `.deepsec/**`, `.wish/**`, `.lat-build/**`, `lat.md/.cache/**`,
-  `.scratch/**`, `scripts/wish-*`, `AGENTS.md`, `.wish.json`). Existing Vite
+  `.wish/**`, `.lat-build/**`, `lat.md/.cache/**`, `.scratch/**`,
+  `scripts/wish-*`, `AGENTS.md`, `.wish.json`). Existing Vite
   configs are never overwritten; a non-Vite+ config gets a warning to run
   `vp migrate`;
 - wraps `next.config.*`, `vite.config.*` or `astro.config.*` for env.style with
@@ -68,10 +68,6 @@ That is the only setup command. `pzz init`:
   `AGENTS.md`, `.wish/` in `.gitignore`, `.wish.json` with `"viz": true` and
   the local `commit-msg` hook when `sh` is available and no foreign hook blocks
   it);
-- scaffolds `.deepsec/` with the official pinned
-  `npx -y deepsec@2.3.16 init --scaffold-only` when
-  `.deepsec/deepsec.config.ts` is missing (no `.deepsec` dependency install,
-  login or AI scan; failures warn and continue);
 - leaves `docs/agents/` to the `setup-matt-pocock-skills` skill;
 - is idempotent and never commits.
 
@@ -101,6 +97,10 @@ Logo generation was removed in 0.16.0: `pzz init` deletes the former
 pzz-owned `pzz:logo` script when it is a `pzz logo ...` command and removes a
 former pzz-owned `.agents/skills/pzz-logo` skill. Existing image files under
 `public/` are left untouched.
+
+Deepsec was removed in 1.3.0: `pzz init` removes a former pzz-owned
+`.agents/skills/pzz-deepsec` skill and no longer scaffolds `.deepsec/`. An
+existing `.deepsec/` workspace is left untouched.
 
 ## Dev test workflow
 
@@ -158,9 +158,9 @@ without a second manual init.
   for each skill, points to its detailed
   `.agents/skills/pzz-*/SKILL.md`, and gives the key command or rule.
 - The block also carries the safety rules: read and update `lat.md/` sections,
-  locked proof files under `bench/` and `tests/locked/` are read-only, no
-  automatic paid deepsec scans, and report TLA-ts violations before changing
-  code.
+  locked proof files under `bench/` and `tests/locked/` are read-only, Tear
+  and TLA run sequentially in `pzz-audit`, and TLA-ts violations are reported
+  before changing code.
 - Routing precedence: match the task to a trigger and load that skill before
   acting; do not hand-roll what a skill covers. For measurable
   speed/size/reliability/quality goals, load `pzz-wish` and measure before
@@ -200,25 +200,25 @@ PR, and `WISH_LOCKED_PATHS` overrides the protected paths.
 - Hook detection follows worktrees and `core.hooksPath` through Git, so a
   linked worktree does not reinstall the hook on every run.
 
-## Deepsec
+## Audit workflow
 
-`pzz init` scaffolds `.deepsec/` with the official pinned
-`npx -y deepsec@2.3.16 init --scaffold-only` when
-`.deepsec/deepsec.config.ts` is missing. The scaffold writes deepsec's config,
-package metadata, `.gitignore` and first-project `INFO.md`/`SETUP.md`; it does
-**not** install `.deepsec` dependencies, log in or run any AI scan. If `npx`
-is unavailable or the scaffold fails, `pzz init` warns and continues; deepsec
-needs Node.js 22+ and `npx` even though pzz itself runs on Bun.
+`pzz-audit` (`.agents/skills/pzz-audit/SKILL.md`) is pzz's own orchestration
+skill for an end-to-end verification audit. It does not replace the Tear and
+TLA-ts skills: it runs them sequentially and reports one verdict.
 
-`pzz init` installs the vendored official skill as
-`.agents/skills/pzz-deepsec/SKILL.md` (see `docs/adr/0005-deepsec-source.md`).
-Invoke it with `/deepsec` or ask to scan the repo, a branch or uncommitted
-changes. It asks the scope first, then guides onboarding with
-`npx deepsec init --plan --output json` and paid AI processing. Deepsec keeps
-its own pnpm/npm workspace under `.deepsec/` and requires Node.js 22+; pzz never
-runs paid `process`/`revalidate` scans automatically. Do not add `.deepsec/` to
-the root `.gitignore`: deepsec owns its `.deepsec/.gitignore`, and config,
-`INFO.md`, `SETUP.md` and `generated-matchers.ts` are meant to be committed.
+- **Observe:** read the project context, confirm the scope, run the baseline
+  checks and require a green tree before starting.
+- **Tear:** load `pzz-tear`, run pass 1 (property or model test, planted-bug
+  proof, replay, revert), and review the tree before continuing.
+- **TLA:** load `pzz-tla`, model the concurrent or stateful behavior with
+  finite bounds, run `npx tla <model> -noTE`, and report violations with
+  numbered steps before changing code.
+- **Review, loop, report:** check evidence and limits, optionally exchange a
+  counterexample/regression test in one bounded cycle, then report commands,
+  findings, changes and what was not covered.
+
+Never run Tear and TLA in parallel, and keep a clean tree between phases.
+Security scanning is out of scope.
 
 ## Tear
 
@@ -282,7 +282,7 @@ Oxlint, Oxfmt, tsrs and tsdown (`vp pack`) behind the `vp` CLI.
 
 - When no `vite.config.*` exists, `pzz init` writes `vite.config.ts` with
   `lint`/`fmt` blocks, `typeAware`/`typeCheck`, and ignore patterns for pzz
-  generated files (`.agents/**`, `.deepsec/**`, `.wish/**`, `scripts/wish-*`).
+  generated files (`.agents/**`, `.wish/**`, `scripts/wish-*`).
   For Vite apps, `env.style` is patched into that same config.
 - Missing scripts are added: `check` (`vp check`), `lint` (`vp lint`),
   `format` (`vp fmt`), `format:check` (`vp fmt --check`) and `typecheck`
@@ -301,8 +301,9 @@ Oxlint, Oxfmt, tsrs and tsdown (`vp pack`) behind the `vp` CLI.
 `pzz init` installs all project-local skills in `.agents/skills/`, all
 prefixed `pzz-`:
 
-- `pzz-deepsec` is the official deepsec skill, vendored from Vercel Labs and
-  extended with pzz scaffold notes; it asks scope and cost before any paid scan;
+- `pzz-audit` is pzz's own thin audit workflow that runs `pzz-tear` and
+  `pzz-tla` sequentially with review gates and one consolidated report; it
+  contains no tool-specific commands of its own;
 - `pzz-env-style` documents environment-tinted favicons and the Next/Vite/Astro
   config patches (manual from the official env.style README; no upstream skill
   or `llms.txt` exists);
@@ -331,7 +332,7 @@ prefixed `pzz-`:
 
 Skill descriptions are written to trigger on natural requests ("add pzz to
 this project", "update pzz", "set up portless", "tinted favicon", "make this
-10x faster", "security audit", "formally verify", etc.). The managed
+10x faster", "end-to-end audit", "formally verify", etc.). The managed
 `AGENTS.md` notice defines the triggers and points agents to the right skill,
 so a normal session does not need the user to remember commands. The same
 files work across harnesses: no OpenCode, Cursor or other tool-specific plugin
@@ -350,11 +351,13 @@ The audits and decisions are recorded in
 `docs/adr/0009-managed-agents-notice.md`,
 `docs/adr/0010-skill-routing-and-references.md`,
 `docs/adr/0011-tla-skill.md`, `docs/adr/0012-universal-toolbox.md`,
-`docs/adr/0013-glyph-kit-skill.md` and `docs/adr/0014-vite-plus-stack.md`.
+`docs/adr/0013-glyph-kit-skill.md`, `docs/adr/0014-vite-plus-stack.md`,
+`docs/adr/0015-dev-test-workflow.md`, `docs/adr/0016-audit-skill.md` and
+`docs/adr/0017-remove-deepsec.md`.
 
 | Tool | Official source | pzz skill |
 | --- | --- | --- |
-| deepsec | [official skill](https://github.com/vercel-labs/deepsec/blob/631c499e3a5ee0c520d4f68a7f9fe40f66d9b75d/SKILL.md) (npm `2.3.16`; no `llms.txt`) | `pzz-deepsec` (vendored official, Apache-2.0) |
+| Tear/TLA audit | this repository (orchestrates the two upstream skills) | `pzz-audit` (pzz-owned) |
 | portless | [official skill](https://github.com/vercel-labs/portless/blob/v0.19.0/skills/portless/SKILL.md) and [llms.txt](https://portless.sh/llms.txt) | `pzz-portless` (vendored official, Apache-2.0) |
 | lat.md | [official skill template](https://github.com/vercel-labs/lat.md/blob/v0.13.14/templates/skill/SKILL.md) and [docs](https://www.lat.md) (no `llms.txt`) | `pzz-lat` (vendored official, MIT) |
 | env.style | [official README](https://github.com/QuadDepo/env.style/blob/v1.0.1/packages/env.style/README.md) (no official skill or `llms.txt`) | `pzz-env-style` (manual, MIT docs) |
@@ -372,8 +375,8 @@ pzz"; the agent runs the right single command and reports what changed.
 
 - **Bun** >= 1.4 (pzz runs on Bun; `bin/pzz.cjs` re-executes Bun).
 - **Network** for installing pzz and the pinned tool dependencies from npm.
-- **Node.js 22+ and `npx`** for the Deepsec scaffold (and `.deepsec/` work) and
-  for the TLA-ts CLI; failures warn and do not fail `pzz init`.
+- **Node.js 22+ and `npx`** for the TLA-ts CLI; failures warn and do not fail
+  `pzz init`.
 - **Node.js 18+** for Glyph kit's bundled scripts; **Chromium** for its PDF/PNG
   exports. No dependency is installed.
 - **Node.js `^22.18.0 || ^24.11.0 || >=26.0.0`** for Vite+ in target projects
@@ -412,7 +415,7 @@ bun publish
 | --- | --- |
 | `bin/pzz.cjs` | npm bin entrypoint; re-executes Bun with `scripts/cli.ts`. |
 | `scripts/cli.ts` | CLI entrypoint; routes `init`, `dev-test`, `setup` (deprecated alias), `update`, `help` and `--version`. |
-| `scripts/init.ts` | Single-command executor: dependencies, scripts, skills, config patch, lat, Wish kit, Deepsec scaffold and AGENTS notice. |
+| `scripts/init.ts` | Single-command executor: dependencies, scripts, skills, config patch, lat, Wish kit and AGENTS notice. |
 | `scripts/update.ts` | `pzz update`: installs latest pzz and re-runs the project's `pzz:init`. |
 | `scripts/lib/init-plan.ts` | Unified framework/target detection and init plan. |
 | `scripts/lib/scripts.ts` | `pzz:*` script defaults, legacy migration and custom-script preservation. |
@@ -422,10 +425,9 @@ bun publish
 | `scripts/dev-test.ts` | `pzz dev-test` runner: verification pipeline, portless dev server, HTTP smoke test and cleanup. |
 | `scripts/lib/versions.ts` | Pinned tool versions and the pzz package version reader. |
 | `scripts/lib/wish.ts` | Vendored Wish kit detection, file/AGENTS/.wish.json writes, hook detection and install. |
-| `scripts/lib/deepsec.ts` | Deepsec scaffold detection and pinned `deepsec@2.3.16 init --scaffold-only` runner. |
 | `scripts/lib/env-style.ts` | magicast patches and AST detection for Next/Vite/Astro configs. |
 | `scripts/lib/vite-plus.ts` | Vite+ config template, generated-config marker and detection. |
-| `skills/pzz-deepsec/SKILL.md` | Official deepsec skill (commit `631c499`, npm `2.3.16`), extended with pzz scaffold notes. |
+| `skills/pzz-audit/SKILL.md` | End-to-end Tear-then-TLA audit workflow skill (thin orchestrator over `pzz-tear` and `pzz-tla`). |
 | `skills/pzz-env-style/SKILL.md` | Manual env.style skill based on the official README (no upstream skill or `llms.txt`). |
 | `skills/pzz-init/SKILL.md` | Agent workflow for the one-command init/update flow. |
 | `skills/pzz-lat/SKILL.md` | Official lat.md skill template (v0.13.14), extended with pzz integration notes. |
@@ -439,10 +441,9 @@ bun publish
 | `assets/tla/LICENSE` | Upstream licence for the vendored TLA-ts skill and helpers (MIT plus additional terms). |
 | `assets/glyph-kit/LICENSE` | MIT licence for the vendored Glyph kit skill. |
 | `assets/wish/` | Vendored Wish scripts, viz report, workflow, AGENTS snippet and MIT licence. |
-| `assets/deepsec/LICENSE`, `assets/deepsec/NOTICE` | Apache-2.0 licence and NOTICE for the vendored deepsec skill. |
 | `assets/portless/LICENSE` | Apache-2.0 licence for the vendored portless skill. |
 | `assets/lat/LICENSE` | MIT licence for the vendored lat.md skill template. |
-| `tests/` | Unit tests for init, CLI, scripts, skills, AGENTS notice, env.style, dev-workflow, Wish, Deepsec, Tear and the optional network e2e. |
+| `tests/` | Unit tests for init, CLI, scripts, skills, AGENTS notice, env.style, dev-workflow, Wish, audit, Tear and the optional network e2e. |
 | `docs/agents/` | Per-repo config for the Matt Pocock engineering skills. |
 | `docs/adr/` | Architecture decisions. |
 | `AGENTS.md` | Global guidance, plus pzz-specific rules at the bottom. |

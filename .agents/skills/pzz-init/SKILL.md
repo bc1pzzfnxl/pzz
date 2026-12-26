@@ -1,6 +1,6 @@
 ---
 name: pzz-init
-description: Use to add or install pzz in an existing Bun project and run the whole pzz toolbox (portless, lat.md, env.style, Tear, TLA-ts, glyph-kit, Vite+, Wish, deepsec and the managed AGENTS.md notice) without asking the user to type commands. Triggers on "pzz init", "pzz setup", "pzz update", "add pzz to this project", "install pzz", "set up the pzz toolbox", "bootstrap pzz", "initialize pzz", "update pzz", "refresh AGENTS.md pzz notice". Not for configuring a single tool when pzz is already initialized (use that tool's skill).
+description: Use to add or install pzz in an existing Bun project and run the whole pzz toolbox (portless, lat.md, env.style, Tear/TLA audit, glyph-kit, Vite+, Wish and the managed AGENTS.md notice) without asking the user to type commands. Triggers on "pzz init", "pzz setup", "pzz update", "add pzz to this project", "install pzz", "set up the pzz toolbox", "bootstrap pzz", "initialize pzz", "update pzz", "refresh AGENTS.md pzz notice". Not for configuring a single tool when pzz is already initialized (use that tool's skill).
 ---
 
 # pzz init
@@ -52,7 +52,7 @@ bun run pzz:init
 - Adds missing Vite+ scripts (`check` → `vp check`, `lint`, `format`,
   `format:check`, `typecheck` → `vp check --no-fmt --no-lint`) and, when no
   `vite.config.*` exists, writes `vite.config.ts` with `lint.options.typeAware`
-  and `typeCheck`, ignoring `.agents/**`, `.deepsec/**`, `.wish/**` and
+  and `typeCheck`, ignoring `.agents/**`, `.wish/**` and
   `scripts/wish-*`. Existing configs and custom scripts are preserved; an
   existing non-Vite+ Vite config gets a warning to run `vp migrate`. Vite+
   requires Node.js `^22.18 || ^24.11 || >=26`.
@@ -67,9 +67,8 @@ bun run pzz:init
 - Installs the Wish kit (`.wish.json` with `"viz": true`, `scripts/wish-*`,
   the GitHub workflow, `.wish/` in `.gitignore`, the `## Wish programming`
   section in `AGENTS.md`, the local `commit-msg` hook when `sh` is available
-  and no foreign hook blocks it) and scaffolds `.deepsec/` with
-  `npx -y deepsec@2.3.16 init --scaffold-only` (no `.deepsec` dependency
-  install, login or AI scan; `npx` failures warn and continue).
+  and no foreign hook blocks it) and removes former pzz-owned logo and
+  deepsec skills.
 - Writes or refreshes the single managed pzz block in `AGENTS.md` between
   `<!-- pzz:begin v1 -->` and `<!-- pzz:end v1 -->`, preserving all user text
   outside the markers. The block is a short router: triggers for every skill
@@ -100,8 +99,7 @@ bun run lat:check
 Check `package.json` (including `vite-plus`, `dev:test` and `check`/`lint`/
 `format`/`format:check`/`typecheck` scripts), `vite.config.ts` when planned, `.agents/skills/pzz-*`,
 `AGENTS.md` (managed notice and Wish section), `lat.md/`, `.wish.json`,
-`scripts/wish-*`, `.github/workflows/wish-lock.yml` and
-`.deepsec/deepsec.config.ts` when the scaffold was planned. Report exactly what changed.
+and `scripts/wish-*`/`.github/workflows/wish-lock.yml`. Report exactly what changed.
 
 ## Rules
 
@@ -111,5 +109,4 @@ Check `package.json` (including `vite-plus`, `dev:test` and `check`/`lint`/
   pzz rewrites them when they differ from its vendored copy. Use
   `WISH_LOCKED_PATHS` or a human's `wish-lock: approved` to allow a locked
   proof change instead.
-- Never edit inside the pzz managed AGENTS.md markers by hand, and never run
-  paid deepsec scans automatically.
+- Never edit inside the pzz managed AGENTS.md markers by hand.

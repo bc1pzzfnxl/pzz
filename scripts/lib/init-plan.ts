@@ -1,11 +1,14 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { managedBlockStatus, renderToolboxNotice } from "./agents-notice.ts";
-import { hasDeepsecScaffold } from "./deepsec.ts";
 import { configUsesEnvStyle, envStyleSnippet } from "./env-style.ts";
 import { missingGitignoreEntries } from "./gitignore.ts";
 import { planScripts } from "./scripts.ts";
-import { hasLegacyLogoSkill, missingSkills } from "./skills.ts";
+import {
+  hasLegacyDeepsecSkill,
+  hasLegacyLogoSkill,
+  missingSkills,
+} from "./skills.ts";
 import {
   isPzzVitePlusConfig,
   isVitePlusConfig,
@@ -86,7 +89,7 @@ export type ProjectInfo = {
   hasLockedProofDirs: boolean;
   hasLegacyWishSkill: boolean;
   hasLegacyLogoSkill: boolean;
-  hasDeepsecScaffold: boolean;
+  hasLegacyDeepsecSkill: boolean;
   hasTear: boolean;
   hasTla: boolean;
   hasVitePlus: boolean;
@@ -117,12 +120,12 @@ export type InitAction =
   | { type: "upsert-agents" }
   | { type: "remove-legacy-wish-skill" }
   | { type: "remove-legacy-logo-skill" }
+  | { type: "remove-legacy-deepsec-skill" }
   | { type: "write-wish-files"; files: string[] }
   | { type: "append-wish-agents" }
   | { type: "append-wish-gitignore" }
   | { type: "write-wish-config"; mode: "create" | "update" }
-  | { type: "install-wish-hook" }
-  | { type: "scaffold-deepsec" };
+  | { type: "install-wish-hook" };
 
 export type InitPlan = {
   actions: InitAction[];
@@ -216,7 +219,7 @@ export function detectProject(dir: string): ProjectInfo {
       hasLockedProofDirs: false,
       hasLegacyWishSkill: false,
       hasLegacyLogoSkill: false,
-      hasDeepsecScaffold: false,
+      hasLegacyDeepsecSkill: false,
       hasTear: false,
       hasTla: false,
       hasVitePlus: false,
@@ -316,7 +319,7 @@ export function detectProject(dir: string): ProjectInfo {
     hasLockedProofDirs: hasLockedProofDirs(dir),
     hasLegacyWishSkill: hasLegacyWishSkill(dir),
     hasLegacyLogoSkill: hasLegacyLogoSkill(dir),
-    hasDeepsecScaffold: hasDeepsecScaffold(dir),
+    hasLegacyDeepsecSkill: hasLegacyDeepsecSkill(dir),
     hasTear: hasDependency(pkg, "@anomaly/tear"),
     hasTla: hasDependency(pkg, "tla"),
     hasVitePlus: hasDependency(pkg, "vite-plus"),
@@ -413,6 +416,9 @@ export function createPlan(info: ProjectInfo): InitPlan {
   }
   if (info.hasLegacyLogoSkill) {
     actions.push({ type: "remove-legacy-logo-skill" });
+  }
+  if (info.hasLegacyDeepsecSkill) {
+    actions.push({ type: "remove-legacy-deepsec-skill" });
   }
   const missing = missingSkills(info.dir);
   if (missing.length > 0) {
@@ -529,10 +535,6 @@ export function createPlan(info: ProjectInfo): InitPlan {
     notes.push(
       "`bench/` or `tests/locked/` already exists: the Wish lock protects existing files there. Set `WISH_LOCKED_PATHS` to change the paths, or add `wish-lock: approved` to a commit or PR to allow a change.",
     );
-  }
-
-  if (!info.hasDeepsecScaffold) {
-    actions.push({ type: "scaffold-deepsec" });
   }
 
   if (!info.hasDocsAgents) {

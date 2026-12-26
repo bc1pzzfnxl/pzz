@@ -87,3 +87,7 @@ The toolbox gains Vite+ (`pzz-vite-plus`, manual from official Vite+/Oxc docs) a
 ## Update - 1.2.0
 
 `pzz-portless` and `pzz-init` document `pzz dev-test` and its non-interactive proxy workflow; no upstream skill content changes beyond the pzz integration notes documented in ADR 0015.
+
+## Update - 1.3.0
+
+Deepsec is removed from the toolbox (ADR 0017). `pzz-audit` is pzz-authored and orchestrates the existing Tear and TLA-ts skills without adding a new source or dependency (ADR 0016).

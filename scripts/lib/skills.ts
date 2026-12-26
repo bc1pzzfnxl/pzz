@@ -9,7 +9,7 @@ import {
 import { dirname, join, relative, resolve } from "node:path";
 
 export const SKILLS = [
-  "pzz-deepsec",
+  "pzz-audit",
   "pzz-env-style",
   "pzz-glyph-kit",
   "pzz-init",
@@ -126,4 +126,31 @@ export function installSkills(
 
 export function removeSkill(dir: string, skill: string): void {
   rmSync(skillTargetDir(dir, skill), { recursive: true, force: true });
+}
+
+/**
+ * Deepsec was removed from the toolbox in 1.3.0. Detect the former
+ * pzz-owned skill so init can delete it without touching user work.
+ */
+export function hasLegacyDeepsecSkill(dir: string): boolean {
+  const file = join(skillTargetDir(dir, "pzz-deepsec"), "SKILL.md");
+  if (!existsSync(file)) return false;
+  try {
+    const content = readFileSync(file, "utf8");
+    return (
+      content.startsWith("---\nname: pzz-deepsec\n") &&
+      (content.includes("vercel-labs/deepsec") || content.includes(".deepsec/"))
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function removeLegacyDeepsecSkill(dir: string): boolean {
+  if (!hasLegacyDeepsecSkill(dir)) return false;
+  removeSkill(dir, "pzz-deepsec");
+  console.log(
+    "  removed .agents/skills/pzz-deepsec (deepsec removed from the toolbox)",
+  );
+  return true;
 }

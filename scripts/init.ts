@@ -13,7 +13,6 @@ import {
   renderToolboxNotice,
   upsertManagedBlock,
 } from "./lib/agents-notice.ts";
-import { scaffoldDeepsec } from "./lib/deepsec.ts";
 import { appendGitignoreEntries } from "./lib/gitignore.ts";
 import {
   renderVitePlusConfig,
@@ -33,6 +32,7 @@ import {
 } from "./lib/init-plan.ts";
 import {
   installSkills as installSkillFiles,
+  removeLegacyDeepsecSkill,
   removeLegacyLogoSkill,
 } from "./lib/skills.ts";
 import {
@@ -134,6 +134,8 @@ function actionLabel(action: InitAction): string {
       return "remove .agents/skills/wish (renamed pzz-wish)";
     case "remove-legacy-logo-skill":
       return "remove .agents/skills/pzz-logo (logo generation removed)";
+    case "remove-legacy-deepsec-skill":
+      return "remove .agents/skills/pzz-deepsec (deepsec removed)";
     case "write-wish-files":
       return `write ${action.files.join(", ")}`;
     case "append-wish-agents":
@@ -144,8 +146,6 @@ function actionLabel(action: InitAction): string {
       return `${action.mode === "create" ? "write" : "update"} .wish.json (viz: true)`;
     case "install-wish-hook":
       return "install the Wish lock git hook (commit-msg)";
-    case "scaffold-deepsec":
-      return "scaffold .deepsec with deepsec@2.3.16 init --scaffold-only";
   }
 }
 
@@ -389,6 +389,9 @@ async function applyPlan(dir: string, plan: InitPlan): Promise<void> {
       case "remove-legacy-logo-skill":
         removeLegacyLogoSkill(dir);
         break;
+      case "remove-legacy-deepsec-skill":
+        removeLegacyDeepsecSkill(dir);
+        break;
       case "write-wish-files":
         writeWishFiles(dir, action.files);
         break;
@@ -403,9 +406,6 @@ async function applyPlan(dir: string, plan: InitPlan): Promise<void> {
         break;
       case "install-wish-hook":
         await installWishHook(dir);
-        break;
-      case "scaffold-deepsec":
-        await scaffoldDeepsec(dir);
         break;
     }
   }

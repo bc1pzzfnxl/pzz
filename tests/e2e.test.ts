@@ -45,9 +45,6 @@ describe("published e2e", () => {
         expect(init.exitCode).toBe(0);
         expect(existsSync(join(dir, "AGENTS.md"))).toBe(true);
         expect(existsSync(join(dir, "lat.md"))).toBe(true);
-        expect(existsSync(join(dir, ".deepsec", "deepsec.config.ts"))).toBe(
-          true,
-        );
         expect(existsSync(join(dir, ".opencode", "plugins", "lat.ts"))).toBe(
           false,
         );
@@ -76,6 +73,12 @@ describe("published e2e", () => {
             join(dir, ".agents", "skills", "pzz-tla", "statechart.ts"),
           ),
         ).toBe(true);
+        expect(
+          existsSync(join(dir, ".agents", "skills", "pzz-audit", "SKILL.md")),
+        ).toBe(true);
+        expect(existsSync(join(dir, ".agents", "skills", "pzz-deepsec"))).toBe(
+          false,
+        );
         const pkg = JSON.parse(
           readFileSync(join(dir, "package.json"), "utf8"),
         ) as {

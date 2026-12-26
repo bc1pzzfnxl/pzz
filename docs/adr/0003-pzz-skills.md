@@ -72,3 +72,7 @@ There are now eight skills (adding `pzz-tla`, ADR 0011), all always installed fo
 ## Update - 1.2.0
 
 The toolbox gains `pzz dev-test` (ADR 0015), wired as `dev:test` for projects with a `dev` script; it runs verification, portless dev and smoke checks without a new skill or dependency.
+
+## Update - 1.3.0
+
+The toolbox removes `pzz-deepsec` and adds the pzz-owned `pzz-audit` workflow skill (ADR 0016, ADR 0017). Ten skills are still always installed.

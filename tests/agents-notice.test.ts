@@ -35,7 +35,9 @@ describe("renderToolboxNotice", () => {
       "load `pzz-wish` and measure before changing code",
     );
     expect(notice).toContain("do not hand-roll what a skill covers");
-    expect(notice).toContain("deepsec");
+    expect(notice).toContain("pzz-audit");
+    expect(notice).toContain("Run Tear and TLA sequentially");
+    expect(notice).not.toContain("deepsec");
     expect(notice).not.toContain("pzz-logo");
     expect(notice).not.toContain("workspace subdirectory");
     expect(notice).not.toContain("CLAUDE.md");
@@ -113,7 +115,6 @@ describe("legacy AGENTS.md migration", () => {
     "- lat.md: when `lat.md/` exists, read sections.",
     "- env.style: when `env.style` is installed, use the `pzz-env-style` skill.",
     "- Tear: when `@anomaly/tear` is installed, use the `pzz-tear` skill.",
-    "- Deepsec: when `.deepsec/` exists, use the `pzz-deepsec` skill.",
     "- Wish: use the `pzz-wish` skill.",
     "- When `docs/agents/` exists, it configures the issue tracker.",
     "- In a workspace subdirectory, run `bun run pzz:init` at the repository root.",

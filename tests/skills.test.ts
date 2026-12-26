@@ -10,9 +10,11 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  hasLegacyDeepsecSkill,
   hasLegacyLogoSkill,
   installSkills,
   missingSkills,
+  removeLegacyDeepsecSkill,
   removeLegacyLogoSkill,
   removeSkill,
   SKILLS,
@@ -37,7 +39,7 @@ afterEach(() => {
 describe("pzz skills", () => {
   test("lists all ten pzz skills", () => {
     expect([...SKILLS]).toEqual([
-      "pzz-deepsec",
+      "pzz-audit",
       "pzz-env-style",
       "pzz-glyph-kit",
       "pzz-init",
@@ -149,6 +151,14 @@ describe("pzz skills", () => {
     expect(tla).toContain("ab47137575b5b09e072f958f225ced60b7d86086");
     expect(tla).toContain("assets/tla/LICENSE");
     expect(tla).toContain("npx tla");
+    const audit = read("pzz-audit");
+    expect(audit).toContain("name: pzz-audit\n");
+    expect(audit).toContain("pzz-tear");
+    expect(audit).toContain("pzz-tla");
+    expect(audit).toContain("Sequential only");
+    expect(audit).toContain("Observe");
+    expect(audit).toContain("Report");
+    expect(audit).not.toContain("deepsec");
     const glyph = read("pzz-glyph-kit");
     expect(glyph).toContain("name: pzz-glyph-kit\n");
     expect(glyph).toContain("alextraykov/glyph-kit");
@@ -212,6 +222,31 @@ describe("pzz skills", () => {
     );
     expect(hasLegacyLogoSkill(dir)).toBe(false);
     expect(removeLegacyLogoSkill(dir)).toBe(false);
+    expect(existsSync(join(custom, "SKILL.md"))).toBe(true);
+  });
+
+  test("detects and removes the former pzz-owned deepsec skill only", () => {
+    const dir = temp();
+    installSkills(dir, ["pzz-tear"]);
+    const deepsecDir = join(dir, ".agents", "skills", "pzz-deepsec");
+    mkdirSync(deepsecDir, { recursive: true });
+    writeFileSync(
+      join(deepsecDir, "SKILL.md"),
+      "---\nname: pzz-deepsec\ndescription: old\n---\n\nSee `vercel-labs/deepsec` and `.deepsec/`.\n",
+    );
+    expect(hasLegacyDeepsecSkill(dir)).toBe(true);
+    expect(removeLegacyDeepsecSkill(dir)).toBe(true);
+    expect(existsSync(deepsecDir)).toBe(false);
+    expect(hasLegacyDeepsecSkill(dir)).toBe(false);
+
+    const custom = join(dir, ".agents", "skills", "pzz-deepsec");
+    mkdirSync(custom, { recursive: true });
+    writeFileSync(
+      join(custom, "SKILL.md"),
+      "---\nname: pzz-deepsec\n---\n\nMy own security notes.\n",
+    );
+    expect(hasLegacyDeepsecSkill(dir)).toBe(false);
+    expect(removeLegacyDeepsecSkill(dir)).toBe(false);
     expect(existsSync(join(custom, "SKILL.md"))).toBe(true);
   });
 

@@ -16,7 +16,7 @@ written from the official Vite+ and Oxc docs; no upstream skill is vendored.
 - `pzz init` adds `vite-plus@1.12.0` as an exact devDependency and, when no
   `vite.config.*` exists, writes `vite.config.ts` with `lint`/`fmt` blocks,
   `options.typeAware: true`, `options.typeCheck: true`, and ignores for
-  `.agents/**`, `.deepsec/**`, `.wish/**` and `scripts/wish-*`. pzz never
+  `.agents/**`, `.wish/**` and `scripts/wish-*`. pzz never
   overwrites an existing Vite config; if it does not import `vite-plus`, run
   `vp migrate` or add the blocks manually.
 - `pzz init` adds missing scripts and preserves existing custom ones:
@@ -50,7 +50,7 @@ import { defineConfig } from "vite-plus";
 export default defineConfig({
   lint: {
     ignorePatterns: [
-      "node_modules/**", "dist/**", "coverage/**", ".agents/**", ".deepsec/**",
+      "node_modules/**", "dist/**", "coverage/**", ".agents/**",
       ".wish/**", ".lat-build/**", "lat.md/.cache/**", ".scratch/**",
       "scripts/wish-*", "AGENTS.md", ".wish.json",
     ],
@@ -58,7 +58,7 @@ export default defineConfig({
   },
   fmt: {
     ignorePatterns: [
-      "node_modules/**", "dist/**", "coverage/**", ".agents/**", ".deepsec/**",
+      "node_modules/**", "dist/**", "coverage/**", ".agents/**",
       ".wish/**", ".lat-build/**", "lat.md/.cache/**", ".scratch/**",
       "scripts/wish-*", "AGENTS.md", ".wish.json",
     ],
