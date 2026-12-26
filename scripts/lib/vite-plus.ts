@@ -8,7 +8,6 @@ const IGNORE_PATTERNS = [
   "dist/**",
   "coverage/**",
   ".agents/**",
-  ".deepsec/**",
   ".wish/**",
   ".lat-build/**",
   "lat.md/.cache/**",

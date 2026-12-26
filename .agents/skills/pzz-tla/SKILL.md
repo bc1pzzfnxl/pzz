@@ -15,6 +15,7 @@ Use tla-ts to check app behavior with TLA+, without the JVM. Read the implementa
 
 ## In pzz projects
 
+- For an end-to-end audit that runs Tear and TLA-ts sequentially, start with `.agents/skills/pzz-audit/SKILL.md`; keep this skill's modeling and reporting rules.
 - `pzz init` adds `tla@0.0.24` as an exact devDependency and installs this
   skill as `.agents/skills/pzz-tla/SKILL.md` together with `draw.ts`,
   `layout.ts` and `statechart.ts`.

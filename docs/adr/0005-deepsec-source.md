@@ -1,6 +1,6 @@
 # 0005 - Integrate deepsec as a toolbox skill and scaffold
 
-- Status: accepted
+- Status: superseded by ADR 0017 in 1.3.0
 - Date: 2026-12-19
 
 ## Context

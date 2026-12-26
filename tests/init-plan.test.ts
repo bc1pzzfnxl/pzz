@@ -110,11 +110,6 @@ function writeCompleteProject(dir: string): void {
   writeWishFiles(dir, WISH_TARGETS);
   writeWishConfig(dir);
   writeCurrentNotice(dir);
-  mkdirSync(join(dir, ".deepsec"));
-  writeFileSync(
-    join(dir, ".deepsec", "deepsec.config.ts"),
-    "export default {};\n",
-  );
 }
 
 afterEach(() => {
@@ -263,7 +258,6 @@ describe("createPlan", () => {
     });
     expect(plan.actions).toContainEqual({ type: "upsert-agents" });
     expect(plan.actions).toContainEqual({ type: "append-wish-agents" });
-    expect(plan.actions).toContainEqual({ type: "scaffold-deepsec" });
     expect(plan.notes.join("\n")).toContain("setup-matt-pocock-skills");
   });
 
@@ -527,7 +521,6 @@ describe("createPlan", () => {
       files: WISH_TARGETS,
     });
     expect(plan.actions).toContainEqual({ type: "install-wish-hook" });
-    expect(plan.actions).toContainEqual({ type: "scaffold-deepsec" });
   });
 
   test("patches env.style for Astro", () => {
@@ -559,9 +552,6 @@ describe("createPlan", () => {
     expect(types.indexOf("lat-init")).toBeLessThan(
       types.indexOf("upsert-agents"),
     );
-    expect(types.indexOf("scaffold-deepsec")).toBeLessThan(
-      types.indexOf("upsert-agents"),
-    );
     expect(types.indexOf("upsert-agents")).toBeLessThan(
       types.indexOf("append-wish-agents"),
     );
@@ -578,7 +568,6 @@ describe("createPlan", () => {
     expect(info.hasWishIgnore).toBe(true);
     expect(info.wishConfig).toBe("ok");
     expect(info.hasWishHook).toBe(true);
-    expect(info.hasDeepsecScaffold).toBe(true);
     const plan = createPlan(info);
     expect(plan.actions).toEqual([]);
     expect(plan.warnings).toEqual([]);
@@ -639,28 +628,7 @@ describe("createPlan", () => {
     });
   });
 
-  test("plans the Deepsec scaffold until deepsec.config.ts exists", () => {
-    const dir = temp();
-    writePackage(dir, { name: "app" });
-
-    const info = detectProject(dir);
-    expect(info.hasDeepsecScaffold).toBe(false);
-    const plan = createPlan(info);
-    expect(plan.actions).toContainEqual({ type: "scaffold-deepsec" });
-
-    mkdirSync(join(dir, ".deepsec"), { recursive: true });
-    writeFileSync(
-      join(dir, ".deepsec", "deepsec.config.ts"),
-      "export default {};\n",
-    );
-    const next = detectProject(dir);
-    expect(next.hasDeepsecScaffold).toBe(true);
-    expect(createPlan(next).actions).not.toContainEqual({
-      type: "scaffold-deepsec",
-    });
-  });
-
-  test("plans removal of the legacy wish and logo skills", () => {
+  test("plans removal of legacy wish, logo and deepsec skills", () => {
     const dir = temp();
     writePackage(dir, { name: "app" });
     const legacyWish = join(dir, ".agents", "skills", "wish");
@@ -675,13 +643,23 @@ describe("createPlan", () => {
       join(legacyLogo, "SKILL.md"),
       "---\nname: pzz-logo\n---\n\nRun `bun run pzz:logo`.\n",
     );
+    const legacyDeepsec = join(dir, ".agents", "skills", "pzz-deepsec");
+    mkdirSync(legacyDeepsec, { recursive: true });
+    writeFileSync(
+      join(legacyDeepsec, "SKILL.md"),
+      "---\nname: pzz-deepsec\ndescription: old\n---\n\nSee `vercel-labs/deepsec` and `.deepsec/`.\n",
+    );
 
     const info = detectProject(dir);
     expect(info.hasLegacyWishSkill).toBe(true);
     expect(info.hasLegacyLogoSkill).toBe(true);
+    expect(info.hasLegacyDeepsecSkill).toBe(true);
     const plan = createPlan(info);
     expect(plan.actions).toContainEqual({ type: "remove-legacy-wish-skill" });
     expect(plan.actions).toContainEqual({ type: "remove-legacy-logo-skill" });
+    expect(plan.actions).toContainEqual({
+      type: "remove-legacy-deepsec-skill",
+    });
     expect(plan.actions).toContainEqual({
       type: "install-skills",
       skills: [...SKILLS],
@@ -766,8 +744,8 @@ describe("createPlan", () => {
     expect(config).toContain(PZZ_VITE_PLUS_MARKER);
     expect(config).toContain('from "vite-plus"');
     expect(config).toContain('".agents/**"');
-    expect(config).toContain('".deepsec/**"');
     expect(config).toContain('".wish/**"');
+    expect(config).not.toContain('".deepsec/**"');
     expect(config).toContain('"scripts/wish-*"');
     expect(config).toContain("typeAware: true");
     expect(config).toContain("typeCheck: true");

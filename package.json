@@ -1,7 +1,7 @@
 {
   "name": "@bc1pzzfnxl/pzz",
-  "version": "1.2.0",
-  "description": "One-command toolbox for Bun projects: portless, lat.md, env.style, Tear, TLA-ts, glyph-kit, Vite+ (Oxlint/Oxfmt/tsrs), Wish, deepsec, skills and a single managed AGENTS.md.",
+  "version": "1.3.0",
+  "description": "One-command toolbox for Bun projects: portless, lat.md, env.style, Tear, TLA-ts, glyph-kit, Vite+ (Oxlint/Oxfmt/tsrs), Wish, pzz-audit, skills and a single managed AGENTS.md.",
   "type": "module",
   "license": "MIT",
   "author": "bc1pzzfnxl <bc1pzzfnxl@proton.me>",
@@ -23,7 +23,7 @@
     "wish",
     "skills",
     "agents",
-    "deepsec",
+    "audit",
     "tear",
     "tla",
     "glyph-kit",

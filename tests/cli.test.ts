@@ -95,8 +95,8 @@ describe("pzz cli", () => {
     expect(out).toContain('scripts.lint = "vp lint"');
     expect(out).toContain('scripts.format = "vp fmt"');
     expect(out).toContain('scripts.typecheck = "vp check --no-fmt --no-lint"');
-    expect(out).toContain("install .agents/skills/");
-    expect(out).toContain("scaffold .deepsec with deepsec@2.3.16");
+    expect(out).toContain("install .agents/skills/{pzz-audit,");
+    expect(out).not.toContain("deepsec");
     expect(out).not.toContain("logo");
     expect(out).toContain("update the managed pzz notice");
     expect(out).toContain("dry run: no files changed.");

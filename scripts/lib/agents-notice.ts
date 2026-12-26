@@ -48,6 +48,12 @@ const ROWS: readonly NoticeRow[] = [
   },
   {
     triggers:
+      "End-to-end audit/verification with Tear and TLA, test and model-check a module or concurrent system, run both sequentially",
+    skill: ".agents/skills/pzz-audit/SKILL.md",
+    command: "`pzz-tear` then `pzz-tla`, never in parallel",
+  },
+  {
+    triggers:
       "Property or model-based tests, flaky tests, concurrency/race bugs, parsers, data structures",
     skill: ".agents/skills/pzz-tear/SKILL.md",
     command: "`bun test`, `tear test`",
@@ -69,12 +75,6 @@ const ROWS: readonly NoticeRow[] = [
       "Wish goal: Make faster/smaller/simpler, optimize, slow, performance, reliability, deletion or quality goals, `/wish`, `wish:`",
     skill: ".agents/skills/pzz-wish/SKILL.md",
     command: "`/wish <goal>`",
-  },
-  {
-    triggers:
-      "Security audit/review, vulnerability scan, `/deepsec`, scan repo/branch/diff",
-    skill: ".agents/skills/pzz-deepsec/SKILL.md",
-    command: "user-initiated only",
   },
 ];
 
@@ -103,7 +103,7 @@ export function renderToolboxNotice(): string {
     "- For measurable speed/size/reliability/quality goals, load `pzz-wish` and measure before changing code.",
     "- Read relevant `lat.md/` sections before changing code and keep them current; run `bun run lat:check` after edits.",
     "- Locked proof files under `bench/` and `tests/locked/` are read-only for agents unless a human adds `wish-lock: approved`.",
-    "- Never run paid deepsec scans (`process` / `revalidate`) automatically; onboarding and scans stay user-initiated.",
+    "- Run Tear and TLA sequentially in `pzz-audit`; never run both at once and keep a clean tree between phases.",
     "- Report TLA-ts violations with numbered steps and ask before changing code.",
     '- Glyph-kit figures use real, sourced data; never invent numbers, and mark illustrative sketches with an "Illustrative" source.',
     "- `pzz init` only adds missing files and never overwrites user work. Run the project's checks before finishing.",
@@ -202,7 +202,6 @@ const LEGACY_PREFIXES = [
   "- lat.md: when",
   "- env.style: when",
   "- Tear:",
-  "- Deepsec:",
   "- Wish:",
   "- When `docs/agents/` exists",
   "- In a workspace subdirectory, run",
