@@ -17,6 +17,13 @@ Replace port numbers with stable, named `.localhost` URLs. For humans and agents
 - `pzz init` adds `portless@0.19.0` as an exact devDependency and wires
   `"dev:portless": "portless"` when a `dev` script exists, so
   `bun run dev:portless` runs the project's `dev` script through the proxy.
+- For Vite+ apps, keep the framework command in the project's `dev` script
+  (for a Vite app, `"dev": "vp dev"`; for a custom or monorepo task,
+  `vp run dev`) and start it through portless with `bun run dev:portless`
+  (or `bun run dev:test` for verification plus smoke). Portless wraps the
+  `dev` script; do not hand the user a bare `localhost`/`vp dev` URL when
+  portless is wired. `pzz-vite-plus` owns the Vite+ project/toolchain
+  commands; portless owns the local URL, proxy and HTTP smoke workflow.
 - If `portless` or `dev:portless` is missing, run `bun run pzz:init` (or
   `bunx @bc1pzzfnxl/pzz init` if pzz is not installed yet). Do not add tools
   with manual config edits when `pzz init` can add the missing pieces.

@@ -144,6 +144,8 @@ describe("pzz skills", () => {
       "bunx portless proxy start --port 1355 --https",
     );
     expect(read("pzz-portless")).toContain("pzz dev-test");
+    expect(read("pzz-portless")).toContain("vp dev");
+    expect(read("pzz-portless")).toContain("pzz-vite-plus");
     expect(read("pzz-lat")).toContain("lat.md/");
     const tla = read("pzz-tla");
     expect(tla).toContain("TLA");
@@ -172,6 +174,16 @@ describe("pzz skills", () => {
     expect(vitePlus).toContain("vite-plus@1.12.0");
     expect(vitePlus).toContain("vp check");
     expect(vitePlus).toContain("vp pack");
+    expect(vitePlus).toContain("## Routing and portless");
+    expect(vitePlus).toContain("vp create");
+    expect(vitePlus).toContain("vp dev");
+    expect(vitePlus).toContain("vp build");
+    expect(vitePlus).toContain("vp test");
+    expect(vitePlus).toContain("vp env");
+    expect(vitePlus).toContain("vpx");
+    expect(vitePlus).toContain("vite-plus/test");
+    expect(vitePlus).toContain("bun run dev:portless");
+    expect(vitePlus).toContain("pzz-portless");
     expect(vitePlus).toContain("## In pzz projects");
     for (const skill of SKILLS) {
       const body = read(skill);

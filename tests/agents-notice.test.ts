@@ -37,6 +37,10 @@ describe("renderToolboxNotice", () => {
     expect(notice).toContain("do not hand-roll what a skill covers");
     expect(notice).toContain("pzz-audit");
     expect(notice).toContain("Run Tear and TLA sequentially");
+    expect(notice).toContain("Create/scaffold a web app");
+    expect(notice).toContain("vp create");
+    expect(notice).toContain("dev:portless");
+    expect(notice).toContain("pzz-vite-plus` first and use Vite+");
     expect(notice).not.toContain("deepsec");
     expect(notice).not.toContain("pzz-logo");
     expect(notice).not.toContain("workspace subdirectory");

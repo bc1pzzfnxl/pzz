@@ -75,3 +75,15 @@ stack is now stable and unified:
 - Skill and dependency pins are centralized in `scripts/lib/versions.ts`;
   `pzz-vite-plus` is manual documentation from the official Vite+/Oxc docs,
   not a vendored upstream skill.
+
+## Update - 1.4.0
+
+`pzz-vite-plus` becomes the routing skill for any web app/server/scaffold, dev
+server, build, test setup/tests, lint/format/typecheck, package management or
+tooling request in a pzz project, covering the full Vite+ CLI (`vp create`,
+`vp dev`, `vp build`, `vp preview`, `vp test`, `vp check`, `vp pack`, `vp run`,
+`vp env`, `vp hooks`, `vpx`, `vp dlx`, `vp migrate`). Dev servers stay wrapped
+by portless: the package `dev` script may be `vp dev` (or a framework/custom
+script), and `bun run dev:portless` / `bun run dev:test` run it through the
+local proxy and smoke test. Existing configs/runners are still preserved and
+property/model tests remain with `pzz-tear`, formal checks with `pzz-tla`.

@@ -291,7 +291,20 @@ Oxlint, Oxfmt, tsrs and tsdown (`vp pack`) behind the `vp` CLI.
   --full` for an existing project.
 - `vp pack` builds libraries/CLIs with tsdown (`dts`, ESM/CJS, sourcemaps,
   minification, executables); it is documented in the skill and is not forced
-  into app projects. `vp test` (Vitest 5) is opt-in; pzz keeps `bun test`.
+  into app projects. New Vite+ web apps use `vp test` (Vitest 5); pzz keeps
+  `bun test` in projects already using Bun unless the user asks to migrate.
+- `pzz-vite-plus` is the routing skill for any request that creates or changes
+  a web app, server project, scaffold, dev server, build, test setup/tests,
+  lint/format/typecheck, package management or project tooling: it routes to
+  Vite+ (`vp ...`) and documents `vp create`, `vp dev`, `vp build`,
+  `vp preview`, `vp test`, `vp check`, `vp pack`, `vp run`, `vp env`,
+  `vp hooks`, `vpx`, `vp dlx` and `vp migrate`.
+- Dev servers stay integrated with portless: a Vite+ app keeps `vp dev` (or
+  its framework command) in the package's `dev` script, and
+  `bun run dev:portless` / `bun run dev:test` wrap that script through the
+  local proxy so URLs stay on `.localhost`. `pzz-portless` owns the proxy,
+  local URL and HTTP smoke workflow; `pzz-tear` and `pzz-tla` keep property,
+  model-based and formal checks.
 - Vite+ requires Node.js `^22.18.0 || ^24.11.0 || >=26.0.0` for the project
   target; pzz itself still runs on Bun. `vp staged` is not installed
   automatically because pzz already installs the Wish `commit-msg` hook.
@@ -324,9 +337,12 @@ prefixed `pzz-`:
   Bun/dependency notes;
 - `pzz-tla` is the official TLA-ts skill, extended with pzz notes, plus its
   `draw.ts`, `layout.ts` and `statechart.ts` helpers;
-- `pzz-vite-plus` covers Vite+, Oxlint, Oxfmt, tsrs and `vp pack` (manual
-  from the official Vite+ and Oxc docs; triggers on lint/format/typecheck,
-  migration and library bundles);
+- `pzz-vite-plus` covers Vite+ (`vp create`, dev, build, test, check, pack,
+  run, env, hooks, migration), Oxlint, Oxfmt, tsrs and Vitest (manual from the
+  official Vite+ and Oxc docs); it triggers on creating/scaffolding web apps,
+  servers, libraries or monorepos, dev servers, builds, tests, lint, format,
+  typecheck, package management and tooling, and hands dev-server URLs/smoke
+  to `pzz-portless`;
 - `pzz-wish` is the vendored Wish workflow (see [Wish](#wish)); it uses a
   cross-platform temp directory for probes.
 
@@ -435,7 +451,7 @@ bun publish
 | `skills/pzz-tear/SKILL.md` | Official Tear skill (v0.4.0), extended with pzz Bun/dependency notes. |
 | `skills/pzz-glyph-kit/` | Official Glyph kit skill (v0.3.0) with bundled scripts, reference, examples, templates and MIT licence. |
 | `skills/pzz-tla/` | Official TLA-ts skill (v0.0.24) plus `draw.ts`, `layout.ts` and `statechart.ts` helpers. |
-| `skills/pzz-vite-plus/SKILL.md` | Manual Vite+/Oxlint/Oxfmt/tsrs/`vp pack` workflow skill from the official docs. |
+| `skills/pzz-vite-plus/SKILL.md` | Manual Vite+ workflow skill (create, dev/build/test/check/pack/run/env/hooks/migrate, Oxc/tsrs) from the official docs, with portless dev-server handoff. |
 | `skills/pzz-wish/SKILL.md` | Vendored Wish skill (pinned upstream, `pzz-wish` deltas). |
 | `assets/tear/LICENSE` | MIT licence for the vendored Tear skill. |
 | `assets/tla/LICENSE` | Upstream licence for the vendored TLA-ts skill and helpers (MIT plus additional terms). |
