@@ -25,9 +25,10 @@ const ROWS: readonly NoticeRow[] = [
   },
   {
     triggers:
-      "Dev server, local dev URL, browser smoke test, proxy, port conflicts",
+      "Dev server, local dev URL, browser smoke test, proxy, port conflicts, `vp dev` through portless",
     skill: ".agents/skills/pzz-portless/SKILL.md",
-    command: "`bun run dev:portless`, `bun run dev:test`",
+    command:
+      "`bun run dev:portless`, `bun run dev:test` (wraps the project `dev` script, including `vp dev`)",
   },
   {
     triggers: "Architecture, domain context, `lat.md/`, `lat search`/`check`",
@@ -66,9 +67,10 @@ const ROWS: readonly NoticeRow[] = [
   },
   {
     triggers:
-      "Lint, format, typecheck, Oxlint/Oxfmt/tsrs, Vite+, `vp check`, `vp pack`, library bundle/dts, Vitest",
+      "Create/scaffold a web app, server, library or monorepo; dev server, build, tests, Vitest, lint, format, typecheck, package management, Oxlint/Oxfmt/tsrs, Vite+, `vp create`, `vp dev`, `vp build`, `vp test`, `vp check`, `vp pack`, `vp run`, `vp env`",
     skill: ".agents/skills/pzz-vite-plus/SKILL.md",
-    command: "`vp check`, `vp pack`",
+    command:
+      "`vp create`, `vp dev`, `vp build`, `vp test`, `vp check`, `vp pack`; dev URL through `pzz-portless`",
   },
   {
     triggers:
@@ -104,6 +106,7 @@ export function renderToolboxNotice(): string {
     "- Read relevant `lat.md/` sections before changing code and keep them current; run `bun run lat:check` after edits.",
     "- Locked proof files under `bench/` and `tests/locked/` are read-only for agents unless a human adds `wish-lock: approved`.",
     "- Run Tear and TLA sequentially in `pzz-audit`; never run both at once and keep a clean tree between phases.",
+    "- For web app/server/scaffold/dev/build/test/lint/tooling work, load `pzz-vite-plus` first and use Vite+ (`vp ...`). Start dev servers through portless (`bun run dev:portless` or `bun run dev:test`) and keep property/model tests with `pzz-tear` and formal checks with `pzz-tla`.",
     "- Report TLA-ts violations with numbered steps and ask before changing code.",
     '- Glyph-kit figures use real, sourced data; never invent numbers, and mark illustrative sketches with an "Illustrative" source.',
     "- `pzz init` only adds missing files and never overwrites user work. Run the project's checks before finishing.",
